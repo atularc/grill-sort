@@ -632,3 +632,61 @@ Background in all: "Vivid turquoise teal background with soft radial light rays 
   it on the right, two smaller sorted skewers standing on a glossy red cartoon grill seen in perspective: one of four golden cartoon corn
   rounds, one of four bright green cartoon pepper pieces. A warm golden glow outlines every piece of food, three white star sparkles.
   Background: stylized cartoon orange and red flames, softly blurred. Strong depth and scale hierarchy. No text."
+
+## Art direction v2 (2026-12-04, market-level reskin; Figma gpt-image-2.5-flare, 10 images)
+Sheets in `ArtSource/V2/sheets/`, cut by `Tools/ArtPipeline/cut_v2.py`. Shared style tail for food/props/icons:
+"Style: chunky simplified cartoon shapes with soft 3D clay-like volume, like top food sort games (Skewer Jam), saturated
+mouth-watering colors, smooth cel shading in 2-3 tones, a slightly darker same-hue outline (never black), one small soft
+white highlight, subtle light grill marks, no texture noise, no realism. Slight top-down three-quarter view. Plain solid
+pure white background, no plate, no skewer stick, no text, no shadow."
+- `kfood_sheet1`: "Sprite sheet of 4 separate Korean street-food skewer pieces ... 2 by 2 grid ... Top-left: one chunky
+  cylinder of Korean rice cake (tteok) coated in shiny sticky red-orange gochujang glaze with a few sesame seeds.
+  Top-right: one folded wavy ribbon of Korean fish cake (eomuk), pale golden-beige with a soft toasted edge.
+  Bottom-left: one juicy grilled chicken thigh chunk (dakkochi) glazed sweet soy-brown with a short green-and-white
+  leek piece stuck to its side. Bottom-right: one thick folded slice of grilled Korean pork belly (samgyeopsal) with
+  clear pink meat and creamy fat layers, light golden sear marks." + tail.
+- `kfood_sheet2`: same frame; sotteok sausage piece glazed sweet red-brown / galbi chunk, caramel glaze, sesame +
+  scallion / king oyster mushroom thick disc, golden toasted face, light crosshatch / grilled Korean green chili,
+  soft blistered char spot. Tail with "only very light soft grill marks".
+- `people_sheet1-4` (1536x1024): "Character sheet for a premium casual mobile cooking game: 3 separate cheerful
+  customer characters standing side by side in a row with clear empty white space between them, not touching, each
+  shown from the head down to the chest only (bust, cut flat at the chest), facing the viewer, same head size and same
+  eye height for all three, big friendly smiles. Left: ... Middle: ... Right: ... Style: polished soft 3D cartoon like
+  Playrix and Foodie Fever characters, big expressive eyes, smooth soft shading with gentle volume, saturated friendly
+  colors, each character with a different dominant color, clean darker same-hue outline (not black), appealing
+  rounded proportions. Plain solid pure white background, no text, no shadow, no props in hands."
+  Cast: delivery rider (red helmet + jacket), K-pop idol (lilac bob, mint varsity), ajumma (perm, glasses, flowered
+  apron) / office worker (white shirt, navy tie, lanyard), student (curly hair, orange headphones, yellow hoodie),
+  grandpa (flat cap, moustache, green vest) / food critic VIP (red beret, white sunglasses, stripes, pearls), builder
+  (hard hat, hi-vis vest, beard), taekwondo kid (white dobok, red headband) / tourist dad (bucket hat, camera,
+  turquoise Hawaiian shirt), young woman in a lavender hijab + mustard blazer, firefighter woman (red helmet).
+- `bg_korean_stall` (1024x1536): "Portrait background ... Korean street-food stall (pojangmacha) theme, clean flat calm
+  cartoon style like Skewer Jam and Hotpot Go ... Top 8 percent: scalloped edge of a bright orange tent tarp roof with a
+  row of small round warm paper lanterns. Down to 38 percent: back wall in calm warm terracotta red-brown wood planks,
+  two small cream menu boards with simple Korean letters, a tiny red chili string at the sides ... 38 to 43 percent: a
+  long light honey-wood serving counter ... lower 57 percent: plain calm soft warm beige-pink floor with only a very
+  faint large checker tile pattern ... low saturation, no glare, no gloss."
+- `trays_sheet1` (1024x1536): 3 tall narrow VERTICAL trays, empty: charcoal grill (grey brushed-steel frame, thick dark
+  outline, coals with red-orange embers, thin grate bars) / helper tray (same frame, dark slate with steel slats) /
+  locked (frosty light-blue glass lid, two chains in an X, small gold padlock). "clean chunky cartoon like the trays in
+  Skewer Jam ... matte with only a tiny soft highlight on the frame, no heavy gloss".
+- `props_sheet1`: Korean woven bamboo hand fan with red rim / red gochujang squeeze bottle with a chili label, no
+  letters / basting brush dipped in red sauce / a horizontal strip of 6 cartoon flame tongues.
+- `icons_sheet1` (3x3): undo arrow (orange), light bulb, shuffle arrows (red/blue), grey tray + green plus, gold star
+  coin, star, blue-grey gear, heart, gold padlock. "chunky bold cartoon icons exactly like Skewer Jam and Royal Match
+  booster icons ... thick darker same-hue outline ... no heavy gloss, no text".
+- **Customers v2b** (`people2_sheet1b-5`, 1536x1024, replaces the soft-3D busts after the user said "customers are not
+  good"): "Character sheet for a premium casual mobile cooking game, in the polished 2D painted cartoon style of
+  Foodie Fever, Cooking Madness and Cooking Fever customers: 3 separate customer characters standing side by side,
+  each one small enough to leave wide empty white margins on the left, right and top of the image and clear white gaps
+  between them, nothing touching the left, right or top image edges; the bottom image edge cuts all three at the hips.
+  Each shown from the head to the hips with both arms and hands visible, body turned slightly in three-quarter view,
+  natural stylish proportions (not chibi), same scale and same eye height for all three, warm friendly expressions.
+  Left: ... Middle: ... Right: ... Style: soft painterly cel shading with gentle gradients, clean thin darker outlines,
+  rich saturated colors, appealing faces, each character with a different dominant color. Plain solid pure white
+  background, no text, no ground shadow."
+  - Cast: rider (helmet at the hip), K-pop girl (finger-heart), ajumma (clasped hands) / office worker (checking a
+    smartwatch), student (thumbs up), grandpa (cane) / food critic (notebook), builder (rubbing his belly), taekwondo kid
+    (fists up) / tourist (waving), firefighter (helmet under the arm) / jogger (water bottle), gamer girl (cat-ear
+    headphones, phone), chef-uncle (OK sign).
+  - The middle figure of sheet 4 was removed at the user's request and is not used.
