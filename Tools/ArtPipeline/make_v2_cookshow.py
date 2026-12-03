@@ -53,6 +53,7 @@ def build_skewer():
         C.put(im, glazed_pieces[10], 100, 110 + i * 202)
     return im
 skewer_img = build_skewer()
+PRAISE_Y = C.COUNTER_TOP + 96   # NICE sticker on the counter, under the plate (user 2026-12-04: not on the order card)
 PLATE_FIT = 150 / skewer_img.height   # landed skewer is 150 px long: fits inside the 176 px plate
 
 base = C.level_screen(cook=False)
@@ -159,13 +160,13 @@ def frame(t):
         text_pop(im, "+10", CX + 70, C.COUNTER_TOP - 10, 46, tl, (255, 220, 70), (120, 60, 10))
         sk = back_out(min(1, tl / 0.3))
         s = sticker.resize((max(1, int(sticker.width * sk)), max(1, int(sticker.height * sk))), Image.LANCZOS)
-        C.put(im, s, CX, C.CARD_Y + 12)
-        if tl > 0.15: C.text(im, "NICE!", CX, C.CARD_Y + 8, 36, stroke=4, sfill=(70, 30, 120))
+        C.put(im, s, CX, PRAISE_Y)
+        if tl > 0.15: C.text(im, "NICE!", CX, PRAISE_Y - 4, 36, stroke=4, sfill=(70, 30, 120))
         for i, dx in enumerate((-50, 0, 50)):
             st = seg(tl, 0.2 + i * 0.1, 0.45 + i * 0.1)
             if st > 0:
                 w = int((36 if i != 1 else 46) * back_out(st))
-                C.put(im, C.fit(star, w=max(4, w)), CX + dx, C.CARD_Y - 24 - (6 if i == 1 else 0))
+                C.put(im, C.fit(star, w=max(4, w)), CX + dx, PRAISE_Y + 34 + (6 if i == 1 else 0))
     return im.convert("RGB")
 
 def main():

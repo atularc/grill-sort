@@ -70,6 +70,7 @@ namespace GrillSort.EditorTools
             while (B(gc, "_loadingScreen")) yield return null;   // the opening loading screen
             float oldTs = Time.timeScale;
             Time.timeScale = timeScale;
+            GameController.IgnoreBoosterLocks = true;   // v2 locks boosters until their level: the test uses all four everywhere
             foreach (int n in levels)
             {
                 var log = new StringBuilder($"L{n}: ");
@@ -144,7 +145,7 @@ namespace GrillSort.EditorTools
                 sum.AppendLine((ok ? "OK   " : "FAIL ") + log);
                 yield return Frames(3);
             }
-            Time.timeScale = oldTs;
+            Time.timeScale = oldTs; GameController.IgnoreBoosterLocks = false;
             Summary = $"{pass} ok, {fail} failed\n" + sum;
             Debug.Log($"[PlayTest] done: {pass} ok, {fail} failed");
             Running = false;

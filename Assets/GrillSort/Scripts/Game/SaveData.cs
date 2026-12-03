@@ -28,6 +28,9 @@ namespace GrillSort
 
         static readonly int[] DefaultBoosters = { 3, 2, 1, 1 };
         public static int Booster(int i) => PlayerPrefs.GetInt(K + "boost" + i, DefaultBoosters[i]);
+        /// <summary>v2: the "Booster Unlocked" card was shown for booster i.</summary>
+        public static bool BoosterSeen(int i) => PlayerPrefs.GetInt(K + "boostSeen" + i, 0) == 1;
+        public static void SetBoosterSeen(int i) { PlayerPrefs.SetInt(K + "boostSeen" + i, 1); PlayerPrefs.Save(); }
         public static void SetBooster(int i, int v) { PlayerPrefs.SetInt(K + "boost" + i, Mathf.Max(0, v)); PlayerPrefs.Save(); }
     }
 }

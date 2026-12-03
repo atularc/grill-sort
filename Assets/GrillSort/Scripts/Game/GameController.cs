@@ -139,14 +139,14 @@ namespace GrillSort
                 Services.Iap.Restore(ok => ShowMessage("Restore Purchases", ok ? "Your purchases are back!" : "There was nothing to restore."));
             });
             ui.pauseRestart.onClick.AddListener(() => { Click(); ClosePopup(ui.pausePopup); LoadLevel(_levelNumber); });
-            // volume sliders: live while dragging, saved; a short tick on the sound slider so you hear the new level
-            ui.musicSlider.SetValueWithoutNotify(SaveData.MusicVol);
-            ui.sfxSlider.SetValueWithoutNotify(SaveData.SfxVol);
-            ui.musicSlider.onValueChanged.AddListener(v => { audioManager.SetMusicSlider(v); SaveData.MusicVol = v; RefreshPauseTexts(); });
-            ui.sfxSlider.onValueChanged.AddListener(v =>
+            // v2.1 settings: on/off tiles (Skewer Jam). Off = volume 0; on = the default level back.
+            ui.pauseSound.onClick.AddListener(() =>
             {
-                audioManager.SetSfxSlider(v); SaveData.SfxVol = v; RefreshPauseTexts();
-                if (Time.unscaledTime - _lastSliderTick > .12f) { _lastSliderTick = Time.unscaledTime; audioManager.Play(art.click, .6f); }
+                float v = SaveData.SfxVol > 0f ? 0f : .4f; audioManager.SetSfxSlider(v); SaveData.SfxVol = v; Click(); RefreshPauseTexts();
+            });
+            ui.pauseMusic.onClick.AddListener(() =>
+            {
+                float v = SaveData.MusicVol > 0f ? 0f : .4f; audioManager.SetMusicSlider(v); SaveData.MusicVol = v; Click(); RefreshPauseTexts();
             });
             ui.pauseHaptics.onClick.AddListener(() => { SaveData.Haptic = !SaveData.Haptic; Haptics.Enabled = SaveData.Haptic; Haptics.Medium(); Click(); RefreshPauseTexts(); });
             for (int i = 0; i < ui.boosters.Length; i++) { int k = i; ui.boosters[i].onClick.AddListener(() => UseBooster(k)); }
@@ -174,6 +174,7 @@ namespace GrillSort
             });
             ui.messageOk.onClick.AddListener(() => { Click(); ClosePopup(ui.messagePopup); });
             InitMeta();
+            InitV2();
 
             foreach (var p in new[] { ui.winPopup, ui.pausePopup, ui.stuckPopup, ui.messagePopup }) HidePopupNow(p);
             foreach (var p in MetaPopups) HidePopupNow(p);
@@ -220,7 +221,7 @@ namespace GrillSort
             audioManager.SetAmbience(art.sizzleLoop, false);
             ui.loadingLogo.localScale = Vector3.zero; ui.loadingMascot.localScale = Vector3.zero;
             ui.loadingBarFill.gameObject.SetActive(false);
-            ui.loadingText.text = "Loading";
+            ui.loadingText.text = "0%";
             yield return Tween.Fade(L, 1f, .3f);
             _loadingScreen = true;
             LoadLevel(next);   // behind the screen; the intro waits for _loadingScreen
@@ -267,10 +268,10 @@ namespace GrillSort
                 float p = Ease.InOutCubic(Mathf.Clamp01(t / dur));
                 ui.loadingBarFill.gameObject.SetActive(p > .02f);
                 ui.loadingBarFill.sizeDelta = new Vector2(Mathf.Lerp(minW, ui.loadingBarMax, p), ui.loadingBarFill.sizeDelta.y);
-                ui.loadingText.text = "Loading" + new string('.', 1 + (int)(t * 3f) % 3);
+                ui.loadingText.text = Mathf.RoundToInt(p * 100f) + "%";   // v2 (Skewer Jam): the percentage inside the bar
                 yield return null;
             }
-            ui.loadingText.text = "Let's grill!";
+            ui.loadingText.text = "100%";
             yield return new WaitForSeconds(.35f / speed);
             StopCoroutine(idle);
 
@@ -436,6 +437,8 @@ namespace GrillSort
             RefreshBoosters();
             ShowTip();
             StartCoroutine(IntroAnim());
+            StartCoroutine(UnlockCard(_levelNumber));
+            foreach (var c in ui.customers) ClearPlate(c);
         }
 
         void ApplyTheme()
@@ -637,9 +640,9 @@ namespace GrillSort
 
         void UpdateOrders(bool animate)
         {
-            ui.ordersText.text = $"Orders {_served} / {_totalOrders}";
+            ui.ordersText.text = $"{_served}/{_totalOrders}";   // v2 HUD pill (Skewer Jam)
             float w = _totalOrders == 0 ? 0f : ui.ordersFillMax * _served / _totalOrders;
-            float minW = 70f;
+            float minW = 20f;
             var fill = ui.ordersFill;
             fill.gameObject.SetActive(_served > 0);
             float target = Mathf.Max(minW, w);
@@ -673,6 +676,7 @@ namespace GrillSort
         {
             if (_board == null) return;
             CustomersLive();
+            SyncPlates();
             float t = Time.time, dt = Time.deltaTime;
             for (int i = 0; i < _board.SkewerCount && i < ui.grills.Length; i++)
             {
@@ -693,8 +697,9 @@ namespace GrillSort
                     if (gv.coalHotA != null) GrillView.SetAlpha(gv.coalHotA, a);
                     if (gv.coalHotB != null) GrillView.SetAlpha(gv.coalHotB, b);
                 }
-                if (gv.ember != null) GrillView.SetAlpha(gv.ember, .16f + heat * .26f);
+                if (gv.ember != null && gv.coalGlow != null) GrillView.SetAlpha(gv.ember, .16f + heat * .26f);   // v2 trays: no ember light
                 if (gv.smokes == null || gv.smokes.Length == 0) continue;
+                if (gv.helper && gv.coalGlow == null) continue;   // v2 steel helper tray: no coals, smoke read as dirty blobs
                 if (i >= _smokeTimers.Length) continue;
                 _smokeTimers[i] -= dt;
                 if (_smokeTimers[i] > 0f) continue;
@@ -1367,11 +1372,11 @@ namespace GrillSort
             StartCoroutine(Tween.Fade(v.glow, .9f, .25f));
             StartCoroutine(SteamLoop(v, 1.6f));
             StartCoroutine(Sparkles(v));
-            StartCoroutine(PopWord(v.perfect));
+            if (v.cookFlames == null) StartCoroutine(PopWord(v.perfect));
             for (int i = 0; i < pieces; i++) StartCoroutine(Sizzle(v.slots[i], i * .05f));
 
             if (cookOnComplete) yield return CookTray(v, fa, pieces);
-            else yield return new WaitForSeconds(.55f);
+            else yield return CookShow(v, pieces);   // v2: flames, fan, gochujang glaze, "Sizzling!" (Satay Grill juice)
 
             // the customer standing above this tray ordered it
             var c = CustomerForTray(g);
@@ -1418,6 +1423,7 @@ namespace GrillSort
         {
             // 1) the served tray shrinks away, its customer sinks behind the counter (the player may keep playing)
             yield return LeaveTray(g, leaving);
+            ClearPlate(leaving);
 
             // 2) the row changes its tray numbers now: wait for a drag / landing move to finish, then hold input for the
             //    slide so no move can start against the old numbers
@@ -1538,10 +1544,21 @@ namespace GrillSort
             // 2) a small dip (getting a grip), then the skewer comes out of the grill (the food slides together and the
             //    stick shortens on the way), then it flies to the customer and lands on the order skewer in their bubble
             float grillTop = v.grill.rectTransform.anchoredPosition.y + v.grill.rectTransform.rect.height * .5f;
-            var target = c.order.rect;
+            // v2: the skewer lands flat on the customer's plate on the counter (Satay Grill), sized to fit inside it
+            bool toPlate = c.plateFood != null;
+            var target = toPlate ? c.plate : c.order.rect;
             Vector2 p2 = fly.InverseTransformPoint(target.position);
             float s2 = target.lossyScale.x / fly.lossyScale.x;
             float tilt2 = CustomerView.OrderTilt;
+            if (toPlate)
+            {
+                float len = Mathf.Max(1f, sk.CompactTop - sk.CompactBottom);
+                s2 *= CustomerView.PlateSkewerLen / len;
+                tilt2 = -90f;
+                // the plate's centre, minus the skewer's own middle (it is rotated flat: local +y points to +x)
+                Vector2 plateCentre = fly.InverseTransformPoint(c.plate.TransformPoint(new Vector3(0f, CustomerView.PlateY + 4f, 0f)));
+                p2 = plateCentre - new Vector2((sk.CompactTop + sk.CompactBottom) * .5f * s2, 0f);
+            }
             void Place(Vector2 p, float scale, float tilt)
             {
                 sk.rect.anchoredPosition = p;
@@ -1575,7 +1592,8 @@ namespace GrillSort
             if (serveSlowMotion > 0f) Time.timeScale = oldTimeScale;
             sk.gameObject.SetActive(false);
             audioManager.Play(art.serve, 1f);   // THE order-served sound (one clean chime)
-            StartCoroutine(Tween.Bounce(c.bubble, .14f, .22f, c.bubbleScale));
+            if (toPlate) StartCoroutine(PlateLanded(c, fa, pieces, sk.PieceWidth));
+            else StartCoroutine(Tween.Bounce(c.bubble, .14f, .22f, c.bubbleScale));
         }
 
         IEnumerator Cheer(CustomerView c, bool leave = true)
@@ -1701,6 +1719,8 @@ namespace GrillSort
             int stars = _moves <= par + 2 ? 3 : _moves <= par * 3 / 2 + 2 ? 2 : 1;
             _winReward = (10 + stars * 5) * (_level.hard ? 2 : 1);   // Hard levels pay double (Sort Streak)
             ui.winCoins.text = _winReward.ToString();
+            if (ui.winPileText != null) ui.winPileText.text = _winReward.ToString();
+            UpdateWinTrack();
             ui.winCoinPillText.text = _shownCoins.ToString("N0");
             UpdateWinMult(0);
 
@@ -1748,14 +1768,17 @@ namespace GrillSort
         IEnumerator WinPointer()
         {
             var bar = ui.winMultBar; var ptr = ui.winPointer;
-            float w = 800f, seg = w / WinMults.Length, t = 0f;
+            // v2 mult_bar.png: 788 px of uneven segments (X5 widest), see GrillSortSetup.WinSegs
+            float[] segs = { .18f, .2f, .24f, .2f, .18f };
+            float w = 788f, t = 0f;
             while (_pointerRun && ui.winPopup.gameObject.activeSelf)
             {
                 t += Time.deltaTime;
-                float x = Mathf.PingPong(t * 520f, w - 40f) - (w - 40f) * .5f;
+                float x = Mathf.PingPong(t * 520f, w - 20f) - (w - 20f) * .5f;
                 ptr.anchoredPosition = new Vector2(x, ptr.anchoredPosition.y);
                 ptr.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 14f) * 6f);
-                int i = Mathf.Clamp(Mathf.FloorToInt((x + w * .5f) / seg), 0, WinMults.Length - 1);
+                float f = (x + w * .5f) / w, acc = 0f; int i = segs.Length - 1;
+                for (int k = 0; k < segs.Length; k++) { acc += segs[k]; if (f < acc) { i = k; break; } }
                 UpdateWinMult(i);
                 yield return null;
             }
@@ -1898,6 +1921,7 @@ namespace GrillSort
                 int n = SaveData.Booster(i);
                 ui.boosterCounts[i].text = n > 0 ? n.ToString() : "+";
             }
+            RefreshBoosterLooks();
         }
 
         void UseBooster(int i)
@@ -1905,6 +1929,7 @@ namespace GrillSort
             if (Settling || _won || _dragging) return;   // boosters wait for running serves (Undo / Shuffle need a settled row)
             if (verboseLog) Debug.Log($"[Grill Sort] booster {BoosterName(i)} from {System.Environment.StackTrace}");
             Click();
+            if (BoosterLocked(i)) { Toast($"{BoosterName(i)} unlocks at Level {BoosterUnlock[i]}"); Shake(ui.boosters[i].transform); return; }
             if (SaveData.Booster(i) <= 0)
             {
                 Services.Ads.ShowRewarded("booster_" + BoosterPlacement[i], ok =>
@@ -2614,7 +2639,7 @@ namespace GrillSort
         }
 
         // ------------------------------------------------------------------ popups
-        bool AnyPopupOpen() => IsOpen(ui.winPopup) || IsOpen(ui.pausePopup) || IsOpen(ui.stuckPopup) || IsOpen(ui.messagePopup) || MetaPopupOpen();
+        bool AnyPopupOpen() => IsOpen(ui.winPopup) || IsOpen(ui.pausePopup) || IsOpen(ui.stuckPopup) || IsOpen(ui.messagePopup) || MetaPopupOpen() || (ui.unlockPopup != null && IsOpen(ui.unlockPopup));
         static bool IsOpen(CanvasGroup p) => p.gameObject.activeSelf && p.blocksRaycasts;
 
         void OpenPopup(CanvasGroup p, RectTransform panel)
@@ -2652,10 +2677,10 @@ namespace GrillSort
 
         void RefreshPauseTexts()
         {
-            ui.musicValue.text = $"{Mathf.RoundToInt(ui.musicSlider.value * 100)}%";
-            ui.sfxValue.text = $"{Mathf.RoundToInt(ui.sfxSlider.value * 100)}%";
-            ui.pauseHapticsText.text = SaveData.Haptic ? "ON" : "OFF";
-            ui.pauseHapticsImage.sprite = SaveData.Haptic ? ui.hapticsOnSprite : ui.hapticsOffSprite;
+            void Tile(Image img, GameObject slash, bool on) { img.sprite = on ? ui.toggleOnSprite : ui.toggleOffSprite; slash.SetActive(!on); }
+            Tile(ui.pauseSoundImage, ui.pauseSoundOff, SaveData.SfxVol > 0f);
+            Tile(ui.pauseMusicImage, ui.pauseMusicOff, SaveData.MusicVol > 0f);
+            Tile(ui.pauseHapticsImage, ui.pauseHapticsOff, SaveData.Haptic);
             // Restart only makes sense in a level. On Home it's hidden and Continue takes the whole row, the same width as
             // Restore Purchases (a lone half-width button on the right looked odd, user 2026-11-23).
             bool restart = !_homeUp;

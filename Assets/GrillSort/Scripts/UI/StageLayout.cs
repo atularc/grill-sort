@@ -36,7 +36,8 @@ namespace GrillSort
         [Tooltip("Food size boost when there are more than 5 trays")] public float manyTraysFoodBoost = 1.08f;
         /// <summary>Width a customer + order bubble needs at scale 1 (design px).</summary>
         const float CustomerWidth = 250f;
-        const float BoosterReserve = 330f;   // design px above the safe bottom kept for the booster bar + message strip
+        // v2 (2026-12-04): banner ad strip (200) + the booster discs above it (centre 110 over the strip, 156 tall) + a gap
+        const float BoosterReserve = 400f;
         const float BoardGap = 202f;         // design px between counter top and grill top (mockup), when counterBottom is 0
         const float CurtainGap = 14f;        // design px between the bottom of the (compact) curtain and the grill top
 

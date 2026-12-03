@@ -1,0 +1,146 @@
+{
+ "panel.png": [
+  64,
+  64,
+  64,
+  64
+ ],
+ "well.png": [
+  34,
+  34,
+  34,
+  34
+ ],
+ "header_tab.png": [
+  60,
+  30,
+  60,
+  40
+ ],
+ "pill_hud.png": [
+  35,
+  35,
+  35,
+  35
+ ],
+ "bar_combo_track.png": [
+  15,
+  15,
+  15,
+  15
+ ],
+ "bar_combo_fill.png": [
+  11,
+  11,
+  11,
+  11
+ ],
+ "track_empty.png": [
+  0,
+  14,
+  0,
+  14
+ ],
+ "track_fill.png": [
+  0,
+  0,
+  0,
+  0
+ ],
+ "plate.png": [
+  0,
+  0,
+  0,
+  0
+ ],
+ "btn_green.png": [
+  52,
+  34,
+  52,
+  40
+ ],
+ "btn_red.png": [
+  52,
+  34,
+  52,
+  40
+ ],
+ "btn_blue.png": [
+  52,
+  34,
+  52,
+  40
+ ],
+ "btn_gold.png": [
+  52,
+  34,
+  52,
+  40
+ ],
+ "btn_grey.png": [
+  52,
+  34,
+  52,
+  40
+ ],
+ "btn_orange.png": [
+  52,
+  34,
+  52,
+  40
+ ],
+ "btn_slate.png": [
+  52,
+  34,
+  52,
+  40
+ ],
+ "btn_green_small.png": [
+  52,
+  34,
+  52,
+  40
+ ],
+ "btn_red_small.png": [
+  52,
+  34,
+  52,
+  40
+ ],
+ "btn_blue_small.png": [
+  52,
+  34,
+  52,
+  40
+ ],
+ "btn_gold_small.png": [
+  52,
+  34,
+  52,
+  40
+ ],
+ "btn_grey_small.png": [
+  52,
+  34,
+  52,
+  40
+ ],
+ "btn_orange_small.png": [
+  52,
+  34,
+  52,
+  40
+ ],
+ "btn_slate_small.png": [
+  52,
+  34,
+  52,
+  40
+ ],
+ "sticker.png": [
+  40,
+  40,
+  40,
+  40
+ ]
+}

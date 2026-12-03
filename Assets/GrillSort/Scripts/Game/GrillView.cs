@@ -35,6 +35,10 @@ namespace GrillSort
         public Image[] steam;
         public Image[] sparkles;
         public Image perfect;
+        /// <summary>v2 cook show (Satay Grill juice): flames behind each piece, the fan, the sauce bottle, pop words.</summary>
+        public Image[] cookFlames;
+        public Image cookFan, cookBottle;
+        public TMPro.TextMeshProUGUI sizzleWord, glazedWord;
         /// <summary>Foil over each food slot: the piece is wrapped ("?") until it becomes the tray's bottom piece.</summary>
         public Image[] foils;
         /// <summary>Locked tray: chains over the tray, a dim layer and a sign showing the food whose order opens it.</summary>
@@ -300,6 +304,8 @@ namespace GrillSort
             foreach (var s in steam) s.gameObject.SetActive(false);
             foreach (var s in sparkles) s.gameObject.SetActive(false);
             perfect.gameObject.SetActive(false);
+            if (cookFlames != null) foreach (var f in cookFlames) f.gameObject.SetActive(false);
+            foreach (var g in new Component[] { cookFan, cookBottle, sizzleWord, glazedWord }) if (g != null) g.gameObject.SetActive(false);
             if (smokes != null) foreach (var s in smokes) s.gameObject.SetActive(false);
             if (skewer != null) skewer.enabled = true;   // hidden while a served skewer flies off (ServeSkewer)
             for (int i = 0; i < slots.Length; i++) ResetSlot(i);

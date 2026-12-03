@@ -18,14 +18,16 @@ namespace GrillSort
         public Image emote;
 
         // CustomersPeople_v2 put every eye line at the same height (284 of 512), lower than the old set: body raised to match
-        public const float BodyY = 102f, BubbleY = 302f;   // 102 (was 118): the bust bottoms sit ~20 px behind the counter, so nobody floats (v4 art)
+        // v2 people (2026-12-04, Art/V2/Customers, 512 px = BodySize design px, cut at the hips, bottom-aligned): the hips sit
+        // 74 px behind the counter top like the approved mockup, so the tallest head reaches ~282 px above it
+        public const float BodySize = 360f, BodyY = -74f + BodySize * .5f, BubbleY = 352f;
         /// <summary>Order bubble size and the box its skewer fits in (design px).</summary>
-        public const float BubbleW = 224f, OrderBoxW = 172f, OrderBoxH = 90f, OrderBoxY = 12f;
+        public const float BubbleW = 200f, OrderBoxW = 160f, OrderBoxH = 84f, OrderBoxY = 8f;
         /// <summary>
         /// Box the WHOLE order skewer fits in, stick ends included (Aaron 2026-11-25: the order skewers overlapped each
         /// other; the stick used to poke out of the bubble). Inside the bubble's rounded body with a margin.
         /// </summary>
-        public const float OrderFitW = 188f, OrderFitH = 86f;
+        public const float OrderFitW = 168f, OrderFitH = 84f;
         /// <summary>Space kept between neighbouring bubbles (customer-slot px); bubbles shrink to keep it.</summary>
         public const float BubbleGap = 12f;
         /// <summary>Bubble scale for the current row (1 = full size); set in GameController.BindCustomers.</summary>
@@ -34,7 +36,14 @@ namespace GrillSort
         /// <summary>Tilt of the order skewer in the bubble: nearly flat, handle on the right.</summary>
         public const float OrderTilt = -80f;
         /// <summary>Where the emote pops: next to the head, on the right, under the bubble (customer-slot px).</summary>
-        public static readonly Vector2 EmotePos = new Vector2(98f, 212f);
+        public static readonly Vector2 EmotePos = new Vector2(112f, 262f);
+        /// <summary>v2 plate on the counter (counter-overlay px from the counter top): plate width / centre, where the
+        /// served skewer lands, and the NICE! sticker under it.</summary>
+        public const float PlateW = 176f, PlateY = -34f, PraiseY = -112f, PlateSkewerLen = 150f;
+        public RectTransform plate, praise;
+        public SkewerStack plateFood;
+        public TMPro.TextMeshProUGUI praiseText, plus;
+        public Image[] praiseStars;
 
         [System.NonSerialized] public int food = -1;
         [System.NonSerialized] public bool busy;

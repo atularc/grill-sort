@@ -34,9 +34,29 @@ namespace GrillSort
         public RectTransform ordersFill;
         public float ordersFillMax = 300f;
 
+        /// <summary>v2 HUD: the small skewer on the orders pill (shows the level's first order food).</summary>
+        public SkewerStack ordersIcon;
+
         [Header("Boosters (undo, hint, shuffle, extra)")]
         public Button[] boosters;
         public TMP_Text[] boosterCounts;
+        /// <summary>v2: disc + icon + count badge per booster, and the lock (padlock + "Lv.N") while it is still locked.</summary>
+        public Image[] boosterDiscs, boosterIcons, boosterBadges;
+        public RectTransform[] boosterLocks;
+        public TMP_Text[] boosterLockText;
+        public Sprite boosterDiscOn, boosterDiscLocked, badgeCount, badgePlus;
+
+        [Header("Banner ad strip (v2)")]
+        public RectTransform banner;
+        public GameObject bannerPlaceholder;
+        public Button bannerRemove;
+
+        [Header("Booster Unlocked popup (v2)")]
+        public CanvasGroup unlockPopup;
+        public RectTransform unlockPanel;
+        public TMP_Text unlockName, unlockDesc;
+        public Image unlockIcon;
+        public Button unlockClaim;
 
         [Header("Tips / toast")]
         public CanvasGroup tip;
@@ -56,6 +76,12 @@ namespace GrillSort
         public RectTransform winCoinPill, winCoinPillIcon;
         public TMP_Text winCoinPillText;
         public RectTransform[] winFlyCoins;
+        /// <summary>v2 (Skewer Jam): "Up next" booster track and the reward amount under the coin pile.</summary>
+        public RectTransform winTrack, winTrackFill;
+        public float winTrackFillMax = 1080f;
+        public TMP_Text winTrackText, winPileText;
+        public Image[] winTrackIcons;
+        public Image winTrackCheck;
 
         [Header("Pause popup")]
         public CanvasGroup pausePopup;
@@ -65,7 +91,11 @@ namespace GrillSort
         public Image pauseHapticsImage;
         public Sprite hapticsOnSprite, hapticsOffSprite;
         /// <summary>Volume sliders (0..1) and their % labels.</summary>
-        public Slider musicSlider, sfxSlider;
+        public Slider musicSlider, sfxSlider;   // unused since v2.1 (toggle tiles; user: "no need for sliders")
+        public Button pauseSound, pauseMusic;
+        public Image pauseSoundImage, pauseMusicImage;
+        public GameObject pauseSoundOff, pauseMusicOff, pauseHapticsOff;
+        public Sprite toggleOnSprite, toggleOffSprite;
         public TMP_Text musicValue, sfxValue;
 
         [Header("Stuck popup")]

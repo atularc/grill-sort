@@ -62,6 +62,8 @@ namespace GrillSort
 
         [Header("UI swaps")]
         public Sprite iconAddTray, iconShuffle;
+        /// <summary>Booster icons by index (undo, hint, shuffle, extra tray): the "Booster Unlocked" card shows them.</summary>
+        public Sprite[] boosterIcons;
         public Sprite starOn;
         public Sprite starOff;
 

@@ -260,6 +260,14 @@ def pointer(w, h):
     d.polygon([(w * S * .3, 8 * S), (w * S * .7, 8 * S), (w * S * .62, h * S * .26), (w * S * .38, h * S * .26)], fill=(255, 170, 215))
     return finish(im, w, h)
 
+def fill_piece(w, h, top=(140, 220, 70), body=(96, 180, 40), radius=None):
+    """Green fill for a runtime progress bar (9-sliced in Unity, width set by code)."""
+    im = canvas(w, h); d = ImageDraw.Draw(im); S = SS
+    r = (radius if radius is not None else h / 2) * S
+    rr(d, (0, 0, w * S, h * S), r, body)
+    rr(d, (0, 0, w * S, h * S * .48), r, top)
+    return finish(im, w, h)
+
 def disc_locked(size):
     """Locked booster: blue-grey disc (padlock + 'Lv.5' pill added in compose)."""
     return disc(size, ring=(120, 150, 186), face=(150, 178, 210), line=(64, 84, 112))
@@ -269,24 +277,246 @@ def banner_strip(w, h):
     d.rectangle([0, 0, w * S, h * S], fill=(92, 44, 22)); d.rectangle([0, 0, w * S, 6 * S], fill=(140, 72, 36))
     return finish(im, w, h)
 
+
+# =====================================================================================================================
+# v2.1 "glossy 3D" pass (user 2026-12-04: "make the popup items look exactly like these, ours look a bit flat ... use
+# different colours"; and the HUD "visibility is really less ... we need more depth"). Matches Skewer Jam's items:
+# vertical gradient face, a soft white gloss over the top half, a thin bright edge line on top, a thick darker lip under
+# the face and a thin dark outline. The flat kit is kept in ArtSource/V2/ui_flat/. These defs replace the ones above.
+# =====================================================================================================================
+from PIL import ImageChops
+
+BUTTONS = {  # name: (face top, face bottom, lip, outline, text outline)
+    "green": ((176, 236, 74), (84, 184, 30), (48, 134, 20), (34, 92, 16), (36, 92, 16)),
+    "red": ((255, 128, 128), (232, 46, 64), (168, 22, 42), (118, 14, 28), (120, 16, 28)),
+    "blue": ((100, 196, 255), (28, 114, 236), (16, 72, 184), (12, 50, 136), (14, 52, 140)),
+    "gold": ((255, 236, 120), (255, 184, 30), (212, 124, 10), (156, 88, 10), (150, 84, 14)),
+    "grey": ((210, 216, 226), (150, 158, 174), (106, 114, 132), (78, 84, 100), (80, 86, 100)),
+    "orange": ((255, 206, 84), (250, 138, 22), (198, 88, 10), (146, 62, 8), (150, 66, 8)),
+    "slate": ((150, 182, 222), (96, 124, 170), (64, 86, 126), (44, 60, 92), (44, 60, 92)),
+}
+
+def _lerp(a, b, t):
+    return tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(4))
+
+def _rgba(c):
+    return tuple(c) if len(c) == 4 else tuple(c) + (255,)
+
+def vgrad(w, h, stops):
+    """Vertical gradient; stops = [(t, colour), ...] with t in 0..1."""
+    stops = [(t, _rgba(c)) for t, c in stops]
+    col = Image.new("RGBA", (1, max(1, h))); px = col.load()
+    for y in range(max(1, h)):
+        t = y / max(1, h - 1); c = stops[-1][1]
+        for i in range(len(stops) - 1):
+            if stops[i][0] <= t <= stops[i + 1][0]:
+                c = _lerp(stops[i][1], stops[i + 1][1], (t - stops[i][0]) / max(1e-6, stops[i + 1][0] - stops[i][0])); break
+        px[0, y] = c
+    return col.resize((max(1, w), max(1, h)))
+
+def paint(im, box, r, fill, ellipse=False):
+    """Rounded rect (or ellipse) filled with a colour or gradient stops, alpha-composited onto im."""
+    x0, y0, x1, y1 = [round(v) for v in box]; w, h = x1 - x0, y1 - y0
+    if w <= 0 or h <= 0: return
+    src = vgrad(w, h, fill) if isinstance(fill, list) else Image.new("RGBA", (w, h), _rgba(fill))
+    m = Image.new("L", (w, h), 0); md = ImageDraw.Draw(m)
+    if ellipse: md.ellipse([0, 0, w - 1, h - 1], fill=255)
+    else: md.rounded_rectangle([0, 0, w - 1, h - 1], radius=max(0, round(min(r, w / 2, h / 2))), fill=255)
+    src.putalpha(ImageChops.multiply(src.getchannel("A"), m))
+    im.alpha_composite(src, (x0, y0))
+
+def shade(c, k):
+    return tuple(max(0, min(255, round(v * k))) for v in c[:3])
+
+def glossy(w, h, top, body, lip, line, radius=None, outline=4, lip_h=None, gloss=1.0):
+    """The Skewer Jam 3D item: thin outline, thick lip, gradient face, soft top gloss, bright top edge."""
+    im = canvas(w, h); S = SS; W, H = w * S, h * S
+    r = (radius if radius is not None else h * 0.28) * S
+    o = outline * S
+    l = (lip_h if lip_h is not None else max(8, h * 0.085)) * S
+    paint(im, (0, 0, W, H), r, line)
+    paint(im, (o, o, W - o, H - o), r - o, [(0, shade(lip, 1.08)), (1, shade(lip, .9))])
+    fb = H - o - l
+    paint(im, (o, o, W - o, fb), r - o, [(0, top), (.55, body), (1, shade(body, .93))])
+    # gloss: a soft white sheet over the upper half, inset from the sides
+    gi = max(5 * S, (r - o) * 0.28)
+    gh = (fb - o) * 0.5
+    paint(im, (o + gi, o + 3 * S, W - o - gi, o + gh), (r - o) * 0.75,
+          [(0, (255, 255, 255, round(115 * gloss))), (1, (255, 255, 255, round(18 * gloss)))])
+    # bright edge line along the top of the face
+    paint(im, (o + r * 0.55, o + 1.5 * S, W - o - r * 0.55, o + 5 * S), 2 * S, (255, 255, 255, round(150 * gloss)))
+    # faint shade at the bottom of the face, so the lip reads as a step
+    paint(im, (o, fb - 7 * S, W - o, fb), 3 * S, (0, 0, 0, 0))
+    return finish(im, w, h)
+
+def button(w, h, color, radius=None):
+    top, body, lip, line, _ = BUTTONS[color]
+    return glossy(w, h, top, body, lip, line, radius=radius)
+
+def toggle_tile(size, on=True):
+    return button(size, size, "green" if on else "grey", radius=size * 0.24)
+
+def tile(size, color):
+    """Booster pick tile (Skewer Jam level-start): orange, or slate when locked."""
+    if color == "orange":
+        return glossy(size, size, (255, 222, 90), (252, 150, 28), (204, 92, 12), (150, 64, 8), radius=size * .2)
+    return button(size, size, color, radius=size * .2)
+
+def panel(w, h):
+    """Popup body: thick orange outline with a lighter inner edge, warm cream face, darker band at the bottom."""
+    im = canvas(w, h); S = SS; W, H = w * S, h * S
+    r, o = 52 * S, 12 * S
+    paint(im, (0, 0, W, H), r, [(0, (240, 140, 52)), (1, (222, 112, 34))])
+    paint(im, (o - 4 * S, o - 4 * S, W - o + 4 * S, H - o + 4 * S), r - o + 4 * S, (252, 186, 108))
+    paint(im, (o, o, W - o, H - o), r - o, (232, 206, 170))
+    paint(im, (o, o, W - o, H - o - 8 * S), r - o, [(0, (253, 248, 236)), (1, (246, 236, 216))])
+    return finish(im, w, h)
+
+def well(w, h):
+    """Inner peach well with a lighter rim and a soft inner shadow at the top."""
+    im = canvas(w, h); S = SS; W, H = w * S, h * S
+    r = 34 * S
+    paint(im, (0, 0, W, H), r, (248, 224, 204))
+    paint(im, (4 * S, 4 * S, W - 4 * S, H - 4 * S), r - 4 * S, [(0, (226, 190, 164)), (.18, (238, 206, 182)), (1, (240, 212, 190))])
+    return finish(im, w, h)
+
+def header_tab(w, h):
+    """Yellow folder-tab header: raised centre bump with an orange slot, gradient face, top gloss, thick orange lip."""
+    bump_w, bump_h = w * 0.36, h * 0.24
+    im = canvas(w, h); S = SS; W, H = w * S, h * S
+    o = 4 * S
+    bx0, bx1 = (W - bump_w * S) / 2, (W + bump_w * S) / 2
+    by = bump_h * S
+    line, lip = (222, 128, 26), (238, 150, 24)
+    paint(im, (bx0, 0, bx1, by + 80 * S), 30 * S, line)
+    paint(im, (0, by, W, H), 40 * S, line)
+    paint(im, (o, by + o, W - o, H - o), 36 * S, [(0, lip), (1, (222, 124, 16))])
+    face = [(0, (255, 240, 128)), (.5, (255, 214, 66)), (1, (252, 192, 40))]
+    paint(im, (bx0 + o, o, bx1 - o, by + 80 * S), 26 * S, [(0, (255, 244, 140)), (1, (255, 226, 90))])
+    paint(im, (o, by + o, W - o, H - o - 18 * S), 36 * S, face)
+    # gloss over the bar and the bump
+    paint(im, (o + 24 * S, by + o + 4 * S, W - o - 24 * S, by + (H - by) * 0.42), 26 * S,
+          [(0, (255, 255, 255, 120)), (1, (255, 255, 255, 10))])
+    paint(im, (bx0 + 24 * S, o + 3 * S, bx1 - 24 * S, o + 7 * S), 2 * S, (255, 255, 255, 170))
+    paint(im, (o + 40 * S, by + o + 2 * S, W - o - 40 * S, by + o + 6 * S), 2 * S, (255, 255, 255, 150))
+    # slot in the bump: recessed orange capsule
+    sw, sh = bump_w * 0.46 * S, 18 * S
+    sx, sy = (W - sw) / 2, by * 0.34
+    paint(im, (sx, sy, sx + sw, sy + sh), sh / 2, (196, 112, 20))
+    paint(im, (sx, sy + 4 * S, sx + sw, sy + sh), sh / 2, (232, 150, 38))
+    return finish(im, w, h)
+
+def close_red(size):
+    """Red glossy ball with a white rim and a white X (Skewer Jam)."""
+    im = canvas(size, size); S = SS; z = size * S
+    paint(im, (0, 0, z, z), 0, (255, 255, 255), ellipse=True)
+    paint(im, (6 * S, 6 * S, z - 6 * S, z - 6 * S), 0, (150, 16, 34), ellipse=True)
+    paint(im, (6 * S, 6 * S, z - 6 * S, z - 12 * S), 0, [(0, (255, 112, 120)), (.6, (234, 44, 62)), (1, (206, 30, 50))], ellipse=True)
+    paint(im, (z * .24, z * .11, z * .76, z * .42), 0, [(0, (255, 255, 255, 140)), (1, (255, 255, 255, 10))], ellipse=True)
+    w = int(z * 0.13)
+    def X(d, off, col):
+        for a, b in (((z * .33, z * .31), (z * .67, z * .65)), ((z * .67, z * .31), (z * .33, z * .65))):
+            d.line([(a[0], a[1] + off), (b[0], b[1] + off)], fill=col, width=w)
+            for x, y in (a, b): d.ellipse([x - w / 2, y + off - w / 2, x + w / 2, y + off + w / 2], fill=col)
+    sh = Image.new("RGBA", im.size, (0, 0, 0, 0)); X(ImageDraw.Draw(sh), 3 * S, (120, 10, 24, 150)); im.alpha_composite(sh)
+    X(ImageDraw.Draw(im), 0, (255, 255, 255))
+    return finish(im, size, size)
+
+def pill(w, h, alpha=None):
+    """HUD pill with depth: dark outline, recessed (darker on top) brown face, light rim along the bottom."""
+    im = canvas(w, h); S = SS; W, H = w * S, h * S
+    paint(im, (0, 0, W, H), H / 2, (26, 10, 4, 235))
+    paint(im, (3 * S, 3 * S, W - 3 * S, H - 3 * S), H / 2 - 3 * S, (255, 220, 180, 70))
+    paint(im, (3 * S, 3 * S, W - 3 * S, H - 6 * S), H / 2 - 3 * S, [(0, (30, 12, 6, 235)), (.45, (58, 26, 12, 225)), (1, (74, 36, 18, 220))])
+    return finish(im, w, h)
+
+def bar(w, h, fill_frac, fill=None):
+    """Recessed dark track (HUD orders bar, loading bar) with a light bottom rim."""
+    im = canvas(w, h); S = SS; W, H = w * S, h * S
+    paint(im, (0, 0, W, H), H / 2, (26, 10, 4, 235))
+    paint(im, (2 * S, 2 * S, W - 2 * S, H - 2 * S), H / 2 - 2 * S, (255, 220, 180, 80))
+    paint(im, (2 * S, 2 * S, W - 2 * S, H - 4 * S), H / 2 - 2 * S, [(0, (22, 10, 4, 240)), (1, (64, 32, 16, 230))])
+    if fill_frac > 0:
+        fw = max(h, w * fill_frac) * S
+        paint(im, (3 * S, 3 * S, fw - 3 * S, H - 3 * S), H / 2 - 3 * S, [(0, (176, 236, 74)), (1, (70, 166, 26))])
+    return finish(im, w, h)
+
+def fill_piece(w, h, top=(176, 236, 74), body=(70, 166, 26), radius=None):
+    """Glossy green fill for a runtime progress bar (9-sliced in Unity, width set by code)."""
+    im = canvas(w, h); S = SS; W, H = w * S, h * S
+    r = (radius if radius is not None else h / 2) * S
+    paint(im, (0, 0, W, H), r, [(0, top), (.55, body), (1, shade(body, .85))])
+    paint(im, (min(r, W * .3) * .6, 2 * S, W - min(r, W * .3) * .6, H * .45), r * .6, [(0, (255, 255, 255, 120)), (1, (255, 255, 255, 15))])
+    return finish(im, w, h)
+
+def _glyph_canvas(size):
+    return Image.new("RGBA", (size * SS, size * SS), (0, 0, 0, 0))
+
+def glyph(name, size=110):
+    """White settings glyphs (sound / music / vibration) with a soft dark drop, drawn in code (no credits)."""
+    S = SS; z = size * S
+    g = _glyph_canvas(size); d = ImageDraw.Draw(g); white = (255, 255, 255, 255)
+    if name == "sound":
+        d.rounded_rectangle([z * .14, z * .38, z * .32, z * .62], radius=z * .04, fill=white)
+        d.polygon([(z * .28, z * .38), (z * .5, z * .2), (z * .5, z * .8), (z * .28, z * .62)], fill=white)
+        d.rounded_rectangle([z * .44, z * .2, z * .52, z * .8], radius=z * .04, fill=white)
+        for k, rad in ((0, .14), (1, .27)):
+            box = [z * .5 - z * rad, z * .5 - z * rad, z * .5 + z * rad, z * .5 + z * rad]
+            box = [box[0] + z * .1, box[1], box[2] + z * .1, box[3]]
+            d.arc(box, -48, 48, fill=white, width=int(z * .075))
+    elif name == "music":
+        d.ellipse([z * .16, z * .62, z * .4, z * .82], fill=white)
+        d.ellipse([z * .56, z * .54, z * .8, z * .74], fill=white)
+        d.rectangle([z * .33, z * .24, z * .4, z * .72], fill=white)
+        d.rectangle([z * .73, z * .16, z * .8, z * .64], fill=white)
+        d.polygon([(z * .33, z * .24), (z * .8, z * .14), (z * .8, z * .28), (z * .33, z * .38)], fill=white)
+    elif name == "vibrate":
+        d.rounded_rectangle([z * .32, z * .14, z * .68, z * .86], radius=z * .08, fill=white)
+        d.rounded_rectangle([z * .39, z * .24, z * .61, z * .68], radius=z * .03, fill=(0, 0, 0, 0))
+        d.ellipse([z * .465, z * .73, z * .535, z * .8], fill=(0, 0, 0, 0))
+        for sx in (-1, 1):
+            cx = z * .5 + sx * z * .3
+            pts = [(cx + sx * (z * .035 if i % 2 else -z * .035), z * (.3 + i * .1)) for i in range(5)]
+            d.line(pts, fill=white, width=int(z * .055), joint="curve")
+    sh = Image.new("RGBA", g.size, (0, 0, 0, 0))
+    sh.paste((0, 0, 0, 90), (0, 4 * S), g.getchannel("A"))
+    sh = sh.filter(ImageFilter.GaussianBlur(1.5 * S)); sh.alpha_composite(g)
+    return finish(sh, size, size)
+
+def toggle_slash(size=150):
+    """Red diagonal slash with a white border, laid over a toggle tile when it is off."""
+    im = _glyph_canvas(size); d = ImageDraw.Draw(im); S = SS; z = size * S
+    a, b = (z * .22, z * .22), (z * .78, z * .78)
+    for col, wd in (((255, 255, 255, 255), z * .16), ((222, 36, 52, 255), z * .1)):
+        d.line([a, b], fill=col, width=int(wd))
+        for x, y in (a, b): d.ellipse([x - wd / 2, y - wd / 2, x + wd / 2, y + wd / 2], fill=col)
+    return finish(im, size, size)
+
 # 9-slice borders (left, bottom, right, top) for Unity's Sprite Editor, in final px
 BORDERS = {
     "panel.png": (64, 64, 64, 64), "well.png": (34, 34, 34, 34), "header_tab.png": (60, 30, 60, 40),
-    "pill_hud.png": (31, 31, 31, 31),
-    **{f"btn_{c}.png": (52, 34, 52, 40) for c in BUTTONS}, "sticker.png": (40, 40, 40, 40),
+    "pill_hud.png": (35, 35, 35, 35), "bar_combo_track.png": (15, 15, 15, 15), "bar_combo_fill.png": (11, 11, 11, 11),
+    "track_empty.png": (0, 14, 0, 14), "track_fill.png": (0, 0, 0, 0), "plate.png": (0, 0, 0, 0),
+    **{f"btn_{c}.png": (52, 34, 52, 40) for c in BUTTONS}, **{f"btn_{c}_small.png": (52, 34, 52, 40) for c in BUTTONS},
+    "sticker.png": (40, 40, 40, 40),
 }
 
 def main():
     os.makedirs(OUT, exist_ok=True)
     items = {
         "panel.png": panel(960, 900), "well.png": well(820, 220), "header_tab.png": header_tab(830, 190),
-        "disc_booster.png": disc(156), "disc_small.png": disc(110), "pill_hud.png": pill(260, 64),
+        "disc_booster.png": disc(156), "disc_small.png": disc(110), "pill_hud.png": pill(260, 72),
         "badge_red.png": badge(54), "badge_plus.png": plus_badge(54), "close.png": close_btn(84),
         "card_order.png": card(186, 132), "plate.png": plate(176, 74), "sticker.png": sticker(300, 84),
         "toggle_on.png": toggle_tile(150, True), "toggle_off.png": toggle_tile(150, False),
         "bar_combo.png": bar(250, 26, 0.62),
         "close_red.png": close_red(96), "btn_pause.png": pause_btn(118), "video_tag.png": video_tag(92, 76),
         "frame_square.png": frame_square(150), "track.png": track(1080, 76, 0.5), "mult_bar.png": mult_bar(820, 116),
+        "bar_combo_track.png": bar(250, 30, 0.0), "bar_combo_fill.png": fill_piece(60, 22),
+        "track_empty.png": track(1080, 76, 0.0), "track_fill.png": fill_piece(40, 52, radius=0),
+        "tile_orange.png": tile(170, "orange"), "tile_locked.png": tile(170, "slate"),
+        "glyph_sound.png": glyph("sound"), "glyph_music.png": glyph("music"), "glyph_vibrate.png": glyph("vibrate"),
+        "toggle_slash.png": toggle_slash(150),
         "pointer.png": pointer(74, 62), "disc_locked.png": disc_locked(156), "banner_strip.png": banner_strip(1080, 200),
     }
     for c in BUTTONS:

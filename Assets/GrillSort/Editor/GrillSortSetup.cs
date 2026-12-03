@@ -30,7 +30,7 @@ namespace GrillSort.EditorTools
         static readonly Color Cream = new Color32(255, 246, 225, 255);
         static readonly Color Navy = new Color32(28, 46, 104, 255);   // tutorial banner text (like the reference)
 
-        static Material _matPlain, _matBrownOutline, _matGreenOutline;
+        static Material _matPlain, _matBrownOutline, _matGreenOutline, _matPurpleOutline, _matRedOutline, _matBlueOutline, _matNavyOutline, _matHudOutline;
         static GameArt _art;
 
         [MenuItem("Grill Sort/Run Full Setup", priority = 0)]
@@ -42,10 +42,10 @@ namespace GrillSort.EditorTools
             MakeFonts();
             _art = MakeGameArt();
             var bank = MakeLevelBank();
-            MakeAtlases();
             LayoutKeeper.BeforeBuild();   // remember hand-made layout tweaks in the current Game scene
             BuildScene(bank);
             LayoutKeeper.AfterBuild();    // ... and put them back on top of the rebuilt scene
+            MakeAtlases();                // from what the scene really uses (build size)
             ConfigureProject();
             AssetDatabase.SaveAssets();
             Debug.Log("[Grill Sort] Full setup done. Scene: " + ScenePath + (bank.levels.Count == 0 ? "  (No levels yet: run Grill Sort > Bake And Verify Levels)" : $"  ({bank.levels.Count} levels)"));
@@ -76,6 +76,12 @@ namespace GrillSort.EditorTools
                 { Art + UiDir + "Panels/popup_panel.png", new Vector4(120, 200, 120, 300) },
                 { Art + "Generated/card_cream.png", new Vector4(72, 72, 72, 72) },
             };
+            // v2 kit borders (left, bottom, right, top), written by Tools/ArtPipeline/make_ui_v2.py
+            string bj = Art + V2Ui + "borders.json";
+            if (File.Exists(bj))
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(bj),
+                    "\"([^\"]+)\"\\s*:\\s*\\[\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\]"))
+                    borders[Art + V2Ui + m.Groups[1].Value] = new Vector4(int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value), int.Parse(m.Groups[4].Value), int.Parse(m.Groups[5].Value));
             foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { Root + "Art" }))
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
@@ -97,6 +103,8 @@ namespace GrillSort.EditorTools
                 bool isBg = path.Contains("/Backgrounds/") || path.Contains("/Loading/keyart");   // full-screen art: up to 2048
                 int max = isBg ? 2048 : path.Contains("/Shadows") ? 256 : 1024;
                 if (path.Contains("/Board/")) max = 2048;
+                if (path.Contains("/V2/Customers/")) max = 512;    // build size: people are drawn ~360 px tall at most
+                if (path.Contains("/V2/Board/")) max = 2048;
                 if (ti.maxTextureSize != max) { ti.maxTextureSize = max; dirty = true; }
                 // atlased sprites stay uncompressed at the source; the atlas compresses them (ASTC on mobile)
                 bool atlased = IsAtlased(path);
@@ -145,7 +153,10 @@ namespace GrillSort.EditorTools
         // Cartoon art set (client direction 2026-11-18). The old realistic Food/Grilled, Customers (animals) and
         // grill/skewer art stays in the project, unused.
         /// <summary>Message strip (tips + toasts) just above the booster tiles (tile centre 130, half height ~85).</summary>
-        const float MsgW = 860f, MsgH = 108f, MsgY = 282f;
+        // v2 (2026-12-04): banner ad strip at the bottom of every screen (Skewer Jam), booster row just above it, the
+        // message strip above the boosters (it may overlap the empty bottom end of the trays while it shows)
+        public const float BannerH = 200f, BoosterRowY = 110f;
+        const float MsgW = 860f, MsgH = 96f, MsgY = BannerH + BoosterRowY + 150f;
         // Final food (2026-11-18): Aaron chose style B and asked for less shine. FoodFinal_v2 = half the shine (STYLE=FINAL2);
         // FoodFinal (v1, shine removed: user found it too matte) is the backup.
         // FoodCartoon (A), FoodCartoonB, FoodCartoonC stay on disk as unused alternatives.
@@ -175,12 +186,38 @@ namespace GrillSort.EditorTools
         // by Tools/ArtPipeline/soften_ui.py. Art/UI/ (and Generated/bar_fill.png) stay as the glossy backups.
         const string UiDir = "UI_Soft/", BarFill = "bar_fill_soft.png";
 
+        // ---- Art direction v2 (2026-12-04, Aaron: art + GUI to Skewer Jam's level, Korean BBQ; Docs/ArtDirection-v2.md).
+        // Game-ready sprites from Tools/ArtPipeline/make_v2_game_art.py (+ make_ui_v2.py). The old sets stay on disk.
+        const string V2 = "V2/", V2Ui = V2 + "UI/";
+        // Korean skewer foods drawn over existing food ids (same colour family / look-alike group), so the 50 baked levels,
+        // the solver and the level curve stay exactly as they are; the other ids keep their FoodFinal art.
+        static readonly Dictionary<string, string> KoreanSkin = new Dictionary<string, string>
+        {
+            { "chicken", "dakkochi" }, { "bacon", "samgyeopsal" }, { "sausage", "sotteok" }, { "beef", "galbi" },
+            { "mushroom", "king_oyster" }, { "pepper", "green_chili" }, { "halloumi", "eomuk" }, { "tomato", "tteok" },
+        };
+        // 2D painted customers, head to hips (user 2026-12-04: "customers are not good", Foodie Fever style). One drawing
+        // per person, no mood faces yet: moods show with emotes. One character was removed at the user's request.
+        static readonly string[] CustomerNamesV2 = { "rider", "idol", "ajumma", "office", "student", "grandpa", "critic", "builder", "taekwondo", "tourist", "firefighter", "jogger", "gamer", "chef" };
+        /// <summary>Old UI file names that have a v2 sprite under another name.</summary>
+        static readonly Dictionary<string, string> V2Alias = new Dictionary<string, string>
+        {
+            { "icon_add_skewer.png", "icon_add_tray.png" }, { "btn_close.png", "close_red.png" }, { "bar_hud.png", "pill_hud.png" },
+        };
+
         static readonly string[] AtlasFolders = { Art + UiDir, Art + CustomerDir, Art + "VFX/", Art + FoodDir, Art + ShadowDir, Art + RawDir, Art + RawShadowDir, Art + MetaDir,
-            Art + FoodOverrides[0].food, Art + FoodOverrides[0].shadow, Art + FoodOverrides[1].food, Art + FoodOverrides[1].shadow };
+            Art + FoodOverrides[0].food, Art + FoodOverrides[0].shadow, Art + FoodOverrides[1].food, Art + FoodOverrides[1].shadow,
+            Art + V2Ui, Art + V2 + "Food/", Art + V2 + "Shadows/", Art + V2 + "Customers/" };
         static readonly string[] AtlasFiles = { "foil_wrap.png", "lock_chains_v2.png", "badge.png", "disc.png", "rounded.png", BarFill, "bar_track.png", "glow.png", "soft_rect.png", "rays.png", "bar_track_clean.png", "glow_hd.png", "rays_hd.png" };
 
+        // Atlased sprites = the ones the last build packed (Data/AtlasedSprites.txt, written by MakeAtlases). Before the
+        // first usage-based build the old folder rule decides.
+        const string AtlasListPath = Data + "AtlasedSprites.txt";
+        static HashSet<string> _atlased;
         static bool IsAtlased(string path)
         {
+            if (_atlased == null && File.Exists(AtlasListPath)) _atlased = new HashSet<string>(File.ReadAllLines(AtlasListPath));
+            if (_atlased != null) return _atlased.Contains(path);
             foreach (var f in AtlasFolders) if (path.StartsWith(f)) return true;
             foreach (var f in AtlasFiles) if (path == Art + "Generated/" + f) return true;
             return false;
@@ -209,6 +246,11 @@ namespace GrillSort.EditorTools
             _matPlain = font.material;
             _matBrownOutline = FontMat("Fredoka Outline Brown", font, new Color32(78, 38, 16, 255), .22f);
             _matGreenOutline = FontMat("Fredoka Outline Green", font, new Color32(40, 70, 20, 255), .2f);
+            _matPurpleOutline = FontMat("Fredoka Outline Purple", font, new Color32(70, 30, 120, 255), .2f);   // v2 praise sticker
+            _matRedOutline = FontMat("Fredoka Outline Red", font, new Color32(150, 30, 20, 255), .22f);         // v2 "Glazed!"
+            _matBlueOutline = FontMat("Fredoka Outline Blue", font, new Color32(34, 70, 170, 255), .22f);       // v2 win reward amount
+            _matHudOutline = FontMat("Fredoka Outline Hud", font, new Color32(28, 12, 6, 255), .3f);           // v2.1 HUD numbers (more depth)
+            _matNavyOutline = FontMat("Fredoka Outline Navy", font, new Color32(40, 40, 70, 255), .22f);        // v2 X2..X5 labels
         }
 
         static Material FontMat(string name, TMP_FontAsset font, Color outline, float width)
@@ -252,18 +294,18 @@ namespace GrillSort.EditorTools
                 foods.Add(new GameArt.FoodArt
                 {
                     name = n,
-                    grilled = Load<Sprite>($"{Art}{FoodFile(n)}"),
+                    grilled = KoreanSkin.TryGetValue(n, out var kf) ? Load<Sprite>($"{Art}{V2}Food/{kf}.png") : Load<Sprite>($"{Art}{FoodFile(n)}"),
                     medium = null,
-                    raw = Load<Sprite>($"{Art}{RawDir}{n}.png"),
-                    shadow = Load<Sprite>($"{Art}{ShadowFile(n)}"),
-                    shadowRaw = Load<Sprite>($"{Art}{RawShadowDir}{n}.png"),
+                    raw = null,   // cookOnComplete is off (user 2026-11-23); null keeps FoodRaw_v1 out of the build
+                    shadow = KoreanSkin.TryGetValue(n, out var ks) ? Load<Sprite>($"{Art}{V2}Shadows/{ks}.png") : Load<Sprite>($"{Art}{ShadowFile(n)}"),
+                    shadowRaw = null,
                     width = FoodWidth[n],
                 });
             }
             a.foods = foods.ToArray();
-            a.customers = CustomerNames.Select(n => Load<Sprite>($"{Art}{CustomerDir}{n}.png"));
-            a.customersHappy = CustomerNames.Select(n => Load<Sprite>($"{Art}{CustomerDir}{n}_happy.png"));
-            a.customersAngry = CustomerNames.Select(n => Load<Sprite>($"{Art}{CustomerDir}{n}_angry.png"));
+            // v2 people: one drawing each (moods = emotes), so the happy / impatient arrays point at the same sprites
+            a.customers = CustomerNamesV2.Select(n => Load<Sprite>($"{Art}{V2}Customers/{n}.png"));
+            a.customersHappy = a.customers; a.customersAngry = a.customers;
             a.emoteHeart = S(MetaDir + "emote_heart.png"); a.emoteSweat = S(MetaDir + "emote_sweat.png");
             a.emoteAngry = S(MetaDir + "emote_angry.png"); a.emoteYummy = S(MetaDir + "emote_yummy.png");
             a.themes = new[]
@@ -272,28 +314,30 @@ namespace GrillSort.EditorTools
                 // Mean brightness: Food Truck 212, Beach 185, Winter 146, Wood 73, Night Market 69.
                 // Aaron 2026-11-19: keep the Beach background from the demo -> Beach for the whole 50-level build.
                 // counter bottom = bottom of the compact curtain (Tools/ArtPipeline/compact_counter.py, Aaron 2026-11-21)
-                Theme("Beach", "Beach Shack", 500, 619, 1),
-                Theme("FoodTruck", "Food Truck", 527, 606, 51),
-                Theme("Winter", "Winter Market", 538, 612, 61),
-                Theme("Wood", "Wood Stall", 528, 612, 71),
-                Theme("NightMarket", "Night Market", 520, 598, 81),
+                // v2 (2026-12-04): the Korean street stall is the first world (counter 452..553 of 1536, flat and calm)
+                ThemeV2("Korean", "Korean Street Stall", 452, 553, 1),
+                Theme("Beach", "Beach Shack", 500, 619, 51),
+                Theme("FoodTruck", "Food Truck", 527, 606, 61),
+                Theme("Winter", "Winter Market", 538, 612, 71),
+                Theme("Wood", "Wood Stall", 528, 612, 81),
+                Theme("NightMarket", "Night Market", 520, 598, 91),
             };
             // the red coal glow is its own layer UNDER the coals so it can flicker (Aaron 2026-11-21; Tools/ArtPipeline/
             // split_grill_layers.py): *_bed = the glowing coal bed, *_front = frame + coals + bars with the glow cut out.
             // (The 2026-11-18 split, grill_cartoon*_base/_glow, only lifted the bright spots and drew them on top.)
-            a.grill = Load<Sprite>(Art + "Generated/grill_cartoon_front.png");
-            a.grillGlow = Load<Sprite>(Art + "Generated/grill_cartoon_bed.png");
-            a.grillDark = Load<Sprite>(Art + "Generated/grill_cartoon_dim_front.png"); // brighter than the v3 grill_cartoon_dark (Aaron: bottom too dark)
-            a.grillDarkGlow = Load<Sprite>(Art + "Generated/grill_cartoon_dim_bed.png");
-            a.grillHelper = Load<Sprite>(Art + "Generated/grill_helper_front.png"); // helper trays: steel frame
-            // ember shimmer (user 2026-11-21: the glow "still feels like before"): two patch layers over the bed
-            a.grillHotA = Load<Sprite>(Art + "Generated/grill_cartoon_hot_a.png");
-            a.grillHotB = Load<Sprite>(Art + "Generated/grill_cartoon_hot_b.png");
-            a.grillDarkHotA = Load<Sprite>(Art + "Generated/grill_cartoon_dim_hot_a.png");
-            a.grillDarkHotB = Load<Sprite>(Art + "Generated/grill_cartoon_dim_hot_b.png");
+            // v2 trays (Skewer Jam-style steel frame, charcoal grate with glowing coals): one picture each, no separate
+            // coal-bed layers (the old grill_cartoon_* split stays on disk). Lit = the finished tray.
+            a.grill = Load<Sprite>(Art + V2 + "Board/tray_grill_lit.png");
+            a.grillDark = Load<Sprite>(Art + V2 + "Board/tray_grill.png");
+            a.grillHelper = Load<Sprite>(Art + V2 + "Board/tray_helper.png");
+            a.grillGlow = a.grillDarkGlow = a.grillHotA = a.grillHotB = a.grillDarkHotA = a.grillDarkHotB = null;
             // loading screen v2 (Tools/ArtPipeline/make_loading_art.py): painted scene, logo image, mascot.
             // Loading/hero_grill.png + logo_plate.png (v1, the "collage" look the user rejected) stay unused.
-            a.loadingKeyArt = Load<Sprite>(Art + "Loading/keyart_default.png");
+            // v2 (2026-12-04): the Korean street stall at golden hour, grill of skewers as the centrepiece (Figma). The
+            // beach key art (Loading/keyart_default.png) stays on disk.
+            // user 2026-12-04: that busy stall was "too overwhelming" -> calm Skewer Jam-style scene (blurred street, one
+            // round grill with a few skewers on a table); keyart_korean.png stays on disk, unused
+            a.loadingKeyArt = Load<Sprite>(Art + V2 + "Loading/keyart_korean_calm.png");
             // "Sizzle Streak Sort" logo (2026-12-01, Tools/ArtPipeline/make_logo_sss.py); the old "Grill Sort" one is Loading/logo.png
             a.logo = Load<Sprite>(Art + "Loading/logo_sss.png");
             a.mascot = Load<Sprite>(Art + "Loading/mascot.png");
@@ -303,6 +347,7 @@ namespace GrillSort.EditorTools
             a.iconLock = S("UI/Icons/icon_lock.png");
             a.starOn = S("UI/Icons/icon_star.png");
             a.iconAddTray = S("UI/Icons/icon_add_skewer.png"); a.iconShuffle = S("UI/Icons/icon_shuffle.png");
+            a.boosterIcons = new[] { S("UI/Icons/icon_undo.png"), S("UI/Icons/icon_hint.png"), S("UI/Icons/icon_shuffle.png"), S("UI/Icons/icon_add_skewer.png") };
             a.starOff = a.starOn;
             // CC0 sound set + music (Tools/ArtPipeline/make_audio.py; licences: ArtSource/Audio/LICENSES.md). The old
             // synthesized placeholders (Audio/*.wav) stay on disk, unused.
@@ -359,6 +404,17 @@ namespace GrillSort.EditorTools
             };
         }
 
+        static GameArt.ThemeDef ThemeV2(string folder, string display, float counterTop, float counterBottom, int unlock)
+        {
+            string p = $"{Art}{V2}Backgrounds/{folder}/";
+            return new GameArt.ThemeDef
+            {
+                name = folder, displayName = display,
+                background = Load<Sprite>(p + "background.png"), front = Load<Sprite>(p + "layer_front.png"),
+                counterTop = counterTop, counterBottom = counterBottom, unlockLevel = unlock,
+            };
+        }
+
         static string FrontFile(string p)
         {
             foreach (var f in new[] { "layer_front_compact.png", "layer_front_bright.png" }) if (File.Exists(p + f)) return f;
@@ -375,16 +431,37 @@ namespace GrillSort.EditorTools
         }
 
         // ------------------------------------------------------------------ atlases
+        // Build size (user 2026-12-04: "keep the build size as low as possible"): the atlases hold ONLY the sprites the
+        // scene and GameArt really reference (whole-folder atlases dragged every unused old sprite into the build).
+        // Full-screen art and the tall trays stay single ASTC textures. Atlased sources are imported uncompressed (the
+        // atlas compresses them), so the list is saved and ConfigureTextures uses it on the next run.
         static void MakeAtlases()
         {
             Directory.CreateDirectory(Root + "Atlases");
-            // customers (24 faces) and the meta art get their own atlases: together with the UI they no longer fit one page
-            Atlas("Customers", new[] { Art + CustomerDir.TrimEnd('/') }, 2048, null);
-            Atlas("Meta", new[] { Art + MetaDir.TrimEnd('/') }, 2048, null);
-            Atlas("UI", new[] { Art + UiDir.TrimEnd('/'), Art + "VFX" }, 2048, new[] { Art + "Generated/badge.png", Art + "Generated/disc.png", Art + "Generated/rounded.png", Art + "Generated/" + BarFill, Art + "Generated/bar_track.png", Art + "Generated/glow.png", Art + "Generated/soft_rect.png", Art + "Generated/rays.png", Art + "Generated/bar_track_clean.png", Art + "Generated/glow_hd.png", Art + "Generated/rays_hd.png", Art + "Generated/card_cream.png", Art + "Generated/foil_wrap.png", Art + "Generated/lock_chains_v2.png" });
-            var food = new List<string> { Art + FoodDir.TrimEnd('/'), Art + ShadowDir.TrimEnd('/'), Art + RawDir.TrimEnd('/'), Art + RawShadowDir.TrimEnd('/') };
-            foreach (var o in FoodOverrides) { food.Add(Art + o.food.TrimEnd('/')); food.Add(Art + o.shadow.TrimEnd('/')); }
-            Atlas("Food", food.ToArray(), 2048, null);
+            var groups = new Dictionary<string, List<string>> { { "Food", new List<string>() }, { "Customers", new List<string>() }, { "Meta", new List<string>() }, { "UI", new List<string>() } };
+            foreach (var dep in AssetDatabase.GetDependencies(new[] { ScenePath, Data + "GameArt.asset" }, true))
+            {
+                if (!dep.StartsWith(Art) || !dep.EndsWith(".png")) continue;
+                if (dep.Contains("/Backgrounds/") || dep.Contains("/Loading/") || dep.Contains("/Board/") || dep.Contains("/Icon/")) continue;
+                if (dep.Contains("Generated/grill_") || dep.Contains("Generated/ice_sheet")) continue;   // big single textures
+                string g = dep.Contains("/Food") || dep.Contains("/Shadows") || dep.Contains("/V2/Food/") ? "Food"
+                    : dep.Contains("/Customers") || dep.Contains("CustomersPeople") ? "Customers"
+                    : dep.Contains("/" + MetaDir) ? "Meta" : "UI";
+                groups[g].Add(dep);
+            }
+            foreach (var old in new[] { "Customers", "Meta", "UI", "Food" }) { string pth = $"{Root}Atlases/{old}.spriteatlasv2"; if (File.Exists(pth)) AssetDatabase.DeleteAsset(pth); }
+            var all = new List<string>();
+            foreach (var kv in groups)
+            {
+                if (kv.Value.Count == 0) continue;
+                kv.Value.Sort();
+                Atlas(kv.Key, new string[0], 2048, kv.Value.ToArray());
+                all.AddRange(kv.Value);
+            }
+            File.WriteAllLines(AtlasListPath, all);
+            _atlased = new HashSet<string>(all);
+            ConfigureTextures();   // atlased sources -> uncompressed, the rest -> ASTC (no-op when nothing changed)
+            Debug.Log($"[Grill Sort] Atlases: Food {groups["Food"].Count}, Customers {groups["Customers"].Count}, Meta {groups["Meta"].Count}, UI {groups["UI"].Count} sprites");
         }
 
         static void Atlas(string name, string[] folders, int max, string[] files)
@@ -458,7 +535,9 @@ namespace GrillSort.EditorTools
                 }
                 return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
             }
-            var icon = Tex("app_icon.png");
+            // v2 icon (2026-12-04): three sorted Korean skewers over a flaming grill (ArtSource/V2/sheets/app_icon_korean.png,
+            // make_v2_game_art.py). The previous icon is app_icon.png.
+            var icon = Tex("app_icon_v2.png");
             if (icon == null) { Debug.LogWarning("[Grill Sort] No app icon at " + IconDir); return; }
             // default icon: iOS and every size Unity derives from it
             PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
@@ -470,7 +549,7 @@ namespace GrillSort.EditorTools
                 foreach (var ic in icons) ic.SetTexture(icon);
                 PlayerSettings.SetPlatformIcons(android, kind, icons);
             }
-            var bg = Tex("app_icon_adaptive_bg.png"); var fg = Tex("app_icon_adaptive_fg.png");
+            var bg = Tex("app_icon_v2_adaptive_bg.png"); var fg = Tex("app_icon_adaptive_fg.png");
             if (bg != null && fg != null)
             {
                 var kind = UnityEditor.Android.AndroidPlatformIconKind.Adaptive;
@@ -482,7 +561,20 @@ namespace GrillSort.EditorTools
 
         // ------------------------------------------------------------------ scene
         /// <summary>Loads a sprite under Art/; "UI/..." paths read the softened set (<see cref="UiDir"/>).</summary>
-        static Sprite S(string rel) => Load<Sprite>(Art + (rel.StartsWith("UI/") ? UiDir + rel.Substring(3) : rel));
+        static Sprite S(string rel)
+        {
+            if (rel.StartsWith("UI/"))
+            {
+                // v2 kit first (flat folder, same file names; a few renamed), then the softened old set
+                string file = Path.GetFileName(rel);
+                if (V2Alias.TryGetValue(file, out var alias)) file = alias;
+                if (File.Exists(Art + V2Ui + file)) return Load<Sprite>(Art + V2Ui + file);
+                return Load<Sprite>(Art + UiDir + rel.Substring(3));
+            }
+            return Load<Sprite>(Art + rel);
+        }
+        /// <summary>A v2 kit sprite by file name.</summary>
+        static Sprite V(string file) => Load<Sprite>(Art + V2Ui + file);
 
         static void BuildScene(LevelBank bank)
         {
@@ -551,13 +643,16 @@ namespace GrillSort.EditorTools
                 cv.rect = slot;
                 cv.group = slot.gameObject.AddComponent<CanvasGroup>();
                 cv.group.blocksRaycasts = false;
-                cv.animal = Img("Body", slot, _art.customers[i], new Vector2(250, 250), new Vector2(0, CustomerView.BodyY));
+                cv.animal = Img("Body", slot, _art.customers[i], new Vector2(CustomerView.BodySize, CustomerView.BodySize), new Vector2(0, CustomerView.BodyY));
                 cv.body = cv.animal.rectTransform;
-                float bk = CustomerView.BubbleW / 196f;   // bubble a bit bigger than the mockup's 196 to hold a small skewer
-                cv.bubble = Rect("Bubble", slot, new Vector2(CustomerView.BubbleW, 119 * bk), new Vector2(0, CustomerView.BubbleY));
-                var bsh = Img("Shadow", cv.bubble, S("Generated/glow.png"), new Vector2(190 * bk, 40 * bk), new Vector2(0, -52 * bk));
-                bsh.color = new Color(.08f, .03f, 0f, .35f);
-                ImgW("Bubble", cv.bubble, bubbleSp, CustomerView.BubbleW, Vector2.zero);
+                // v2: the order is a cream card with a tail (Skewer Jam's order tickets), not a speech bubble
+                float bk = CustomerView.BubbleW / 196f;
+                var card = V("card_order.png");
+                float cardH = CustomerView.BubbleW * card.rect.height / card.rect.width;
+                cv.bubble = Rect("Bubble", slot, new Vector2(CustomerView.BubbleW, cardH), new Vector2(0, CustomerView.BubbleY));
+                var bsh = Img("Shadow", cv.bubble, S("Generated/glow.png"), new Vector2(CustomerView.BubbleW * .95f, 34), new Vector2(0, -cardH * .46f));
+                bsh.color = new Color(.08f, .03f, 0f, .3f);
+                ImgW("Bubble", cv.bubble, card, CustomerView.BubbleW, Vector2.zero);
                 // the order is a small skewer with the wanted pieces (Aaron 2026-11-21); GameController sizes it per level
                 cv.order = BuildSkewer("Order", cv.bubble, new Vector2(0, CustomerView.OrderBoxY), (i * 3) % _art.foods.Length);
                 cv.order.SetTilt(CustomerView.OrderTilt);
@@ -568,6 +663,26 @@ namespace GrillSort.EditorTools
                 // mood emote (heart / sweat / anger / yummy) next to the head, above everything in the slot
                 cv.emote = ImgW("Emote", slot, _art.emoteHeart, 84, CustomerView.EmotePos);
                 cv.emote.gameObject.SetActive(false);
+                // v2 plate on the counter in front of the customer (in the counter overlay, so it draws over the counter
+                // front; GameController keeps it on the customer's x / scale). The served skewer lands on it, then the
+                // NICE! sticker with stars and "+10" pop under it (user 2026-12-04: not on the order card).
+                var plateRoot = Rect($"Plate{i}", counterOverlay, new Vector2(260, 10), new Vector2((i - 2) * 200f, 0));
+                cv.plate = plateRoot;
+                ImgW("Plate", plateRoot, V("plate.png"), CustomerView.PlateW, new Vector2(0, CustomerView.PlateY));
+                cv.plateFood = BuildSkewer("Food", plateRoot, new Vector2(0, CustomerView.PlateY + 4), 0);
+                cv.plateFood.gameObject.SetActive(false);
+                var praise = Rect("Praise", plateRoot, new Vector2(220, 120), new Vector2(0, CustomerView.PraiseY));
+                cv.praise = praise;
+                ImgW("Sticker", praise, V("sticker.png"), 200, Vector2.zero);
+                cv.praiseText = Text("Text", praise, "NICE!", 34, Color.white, new Vector2(200, 56), new Vector2(0, 2), _matPurpleOutline);
+                cv.praiseText.textWrappingMode = TextWrappingModes.NoWrap;
+                cv.praiseStars = new Image[3];
+                for (int s = 0; s < 3; s++)
+                    cv.praiseStars[s] = ImgW($"Star{s}", praise, V("icon_star.png"), s == 1 ? 46 : 36, new Vector2((s - 1) * 48f, -38 - (s == 1 ? 4 : 0)));
+                praise.gameObject.SetActive(false);
+                cv.plus = Text("Plus", plateRoot, "+10", 46, new Color32(255, 220, 70, 255), new Vector2(160, 64), new Vector2(70, 40), _matBrownOutline);
+                cv.plus.textWrappingMode = TextWrappingModes.NoWrap;
+                cv.plus.gameObject.SetActive(false);
                 ui.customers[i] = cv;
                 layout.customerSlots[i] = slot;
             }
@@ -588,21 +703,32 @@ namespace GrillSort.EditorTools
                 gv.shadow = Img("Shadow", root, softRect, new Vector2(GrillView.GrillW * 1.65f, 929), new Vector2(2, -20));
                 gv.shadow.color = new Color(1, 1, 1, .42f);
                 gv.ember = Img("Ember", root, glowSp, new Vector2(300, 940), Vector2.zero);
-                gv.ember.color = new Color32(255, 110, 30, 80);
+                gv.ember.color = new Color32(255, 110, 30, _art.grillGlow != null ? (byte)80 : (byte)0);   // v2 trays carry their own coal glow
                 gv.glow = Img("Glow", root, glowSp, new Vector2(420, 1080), Vector2.zero);
                 gv.glow.color = new Color32(255, 205, 70, 0);
                 gv.highlight = Img("Highlight", root, glowSp, new Vector2(330, 980), Vector2.zero);
                 gv.highlight.color = new Color(1f, .97f, .85f, 0f);
                 // glow bed first, the grill (frame, coals, bars) on top: the glow shows through the gaps between the coals
-                gv.coalGlow = Img("CoalGlow", root, _art.grillDarkGlow, new Vector2(GrillView.GrillW, GrillView.GrillH), Vector2.zero);
-                gv.coalHotA = Img("CoalHotA", root, _art.grillDarkHotA, new Vector2(GrillView.GrillW, GrillView.GrillH), Vector2.zero);
-                gv.coalHotB = Img("CoalHotB", root, _art.grillDarkHotB, new Vector2(GrillView.GrillW, GrillView.GrillH), Vector2.zero);
+                if (_art.grillDarkGlow != null)   // old split grill art only (v2 trays are one picture)
+                {
+                    gv.coalGlow = Img("CoalGlow", root, _art.grillDarkGlow, new Vector2(GrillView.GrillW, GrillView.GrillH), Vector2.zero);
+                    gv.coalHotA = Img("CoalHotA", root, _art.grillDarkHotA, new Vector2(GrillView.GrillW, GrillView.GrillH), Vector2.zero);
+                    gv.coalHotB = Img("CoalHotB", root, _art.grillDarkHotB, new Vector2(GrillView.GrillW, GrillView.GrillH), Vector2.zero);
+                }
                 gv.grill = Img("Grill", root, _art.grillDark, new Vector2(GrillView.GrillW, GrillView.GrillH), Vector2.zero);
                 // fire sparks removed (Aaron 2026-11-18: too busy, add back later as particles)
                 gv.flames = new Image[0];
                 float skH = GrillView.GrillH - 20; float skW = skH * 97f / 1869f;
                 gv.skewer = Img("Skewer", root, _art.skewer, new Vector2(skW, skH), new Vector2(0, 6));
                 int slotCount = LevelGenerator.MaxCapacity;
+                // cook show (v2, Satay Grill juice): a flame burst behind every piece, drawn under the food
+                gv.cookFlames = new Image[slotCount];
+                for (int s = 0; s < slotCount; s++)
+                {
+                    gv.cookFlames[s] = ImgW($"CookFlame{s}", root, V("prop_flame_strip.png"), 190, new Vector2(0, GrillView.SlotY[s] + 40));
+                    gv.cookFlames[s].rectTransform.pivot = new Vector2(.5f, .15f);
+                    gv.cookFlames[s].gameObject.SetActive(false);
+                }
                 gv.slots = new RectTransform[slotCount]; gv.foods = new Image[slotCount]; gv.foodShadows = new Image[slotCount];
                 gv.foils = new Image[slotCount];
                 GrillView.SetCapacity(slotCount);
@@ -650,6 +776,20 @@ namespace GrillSort.EditorTools
                 gv.sparkles = new Image[sp.Length];
                 for (int k = 0; k < sp.Length; k++) gv.sparkles[k] = ImgW($"Sparkle{k}", root, spark, sp[k].w, new Vector2(sp[k].x, sp[k].y));
                 gv.perfect = ImgW("Perfect", root, perfect, 300, new Vector2(30, -381));
+                // cook show props over the food: the bamboo fan waving at the side, the gochujang bottle sweeping down,
+                // and the pop words (TMP, Satay Grill-style "Glazed!" / "Sizzling!")
+                gv.cookFan = ImgW("CookFan", root, V("prop_fan.png"), 124, new Vector2(104, -40));
+                gv.cookFan.rectTransform.pivot = new Vector2(.5f, .1f);
+                gv.cookFan.gameObject.SetActive(false);
+                gv.cookBottle = ImgW("CookBottle", root, V("prop_sauce_bottle.png"), 116, new Vector2(70, 200));
+                gv.cookBottle.rectTransform.localRotation = Quaternion.Euler(0, 0, 150);
+                gv.cookBottle.gameObject.SetActive(false);
+                gv.sizzleWord = Text("Sizzling", root, "Sizzling!", 58, new Color32(255, 214, 64, 255), new Vector2(360, 90), new Vector2(0, -330), _matBrownOutline);
+                gv.sizzleWord.textWrappingMode = TextWrappingModes.NoWrap;
+                gv.sizzleWord.gameObject.SetActive(false);
+                gv.glazedWord = Text("Glazed", root, "Glazed!", 44, new Color32(255, 244, 226, 255), new Vector2(300, 70), new Vector2(40, -150), _matRedOutline);
+                gv.glazedWord.textWrappingMode = TextWrappingModes.NoWrap;
+                gv.glazedWord.gameObject.SetActive(false);
                 // smoke wisps spread along the whole grill (Aaron 2026-11-18: lighter, along the length)
                 gv.smokes = new Image[GrillView.SmokeCount];
                 for (int k = 0; k < gv.smokes.Length; k++)
@@ -695,61 +835,76 @@ namespace GrillSort.EditorTools
             safe.gameObject.AddComponent<SafeArea>();
             layout.safeArea = safe;
             var top = new Vector2(.5f, 1f);
-            var hud = S("UI/Panels/bar_hud.png");
 
-            var pause = ImgW("Pause", safe, S("UI/Buttons/btn_pause.png"), 112, new Vector2(92, -106), new Vector2(0, 1));
-            ui.pauseButton = Button(pause);
+            // ---- v2 HUD (Skewer Jam): orders pill (left) | "Level 12" + orders progress bar (centre) | coin pill (right).
+            // Dark see-through pills with the icon over the left end and white numbers; pause moved to the booster row.
+            var hud = V("pill_hud.png");
+            var ordersPill = Sliced("OrdersPill", safe, hud, new Vector2(240, 72), new Vector2(170, -92), new Vector2(0, 1));
+            // icon = one tteok on a small disc over the pill's left end (a tilted SkewerStack here sat off the pill)
+            var oDisc = Img("IconDisc", ordersPill.transform, V("disc_small.png"), new Vector2(92, 92), new Vector2(-108, 2));
+            Img("Icon", oDisc.transform, Load<Sprite>(Art + V2 + "Food/tteok.png"), new Vector2(70, 70), Vector2.zero);
+            ui.ordersText = Text("Text", ordersPill.transform, "0/4", 44, Color.white, new Vector2(170, 72), new Vector2(20, 3), _matHudOutline);
+            ui.ordersText.textWrappingMode = TextWrappingModes.NoWrap;
 
-            var lvlPill = Sliced("LevelPill", safe, hud, new Vector2(300, 93), new Vector2(0, -100), top);
-            ui.levelText = Text("Text", lvlPill.transform, "Level 1", 52, Brown, new Vector2(300, 93), new Vector2(0, 2), _matPlain);
+            ui.levelText = Text("Level", safe, "Level 1", 56, Color.white, new Vector2(400, 74), new Vector2(0, -74), _matHudOutline, top);
             ui.levelText.textWrappingMode = TextWrappingModes.NoWrap;
-            // difficulty tag (EASY ... SUPER HARD / HARD): a small tilted badge on the level pill's top-right corner
-            ui.tierTag = Sliced("TierTag", lvlPill.transform, S("Generated/rounded.png"), new Vector2(176, 44), new Vector2(122, 40));
-            ui.tierTag.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -8f);   // a badge on the pill's top-right corner
+            // difficulty tag (EASY ... SUPER HARD / HARD): a small tilted badge right of the level number
+            ui.tierTag = Sliced("TierTag", ui.levelText.transform, S("Generated/rounded.png"), new Vector2(150, 40), new Vector2(170, 16));
+            ui.tierTag.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -8f);
             ui.tierTag.pixelsPerUnitMultiplier = 2.4f;
             ui.tierTag.color = new Color32(215, 38, 61, 255);
-            ui.tierTagText = Text("Text", ui.tierTag.transform, "HARD", 28, Color.white, new Vector2(176, 44), new Vector2(0, 1), _matPlain);
+            ui.tierTagText = Text("Text", ui.tierTag.transform, "HARD", 26, Color.white, new Vector2(150, 40), new Vector2(0, 1), _matPlain);
             ui.tierTagText.fontStyle = FontStyles.Bold;
             ui.tierTagText.textWrappingMode = TextWrappingModes.NoWrap;
             ui.tierTag.gameObject.SetActive(false);
-
-            var coinPill = Sliced("CoinPill", safe, hud, new Vector2(250, 78), new Vector2(-180, -100), new Vector2(1, 1));
-            ui.coinText = Text("Text", coinPill.transform, "250", 44, Brown, new Vector2(170, 78), new Vector2(18, 2), _matPlain);
-            ui.coinText.textWrappingMode = TextWrappingModes.NoWrap;
-            var coinIcon = ImgW("Coin", coinPill.transform, S("UI/Icons/icon_coin.png"), 86, new Vector2(-110, 2));
-            ui.coinIcon = coinIcon.rectTransform;
-
-            float barW = 330f, barScale = barW / 842f;
-            var bar = Img("OrdersBar", safe, S("Generated/bar_track_clean.png"), new Vector2(barW, 185 * barScale), new Vector2(0, -186), top);
-            var fill = Sliced("Fill", bar.transform, S("Generated/" + BarFill), new Vector2(200, 106 * barScale), Vector2.zero);
+            // orders progress: a slim dark bar under the level with a green fill (Skewer Jam's combo bar)
+            var bar = Sliced("OrdersBar", safe, V("bar_combo_track.png"), new Vector2(260, 30), new Vector2(0, -126), top);
+            var fill = Sliced("Fill", bar.transform, V("bar_combo_fill.png"), new Vector2(40, 22), Vector2.zero);
             var frt = fill.rectTransform;
             frt.anchorMin = frt.anchorMax = new Vector2(0, .5f); frt.pivot = new Vector2(0, .5f);
-            frt.anchoredPosition = new Vector2(43 * barScale, (92.5f - 91.5f) * barScale);
+            frt.anchoredPosition = new Vector2(4, 0);
             ui.ordersFill = frt;
-            ui.ordersFillMax = (842 - 86) * barScale;
-            ui.ordersText = Text("Text", bar.transform, "Orders 0 / 4", 30, Color.white, new Vector2(barW, 60), new Vector2(0, 1), _matGreenOutline);
-            ui.ordersText.textWrappingMode = TextWrappingModes.NoWrap;
+            ui.ordersFillMax = 252f;
 
-            // boosters
-            var tile = S("UI/Buttons/btn_tile_yellow.png"); var badge = S("Generated/badge.png");
+            var coinPill = Sliced("CoinPill", safe, hud, new Vector2(240, 72), new Vector2(-150, -92), new Vector2(1, 1));
+            ui.coinText = Text("Text", coinPill.transform, "250", 44, Color.white, new Vector2(170, 72), new Vector2(20, 3), _matHudOutline);
+            ui.coinText.textWrappingMode = TextWrappingModes.NoWrap;
+            ui.coinIcon = ImgW("Coin", coinPill.transform, V("icon_coin.png"), 88, new Vector2(-112, 2)).rectTransform;
+
+            // ---- v2 boosters: round cream discs with a chunky icon, red count badge or green "+"; locked ones are
+            // blue-grey with a padlock and "Lv.N" (unlocked one by one: GameController.BoosterUnlock). Pause = the
+            // rounded square on the right of the row (Skewer Jam). The row sits above the banner ad.
             string[] icons = { "icon_undo", "icon_hint", "icon_shuffle", "icon_add_skewer" };
             int[] counts = { 3, 2, 1, 1 };
             ui.boosters = new UnityEngine.UI.Button[4]; ui.boosterCounts = new TMP_Text[4];
+            ui.boosterDiscs = new Image[4]; ui.boosterIcons = new Image[4]; ui.boosterBadges = new Image[4]; ui.boosterLocks = new RectTransform[4]; ui.boosterLockText = new TMP_Text[4];
+            ui.boosterDiscOn = V("disc_booster.png"); ui.boosterDiscLocked = V("disc_locked.png");
+            ui.badgeCount = V("badge_red.png"); ui.badgePlus = V("badge_plus.png");
             var bottom = new Vector2(.5f, 0f);
-            // a wooden shelf the booster tiles stand on (2026-11-23, review: the strip under the trays looked empty)
-            ui.boosterShelf = ImgW("BoosterShelf", safe, S(MetaDir + "shelf.png"), 1010, new Vector2(0, 46), bottom);
+            float rowY = BannerH + BoosterRowY;
             for (int i = 0; i < 4; i++)
             {
-                float x = -300 + i * 200;
-                var sh = Img($"BoosterShadow{i}", safe, softRect, new Vector2(170 * 1.5f, 160 * 1.25f), new Vector2(x + 3, 130 - 16), bottom);
-                sh.color = new Color(1, 1, 1, .45f);
-                var t = ImgW($"Booster{i}", safe, tile, 170, new Vector2(x, 130), bottom);
-                ImgW("Icon", t.transform, S($"UI/Icons/{icons[i]}.png"), 104, new Vector2(0, 6));
-                var bd = Img("Badge", t.transform, badge, new Vector2(60, 60), new Vector2(66, -58));
-                ui.boosterCounts[i] = Text("Count", bd.transform, counts[i].ToString(), 32, Color.white, new Vector2(60, 60), new Vector2(0, 1), _matPlain);
+                float x = -412 + i * 190;
+                var t = Img($"Booster{i}", safe, ui.boosterDiscOn, new Vector2(156, 156), new Vector2(x, rowY), bottom);
+                ui.boosterDiscs[i] = t;
+                ui.boosterIcons[i] = Img("Icon", t.transform, S($"UI/Icons/{icons[i]}.png"), new Vector2(96, 96), new Vector2(0, 4));
+                ui.boosterIcons[i].preserveAspect = true;
+                var bd = Img("Badge", t.transform, ui.badgeCount, new Vector2(54, 54), new Vector2(52, -50));
+                ui.boosterBadges[i] = bd;
+                ui.boosterCounts[i] = Text("Count", bd.transform, counts[i].ToString(), 30, Color.white, new Vector2(54, 54), new Vector2(0, 1), _matPlain);
                 ui.boosterCounts[i].textWrappingMode = TextWrappingModes.NoWrap;
+                var lk = Rect("Lock", t.transform, new Vector2(156, 156), Vector2.zero);
+                ImgW("Padlock", lk, S("UI/Icons/icon_lock.png"), 74, new Vector2(0, 10));
+                var lp = Sliced("Pill", lk, S("Generated/rounded.png"), new Vector2(96, 40), new Vector2(0, -56));
+                lp.color = new Color32(64, 84, 112, 255);
+                ui.boosterLockText[i] = Text("Text", lp.transform, "Lv.5", 26, Color.white, new Vector2(96, 40), new Vector2(0, 1), _matPlain);
+                ui.boosterLockText[i].textWrappingMode = TextWrappingModes.NoWrap;
+                ui.boosterLocks[i] = lk;
+                lk.gameObject.SetActive(false);
                 ui.boosters[i] = Button(t);
             }
+            var pause = ImgW("Pause", safe, S("UI/Buttons/btn_pause.png"), 118, new Vector2(400, rowY), bottom);
+            ui.pauseButton = Button(pause);
 
             // one message strip just above the boosters, shared by tips (levels 1-3) and short messages, so nothing
             // ever covers the trays, the food or the customers (StageLayout keeps the grills above it)
@@ -788,6 +943,10 @@ namespace GrillSort.EditorTools
             BuildMessagePopup(ui, popups);
             BuildDailyPopup(ui, popups);
             BuildDecorPopup(ui, popups);
+            BuildUnlockPopup(ui, popups);
+
+            // ---------------- banner ad strip (v2): above every screen and popup, under the loading screen
+            BuildBanner(ui, croot);
 
             // ---------------- loading screen (on top of everything, visible from the first frame)
             BuildLoading(ui, croot);
@@ -830,7 +989,7 @@ namespace GrillSort.EditorTools
             ui.loadingSteam = new Image[4];
             for (int i = 0; i < ui.loadingSteam.Length; i++)
             {
-                ui.loadingSteam[i] = ImgH($"Steam{i}", bg, steam, 230, Vector2.zero, new Vector2(.34f + i * .1f, .6f));
+                ui.loadingSteam[i] = ImgH($"Steam{i}", bg, steam, 200, Vector2.zero, new Vector2(.38f + i * .08f, .34f));
                 ui.loadingSteam[i].color = new Color(1, 1, 1, 0);
             }
             var ember = S("Generated/glow.png");
@@ -839,6 +998,7 @@ namespace GrillSort.EditorTools
             {
                 ui.loadingEmbers[i] = Img($"Ember{i}", bg, ember, Vector2.one * (20 + (i * 7) % 18), Vector2.zero, new Vector2(.3f + (i * .037f) % .4f, .56f));
                 ui.loadingEmbers[i].color = new Color(1f, .62f, .18f, 0f);
+                ui.loadingEmbers[i].enabled = false;   // v2 calm loading (Skewer Jam): no embers
             }
 
             var content = Stretch("Content", root);
@@ -847,10 +1007,14 @@ namespace GrillSort.EditorTools
 
             ui.loadingRays = Img("Rays", content, S("Generated/rays.png"), new Vector2(1500, 1500), new Vector2(0, -400), top);
             ui.loadingRays.color = new Color(1f, .92f, .6f, .22f);   // subtle: the user found the screen too busy
+            ui.loadingRays.enabled = false;   // v2 calm loading: no rays
             // logo_sss.png is 1509x970 (grill-lid topper over a two-line name); clear of the grill. The mascot stands in the
             // empty corner right of "Sort", under "Streak".
-            ui.loadingLogo = Img("Logo", content, _art.logo, new Vector2(700, 450), new Vector2(-30, -380), top).rectTransform;
-            ui.loadingMascot = Img("Mascot", content, _art.mascot, new Vector2(210, 346), new Vector2(370, -660), top).rectTransform;
+            // v2 (Skewer Jam): the logo alone, centred over the calm sky; no mascot
+            ui.loadingLogo = Img("Logo", content, _art.logo, new Vector2(760, 489), new Vector2(0, -470), top).rectTransform;
+            var mascotImg = Img("Mascot", content, _art.mascot, new Vector2(210, 346), new Vector2(370, -660), top);
+            mascotImg.enabled = false;
+            ui.loadingMascot = mascotImg.rectTransform;
             ui.loadingMascot.pivot = new Vector2(.5f, 0f);   // bounces / squashes from the feet
             var spark = S("VFX/fx_sparkle.png");
             var sparkSpots = new Vector2[] { new(-420, -260), new(400, -230), new(-360, -760), new(260, -820), new(-120, -170), new(120, -880) };
@@ -859,19 +1023,23 @@ namespace GrillSort.EditorTools
             {
                 ui.loadingSparkles[i] = ImgW($"Sparkle{i}", content, spark, i % 2 == 0 ? 70 : 52, sparkSpots[i], top);
                 ui.loadingSparkles[i].color = new Color(1, 1, 1, 0);
+                ui.loadingSparkles[i].enabled = false;   // v2 calm loading
             }
 
-            // loading bar on the table at the bottom (clean track: bar_track had a baked-in ghost fill)
-            float barW = 660f, k = barW / 842f;
-            var bar = Img("Bar", content, S("Generated/bar_track_clean.png"), new Vector2(barW, 185 * k), new Vector2(0, 230), bottom);
-            var fill = Sliced("Fill", bar.transform, S("Generated/" + BarFill), new Vector2(120, 106 * k), Vector2.zero);
+            // v2 loading bar (Skewer Jam): a long rounded bar near the bottom, blue fill, the % inside, version under it
+            const float barW = 640f, barH = 64f;
+            var bar = Sliced("Bar", content, V("bar_combo_track.png"), new Vector2(barW, barH), new Vector2(0, 200), bottom);
+            var fill = Sliced("Fill", bar.transform, V("bar_combo_fill.png"), new Vector2(60, barH - 14), Vector2.zero);
+            fill.color = new Color32(120, 200, 255, 255);   // the green fill tinted to Skewer Jam's sky blue
             var frt = fill.rectTransform;
             frt.anchorMin = frt.anchorMax = new Vector2(0, .5f); frt.pivot = new Vector2(0, .5f);
-            frt.anchoredPosition = new Vector2(43 * k, (92.5f - 91.5f) * k);
+            frt.anchoredPosition = new Vector2(7, 0);
             ui.loadingBarFill = frt;
-            ui.loadingBarMax = (842 - 86) * k;
-            ui.loadingText = Text("Text", content, "Loading", 54, Color.white, new Vector2(600, 80), new Vector2(0, 350), _matBrownOutline, bottom);
+            ui.loadingBarMax = barW - 14f;
+            ui.loadingText = Text("Text", bar.transform, "0%", 38, Color.white, new Vector2(300, barH), new Vector2(0, 2), _matNavyOutline);
             ui.loadingText.textWrappingMode = TextWrappingModes.NoWrap;
+            var ver = Text("Version", content, "Version: " + PlayerSettings.bundleVersion, 32, Color.white, new Vector2(600, 50), new Vector2(0, 130), _matBrownOutline, bottom);
+            ver.textWrappingMode = TextWrappingModes.NoWrap;
         }
 
         // Tutorial hand (2026-11-21): a cartoon glove that shows the move (press on the piece, drag to the tray, release).
@@ -918,40 +1086,52 @@ namespace GrillSort.EditorTools
         /// Popup on popup_panel. <paramref name="height"/> 0 = the art's own aspect; taller = 9-sliced (only the plain
         /// wood/cream middle stretches). The usable cream area is then <see cref="PopupInner"/>.
         /// </summary>
+        /// <summary>
+        /// v2 popup (Skewer Jam, 2026-12-04): matte cream panel with an orange outline (9-sliced, any height), a yellow
+        /// folder-tab header with the brown title over its top edge, and the red round close button at its top-right.
+        /// <paramref name="height"/> 0 = the old art's aspect (keeps every popup's content grid). Panels sit a little
+        /// above the centre so they clear the banner ad.
+        /// </summary>
         static (CanvasGroup group, RectTransform panel) Popup(string name, Transform parent, float width, string title, out TextMeshProUGUI titleText, float height = 0f)
         {
             var root = Stretch(name, parent);
             var cg = root.gameObject.AddComponent<CanvasGroup>();
             var dim = Img("Dim", root, null, Vector2.zero, Vector2.zero, null, true);
             var drt = dim.rectTransform; drt.anchorMin = Vector2.zero; drt.anchorMax = Vector2.one; drt.offsetMin = drt.offsetMax = Vector2.zero;
-            dim.color = new Color(.05f, .02f, 0f, .76f);   // .66 let the trays show through too much behind popups
-            var sp = S("UI/Panels/popup_panel.png");
-            float sc = width / sp.rect.width;
-            float h = Mathf.Max(height, width * sp.rect.height / sp.rect.width);
-            var panel = Rect("Panel", root, new Vector2(width, h), new Vector2(0, 20));
-            var pimg = panel.gameObject.AddComponent<Image>(); pimg.sprite = sp; pimg.raycastTarget = true;
-            if (height > 0f) { pimg.type = Image.Type.Sliced; pimg.pixelsPerUnitMultiplier = 1f / sc; }
-            titleText = Text("Title", panel, title, 64, Color.white, new Vector2(width * .7f, 110), new Vector2(0, h / 2 - 84 * sc), _matBrownOutline);   // ribbon band centre is 81.5 px from the top of popup_panel (measured)
+            dim.color = new Color(.05f, .02f, 0f, .8f);
+            float h = height > 0f ? height : width * 1027f / 946f;
+            var panel = Rect("Panel", root, new Vector2(width, h), new Vector2(0, BannerH * .5f - 10f));
+            var pimg = panel.gameObject.AddComponent<Image>(); pimg.sprite = V("panel.png"); pimg.raycastTarget = true;
+            pimg.type = Image.Type.Sliced; pimg.pixelsPerUnitMultiplier = 1f;
+            var tab = V("header_tab.png");
+            float tabW = Mathf.Min(830f, width * .86f), tabH = 190f * tabW / 830f;
+            var tabImg = Sliced("Header", panel, tab, new Vector2(tabW, tabH), new Vector2(0, h / 2 + tabH * .5f - 52f));
+            tabImg.pixelsPerUnitMultiplier = 1f;
+            titleText = Text("Title", panel, title, 62, new Color32(168, 78, 36, 255), new Vector2(tabW - 140, 110), new Vector2(0, h / 2 + tabH * .5f - 52f + 6f), _matPlain);
             titleText.textWrappingMode = TextWrappingModes.NoWrap;
             root.gameObject.SetActive(false);
             return (cg, panel);
         }
 
+        /// <summary>The red round close button on a v2 popup's header (top-right corner).</summary>
+        static UnityEngine.UI.Button CloseBtn(RectTransform panel) =>
+            Button(ImgW("Close", panel, V("close_red.png"), 96, new Vector2(panel.sizeDelta.x / 2 - 40, panel.sizeDelta.y / 2 + 54), null, true));
+
         /// <summary>
-        /// The cream area of a popup panel that content can use, in the panel's local units: clear of the ribbon (its
-        /// tails dip to ~232 px of the 946x1027 art at the sides), the bolts and the wood rim. Measured on popup_panel.png:
-        /// cream x 104..839, top 254 (under the ribbon tails), bottom 873 (above the bottom bolts' line).
+        /// The cream area content can use, in the panel's local units: under the header tab and inside the outline.
         /// </summary>
         static (float top, float bottom, float half) PopupInner(RectTransform panel)
         {
-            float w = panel.sizeDelta.x, h = panel.sizeDelta.y, sc = w / 946f;
-            return (h / 2 - 254 * sc, -h / 2 + (1027 - 873) * sc, 367 * sc);
+            float w = panel.sizeDelta.x, h = panel.sizeDelta.y;
+            return (h / 2 - 96f, -h / 2 + 40f, w / 2 - 44f);
         }
 
         static UnityEngine.UI.Button WideButton(string name, Transform parent, string sprite, string label, Vector2 size, Vector2 pos, out TextMeshProUGUI text)
         {
             var img = Sliced(name, parent, S("UI/Buttons/" + sprite + ".png"), size, pos, null, true);
-            text = Text("Label", img.transform, label, size.y * .38f, Color.white, size - new Vector2(40, 10), new Vector2(0, 4), _matBrownOutline);
+            var mat = sprite.StartsWith("btn_green") ? _matGreenOutline : sprite.StartsWith("btn_red") ? _matRedOutline
+                    : sprite.StartsWith("btn_blue") ? _matBlueOutline : _matBrownOutline;
+            text = Text("Label", img.transform, label, size.y * .4f, Color.white, size - new Vector2(40, 10), new Vector2(0, 5), mat);
             text.textWrappingMode = TextWrappingModes.NoWrap;
             return Button(img);
         }
@@ -961,93 +1141,108 @@ namespace GrillSort.EditorTools
         // level: our logo pops and bursts, "Well Done!" drops in, a glowing bubble of coins, a multiplier bar (x2 x3 x5 x3
         // x2) with the sausage mascot sliding along it, "Claim" and "Claim xN" (ad). Coins fly into the coin pill.
 
+        // v2 win screen (2026-12-04, user: "win screen should be like Skewer Jam"): the finished level dimmed underneath,
+        // a big yellow-orange "Level Completed!", an "Up next" booster track (the next booster to unlock and the wins
+        // still needed), a coin pile with the reward, the X2 X3 X5 X3 X2 bar with a pink pointer, then a green
+        // "Completed" (plain reward) and an orange "Claim" with a video tag (reward x pointer, rewarded ad). The banner
+        // ad stays visible under it. Positions = the approved mockup (Docs/Mockups/V2-WinScreen.png), centre-relative.
+        public static readonly float[] WinSegs = { .18f, .2f, .24f, .2f, .18f };   // mult_bar.png segment widths
+
         static void BuildWinPopup(GameUi ui, Transform parent)
         {
             var root = Stretch("WinPopup", parent);
             ui.winPopup = root.gameObject.AddComponent<CanvasGroup>();
             ui.winDim = Img("Dim", root, null, Vector2.zero, Vector2.zero, null, true);
             var drt = ui.winDim.rectTransform; drt.anchorMin = Vector2.zero; drt.anchorMax = Vector2.one; drt.offsetMin = drt.offsetMax = Vector2.zero;
-            ui.winDim.color = new Color(.04f, .025f, .02f, .95f);   // linear colour space: needs ~.95 to read as a strong dim
+            ui.winDim.color = new Color(.05f, .025f, .015f, .9f);   // linear colour space: ~.9 reads like the mockup's 80%
 
             var safe = Stretch("Safe", root);
             safe.gameObject.AddComponent<SafeArea>();
             var content = Rect("Content", safe, new Vector2(1080, 1920), Vector2.zero);
             ui.winPanel = content;
 
-            // reward bubble: turning rays, warm glow, a pile of coins, sparkles
-            var bubble = Rect("Bubble", content, new Vector2(460, 460), new Vector2(0, 170));
+            var word = Text("WellDone", content, "Level\nCompleted!", 140, Color.white, new Vector2(1060, 330), new Vector2(0, 630), _matBrownOutline);
+            word.textWrappingMode = TextWrappingModes.NoWrap;
+            word.lineSpacing = -14f;
+            word.enableVertexGradient = true;
+            word.colorGradient = new VertexGradient(new Color32(255, 240, 110, 255), new Color32(255, 240, 110, 255), new Color32(255, 150, 30, 255), new Color32(255, 150, 30, 255));
+            ui.winWord = word.rectTransform;
+
+            // "Up next": the booster track (hidden once every booster is unlocked)
+            var trk = Rect("UpNext", content, new Vector2(1080, 200), new Vector2(0, 340));
+            ui.winTrack = trk;
+            var un = Text("Title", trk, "Up next", 46, Color.white, new Vector2(400, 60), new Vector2(0, 62), _matBrownOutline);
+            un.textWrappingMode = TextWrappingModes.NoWrap;
+            var tr = Sliced("Track", trk, V("track_empty.png"), new Vector2(1080, 76), new Vector2(0, -30));
+            tr.pixelsPerUnitMultiplier = 1f;
+            var tf = Img("Fill", tr.transform, V("track_fill.png"), new Vector2(10, 52), Vector2.zero);
+            var tfr = tf.rectTransform; tfr.anchorMin = tfr.anchorMax = new Vector2(0, .5f); tfr.pivot = new Vector2(0, .5f);
+            tfr.anchoredPosition = new Vector2(0, 0);
+            ui.winTrackFill = tfr; ui.winTrackFillMax = 1080f;
+            ui.winTrackText = Text("Count", trk, "1/2", 42, Color.white, new Vector2(200, 60), new Vector2(0, -30), _matGreenOutline);
+            ui.winTrackText.textWrappingMode = TextWrappingModes.NoWrap;
+            ui.winTrackIcons = new Image[2];
+            for (int i = 0; i < 2; i++)
+            {
+                float x = i == 0 ? -340f : 340f;
+                ImgW($"Frame{i}", trk, V("frame_square.png"), 150, new Vector2(x, -30));
+                ui.winTrackIcons[i] = Img($"Icon{i}", trk, _art.boosterIcons[i == 0 ? 3 : 1], new Vector2(96, 96), new Vector2(x, -34));
+                ui.winTrackIcons[i].preserveAspect = true;
+            }
+            ui.winTrackCheck = ImgW("Check", trk, S("UI/Icons/icon_check.png"), 76, new Vector2(-300, -70));
+
+            // reward: warm glow + turning rays behind a pile of coins, the amount under it
+            var bubble = Rect("Bubble", content, new Vector2(520, 360), new Vector2(0, 0));
             ui.winBubble = bubble;
-            // smooth 1024 px glow + rays (user 2026-11-22: the stretched whitish disc looked low quality); no disc
-            ui.winRays = Img("Rays", bubble, S("Generated/rays_hd.png"), new Vector2(950, 950), Vector2.zero);
-            ui.winRays.color = new Color(1f, .86f, .42f, .45f);
-            ui.winGlow = Img("Glow", bubble, S("Generated/glow_hd.png"), new Vector2(900, 900), Vector2.zero);
-            ui.winGlow.color = new Color(1f, .72f, .22f, .85f);
-            var core = Img("Core", bubble, S("Generated/glow_hd.png"), new Vector2(460, 460), Vector2.zero);
-            core.color = new Color(1f, .93f, .62f, .55f);   // warm bright centre behind the coins
-            var coin = S("UI/Icons/icon_coin.png");
-            var pile = new (float x, float y, float w, float r)[] { (-70, -55, 170, -12), (75, -60, 165, 10), (0, -20, 185, 0), (-35, 60, 160, -6), (55, 45, 150, 14) };
+            ui.winRays = Img("Rays", bubble, S("Generated/rays_hd.png"), new Vector2(820, 820), Vector2.zero);
+            ui.winRays.color = new Color(1f, .86f, .42f, .35f);
+            ui.winGlow = Img("Glow", bubble, S("Generated/glow_hd.png"), new Vector2(640, 460), Vector2.zero);
+            ui.winGlow.color = new Color(1f, .8f, .32f, .75f);
+            var coin = V("icon_coin.png");
+            var pile = new (float x, float y, float w)[] { (-110, -70, 140), (110, -70, 140), (-60, -10, 140), (60, -14, 140), (0, -80, 150), (-20, 40, 140), (30, -40, 170) };
             foreach (var p in pile)
             {
-                var c = ImgW("Coin", bubble, coin, p.w * 1.2f, new Vector2(p.x, p.y) * 1.2f);
-                c.rectTransform.localRotation = Quaternion.Euler(0, 0, p.r);
+                var c = Img("Coin", bubble, coin, new Vector2(p.w, p.w * .86f), new Vector2(p.x, p.y));
             }
             var spark = S("VFX/fx_sparkle.png");
-            var spots = new Vector2[] { new(-230, 180), new(215, 200), new(-250, -130), new(240, -155), new(-70, 275), new(110, -265) };
+            var spots = new Vector2[] { new(-230, 150), new(215, 170), new(-250, -110), new(240, -135), new(-70, 200), new(110, -190) };
             ui.winSparkles = new Image[spots.Length];
             for (int i = 0; i < spots.Length; i++)
             {
-                ui.winSparkles[i] = ImgW($"Sparkle{i}", bubble, spark, i % 2 == 0 ? 80 : 56, spots[i]);
+                ui.winSparkles[i] = ImgW($"Sparkle{i}", bubble, spark, i % 2 == 0 ? 70 : 50, spots[i]);
                 ui.winSparkles[i].color = new Color(1, 1, 1, 0);
             }
+            ui.winPileText = Text("Amount", content, "50", 70, Color.white, new Vector2(400, 90), new Vector2(0, -150), _matBlueOutline);
+            ui.winPileText.textWrappingMode = TextWrappingModes.NoWrap;
 
-            // "Well Done!": big bubbly text in the logo colours (TMP, no new art)
-            var word = Text("WellDone", content, "Well Done!", 158, Color.white, new Vector2(1000, 220), new Vector2(0, 600), _matBrownOutline);
-            word.textWrappingMode = TextWrappingModes.NoWrap;
-            word.enableVertexGradient = true;
-            word.colorGradient = new VertexGradient(new Color32(255, 236, 110, 255), new Color32(255, 236, 110, 255), new Color32(255, 150, 30, 255), new Color32(255, 150, 30, 255));
-            ui.winWord = word.rectTransform;
-
-            // (no logo on the win screen: user 2026-11-21 "it should just show the win screen")
-
-            // multiplier bar: white rounded frame, five coloured segments clipped to the rounded inner shape
-            // even layout (user: spacing): bar and buttons share the same 820 width, so left/right margins match; vertical gaps
-            // Well Done -> coins ~90, coins -> pointer ~40, bar -> buttons ~80
-            var bar = Rect("MultBar", content, new Vector2(820, 124), new Vector2(0, -285));
+            // multiplier bar (labels on the uneven segments of mult_bar.png) and the pink gem pointer above it
+            var bar = Rect("MultBar", content, new Vector2(820, 116), new Vector2(0, -285));
             ui.winMultBar = bar;
-            var frame = Sliced("Frame", bar, S("Generated/rounded.png"), new Vector2(820, 124), Vector2.zero);
-            frame.color = Color.white;
-            var inner = Sliced("Inner", bar, S("Generated/rounded.png"), new Vector2(800, 104), Vector2.zero);
-            inner.gameObject.AddComponent<Mask>().showMaskGraphic = true;
-            var cols = new Color32[] { new(46, 120, 232, 255), new(255, 196, 40, 255), new(226, 46, 46, 255), new(255, 196, 40, 255), new(46, 120, 232, 255) };
-            float segW = 800f / GameController.WinMults.Length;
+            ImgW("Frame", bar, V("mult_bar.png"), 820, Vector2.zero);
+            float inner = 820f - 32f, acc = 0f;
             for (int i = 0; i < GameController.WinMults.Length; i++)
             {
-                float x = -400 + segW * (i + .5f);
-                var seg = Img($"Seg{i}", inner.transform, null, new Vector2(segW + 1, 104), new Vector2(x, 0));
-                seg.color = cols[i];
-                var lab = Text($"x{i}", bar, $"x{GameController.WinMults[i]}", 62, Color.white, new Vector2(segW, 104), new Vector2(x, 2), _matBrownOutline);
+                float cx = -inner / 2 + inner * (acc + WinSegs[i] / 2); acc += WinSegs[i];
+                var lab = Text($"x{i}", bar, $"X{GameController.WinMults[i]}", 54, Color.white, new Vector2(150, 104), new Vector2(cx, 2), _matNavyOutline);
                 lab.textWrappingMode = TextWrappingModes.NoWrap;
             }
-            // the sausage mascot slides along the bar and points at the current multiplier
-            var ptr = Img("Pointer", bar, _art.mascot, new Vector2(74, 122), new Vector2(0, 54));
-            ptr.rectTransform.pivot = new Vector2(.5f, 0f);
+            var ptr = ImgW("Pointer", bar, V("pointer.png"), 74, new Vector2(0, 73));
+            ptr.rectTransform.pivot = new Vector2(.5f, .5f);
             ui.winPointer = ptr.rectTransform;
 
-            // claim buttons: a title row and a coin + amount row, each laid out as ONE centred group (user: the coin and
-            // the number sat far apart and the AD tag crowded the title)
-            var bsz = new Vector2(400, 160);
-            ui.winNext = ClaimButton(content, "Claim", "btn_green", bsz, new Vector2(-210, -505), false, out _, out var claimAmt);
-            ui.winDouble = ClaimButton(content, "ClaimX", "btn_orange", bsz, new Vector2(210, -505), true, out var dblTitle, out var dblAmt);
+            var bsz = new Vector2(420, 160);
+            ui.winNext = ClaimButton(content, "Claim", "btn_green", bsz, new Vector2(-240, -480), false, out var nextTitle, out var claimAmt);
+            nextTitle.text = "Completed";
+            ui.winDouble = ClaimButton(content, "ClaimX", "btn_orange", bsz, new Vector2(240, -480), true, out var dblTitle, out var dblAmt);
             ui.winCoins = claimAmt; ui.winDoubleLabel = dblTitle; ui.winDoubleAmount = dblAmt;
 
             // coin pill (same place as the HUD one, above the dim) that the coins fly into and that counts up
-            var pill = Sliced("CoinPill", safe, S("UI/Panels/bar_hud.png"), new Vector2(250, 78), new Vector2(-180, -100), new Vector2(1, 1));
+            var pill = Sliced("CoinPill", safe, V("pill_hud.png"), new Vector2(240, 64), new Vector2(-150, -92), new Vector2(1, 1));
             ui.winCoinPill = pill.rectTransform;
-            ui.winCoinPillText = Text("Text", pill.transform, "250", 44, Brown, new Vector2(170, 78), new Vector2(18, 2), _matPlain);
+            ui.winCoinPillText = Text("Text", pill.transform, "250", 40, Color.white, new Vector2(170, 64), new Vector2(18, 2), _matPlain);
             ui.winCoinPillText.textWrappingMode = TextWrappingModes.NoWrap;
-            ui.winCoinPillIcon = ImgW("Coin", pill.transform, coin, 86, new Vector2(-110, 2)).rectTransform;
+            ui.winCoinPillIcon = ImgW("Coin", pill.transform, coin, 76, new Vector2(-112, 2)).rectTransform;
 
-            // flying coins
             ui.winFlyCoins = new RectTransform[14];
             for (int i = 0; i < ui.winFlyCoins.Length; i++)
             {
@@ -1056,6 +1251,60 @@ namespace GrillSort.EditorTools
                 fc.gameObject.SetActive(false);
             }
             root.gameObject.SetActive(false);
+        }
+
+        // "Booster Unlocked" (v2, Skewer Jam): the booster's name in big yellow letters, its icon on a glow in a peach
+        // well with a few foods around it, one line on what it does, and Claim (gives the free uses).
+        static void BuildUnlockPopup(GameUi ui, Transform parent)
+        {
+            var (cg, panel) = Popup("UnlockPopup", parent, 960, "Booster Unlocked", out _, 760);
+            ui.unlockPopup = cg; ui.unlockPanel = panel;
+            var well = Sliced("Well", panel, V("well.png"), new Vector2(820, 470), new Vector2(0, 10));
+            well.pixelsPerUnitMultiplier = 1f;
+            ui.unlockName = Text("Name", panel, "Shuffle", 78, Color.white, new Vector2(800, 100), new Vector2(0, 232), _matBrownOutline);
+            ui.unlockName.textWrappingMode = TextWrappingModes.NoWrap;
+            ui.unlockName.enableVertexGradient = true;
+            ui.unlockName.colorGradient = new VertexGradient(new Color32(255, 242, 120, 255), new Color32(255, 242, 120, 255), new Color32(252, 196, 40, 255), new Color32(252, 196, 40, 255));
+            var g = Img("Glow", panel, S("Generated/glow_hd.png"), new Vector2(460, 460), new Vector2(0, 24));
+            g.color = new Color(1f, .93f, .62f, .9f);
+            ui.unlockIcon = Img("Icon", panel, _art.boosterIcons[2], new Vector2(220, 220), new Vector2(0, 24));
+            ui.unlockIcon.preserveAspect = true;
+            var foods = new (float x, float y, string f)[] { (-250, 60, "tomato"), (250, 80, "halloumi"), (-190, -50, "chicken"), (200, -50, "bacon") };
+            foreach (var f in foods) Img("Food", panel, _art.foods[FoodCatalog.Id(f.f)].grilled, new Vector2(96, 96), new Vector2(f.x, f.y));
+            ui.unlockDesc = Text("Desc", panel, "Mix up all the food", 44, new Color32(140, 80, 44, 255), new Vector2(780, 60), new Vector2(0, -170), _matPlain);
+            ui.unlockDesc.textWrappingMode = TextWrappingModes.NoWrap;
+            ui.unlockClaim = WideButton("Claim", panel, "btn_green", "Claim", new Vector2(420, 160), new Vector2(0, -310), out _);
+        }
+
+        // Banner ad strip (v2): the adaptive banner's place at the bottom of every screen, over popups and the win screen
+        // (Skewer Jam). A placeholder creative until the ad SDK draws the real banner there; the red x = Remove Ads.
+        static void BuildBanner(GameUi ui, Transform croot)
+        {
+            var root = Stretch("Banner", croot);
+            ui.banner = root;
+            // the home-bar zone under the safe area gets the strip colour too
+            var under = Img("Under", root, null, new Vector2(0, BannerH + 120), Vector2.zero, new Vector2(.5f, 0f));
+            var urt = under.rectTransform; urt.anchorMin = new Vector2(0, 0); urt.anchorMax = new Vector2(1, 0); urt.pivot = new Vector2(.5f, 0f);
+            urt.sizeDelta = new Vector2(0, 120); urt.anchoredPosition = Vector2.zero;
+            under.color = new Color32(92, 44, 22, 255);
+            var safe = Stretch("Safe", root);
+            safe.gameObject.AddComponent<SafeArea>();
+            var strip = Img("Strip", safe, V("banner_strip.png"), new Vector2(0, BannerH), Vector2.zero, null, true);   // blocks taps under the ad
+            var srt = strip.rectTransform; srt.anchorMin = new Vector2(0, 0); srt.anchorMax = new Vector2(1, 0); srt.pivot = new Vector2(.5f, 0f);
+            srt.sizeDelta = new Vector2(0, BannerH); srt.anchoredPosition = Vector2.zero;
+            var ad = Sliced("Placeholder", strip.transform, S("Generated/rounded.png"), new Vector2(900, 140), new Vector2(0, 0));
+            ad.color = new Color32(236, 240, 246, 255);
+            ad.rectTransform.anchorMin = ad.rectTransform.anchorMax = new Vector2(.5f, .5f);
+            ad.rectTransform.anchoredPosition = new Vector2(0, -6);
+            ui.bannerPlaceholder = ad.gameObject;
+            var at = Text("Text", ad.transform, "Ad", 40, new Color32(150, 160, 176, 255), new Vector2(600, 80), Vector2.zero, _matPlain);
+            at.textWrappingMode = TextWrappingModes.NoWrap;
+            var x = Img("RemoveAds", strip.transform, S("Generated/rounded.png"), new Vector2(46, 46), Vector2.zero, null, true);
+            x.color = new Color32(220, 40, 40, 255);
+            x.rectTransform.anchorMin = x.rectTransform.anchorMax = new Vector2(1, 1);
+            x.rectTransform.anchoredPosition = new Vector2(-60, 4);
+            var xt = Text("X", x.transform, "x", 36, Color.white, new Vector2(46, 46), new Vector2(0, 4), _matPlain);
+            ui.bannerRemove = Button(x);
         }
 
         /// <summary>
@@ -1082,19 +1331,13 @@ namespace GrillSort.EditorTools
             }
             void Fixed(Component c, float w) { var le = c.gameObject.AddComponent<LayoutElement>(); le.preferredWidth = w; le.minWidth = w; }
             var top = Row("TitleRow", faceY + 30, 46, 10);
-            if (ad)
-            {
-                var tag = Sliced("AdTag", top, S("Generated/rounded.png"), new Vector2(60, 36), Vector2.zero);
-                tag.color = new Color32(214, 40, 40, 255);
-                Text("Text", tag.transform, "AD", 21, Color.white, new Vector2(60, 36), new Vector2(0, 1), _matPlain);
-                Fixed(tag, 60);
-            }
+            if (ad) ImgW("VideoTag", img.transform, V("video_tag.png"), 92, new Vector2(-size.x / 2 + 30, size.y / 2 - 6));   // v2: Skewer Jam's video tag
             title = Text("Label", top, ad ? "Claim x2" : "Claim", 36, Color.white, new Vector2(10, 50), Vector2.zero, _matBrownOutline);
             title.textWrappingMode = TextWrappingModes.NoWrap;
             var bottom = Row("AmountRow", faceY - 17, 60, 12);
-            var coin = ImgW("Coin", bottom, S("UI/Icons/icon_coin.png"), 52, Vector2.zero);
-            Fixed(coin, 52);
-            amount = Text("Amount", bottom, "40", 54, Color.white, new Vector2(10, 60), Vector2.zero, _matBrownOutline);
+            var coin = ImgW("Coin", bottom, S("UI/Icons/icon_coin.png"), 60, Vector2.zero);
+            Fixed(coin, 60);
+            amount = Text("Amount", bottom, "40", 58, Color.white, new Vector2(10, 60), Vector2.zero, _matBrownOutline);
             amount.textWrappingMode = TextWrappingModes.NoWrap;
             return Button(img);
         }
@@ -1108,32 +1351,41 @@ namespace GrillSort.EditorTools
         // 40 px gap, Restore (108), 24 px gap, Restart + Continue (108), ~43 px bottom margin.
         const float SetCX = -1f, SetW = 610f, SetL = -307f, SetR = 304f, SetRowH = 88f;
 
+        // Settings v2.1 (user 2026-12-04: "make the popup items look exactly like these ... no need for sliders"):
+        // Skewer Jam layout. A peach well with three square toggle tiles (sound / music / vibration: green = on, grey +
+        // red slash = off), then Restore Purchases (blue, full width), then Restart (red) + Continue (green), version line.
         static void BuildPausePopup(GameUi ui, Transform parent)
         {
-            var (cg, panel) = Popup("PausePopup", parent, 900, "Settings", out _);
+            const float W = 900f, H = 800f, colW = 640f;
+            var (cg, panel) = Popup("PausePopup", parent, W, "Settings", out _, H);
             ui.pausePopup = cg; ui.pausePanel = panel;
-            float h = panel.sizeDelta.y;
-            var close = ImgW("Close", panel, S("UI/Icons/btn_close.png"), 108, new Vector2(406, h / 2 - 72), null, true);
-            ui.pauseClose = Button(close);
+            ui.pauseClose = CloseBtn(panel);
+            var (top, bottom, _) = PopupInner(panel);
 
-            ui.musicSlider = VolumeRow(panel, "Music", "icon_music", 216, out var mv);
-            ui.sfxSlider = VolumeRow(panel, "Sound", "icon_sound", 116, out var sv);
-            ui.musicValue = mv; ui.sfxValue = sv;
+            float wellH = 220f, wellY = top - 34f - wellH / 2f;
+            var well = Sliced("Toggles", panel, V("well.png"), new Vector2(colW + 60f, wellH), new Vector2(0, wellY));
+            ui.toggleOnSprite = V("toggle_on.png"); ui.toggleOffSprite = V("toggle_off.png");
+            UnityEngine.UI.Button Tile(string n, string glyph, float x, out Image img, out GameObject slash)
+            {
+                img = Img(n, well.transform, ui.toggleOnSprite, new Vector2(150, 150), new Vector2(x, 2), null, true);
+                Img("Glyph", img.transform, V("glyph_" + glyph + ".png"), new Vector2(110, 110), new Vector2(0, 6));
+                slash = Img("Off", img.transform, V("toggle_slash.png"), new Vector2(150, 150), new Vector2(0, 4)).gameObject;
+                slash.SetActive(false);
+                img.gameObject.AddComponent<PressScale>();
+                return Button(img);
+            }
+            ui.pauseSound = Tile("Sound", "sound", -200f, out ui.pauseSoundImage, out ui.pauseSoundOff);
+            ui.pauseMusic = Tile("Music", "music", 0f, out ui.pauseMusicImage, out ui.pauseMusicOff);
+            ui.pauseHaptics = Tile("Vibration", "vibrate", 200f, out ui.pauseHapticsImage, out ui.pauseHapticsOff);
 
-            // vibration: icon | label (left-aligned with the sliders) | ON/OFF pill on the right edge
-            var vRow = Rect("VibrationRow", panel, new Vector2(SetW, SetRowH), new Vector2(SetCX, 16));
-            ImgW("Icon", vRow, S("UI/Icons/icon_vibrate.png"), 64, new Vector2(SetL + 36 - SetCX, 0));
-            var vl = Text("Label", vRow, "Vibration", 44, Brown, new Vector2(300, SetRowH), new Vector2(SetL + 87 + 150 - SetCX, 2), _matPlain);
-            vl.alignment = TextAlignmentOptions.Left; vl.textWrappingMode = TextWrappingModes.NoWrap;
-            ui.pauseHaptics = WideButton("Toggle", vRow, "btn_green", "ON", new Vector2(170, 84), new Vector2(SetR - 85 - SetCX, 0), out var vt);
-            ui.pauseHapticsText = vt;
-            ui.pauseHapticsImage = ui.pauseHaptics.GetComponent<Image>();
-            ui.hapticsOnSprite = S("UI/Buttons/btn_green.png"); ui.hapticsOffSprite = S("UI/Buttons/btn_red.png");
-
-            ui.pauseRestore = WideButton("Restore", panel, "btn_orange", "Restore Purchases", new Vector2(SetW, 108), new Vector2(SetCX, -122), out _);
-            float bw = (SetW - 24f) / 2f;
-            ui.pauseRestart = WideButton("Restart", panel, "btn_red", "Restart", new Vector2(bw, 108), new Vector2(SetCX - bw / 2 - 12, -254), out _);
-            ui.pauseResume = WideButton("Continue", panel, "btn_green", "Continue", new Vector2(bw, 108), new Vector2(SetCX + bw / 2 + 12, -254), out _);
+            float bh = 124f, y1 = wellY - wellH / 2f - 40f - bh / 2f;
+            ui.pauseRestore = WideButton("Restore", panel, "btn_blue", "Restore Purchases", new Vector2(colW, bh), new Vector2(0, y1), out _);
+            float bw = (colW - 24f) / 2f, y2 = y1 - bh - 22f;
+            ui.pauseRestart = WideButton("Restart", panel, "btn_red", "Restart", new Vector2(bw, bh), new Vector2(-bw / 2 - 12, y2), out _);
+            ui.pauseResume = WideButton("Continue", panel, "btn_green", "Continue", new Vector2(bw, bh), new Vector2(bw / 2 + 12, y2), out _);
+            var ver = Text("Version", panel, "v" + PlayerSettings.bundleVersion, 34, new Color32(196, 100, 50, 255), new Vector2(300, 50),
+                new Vector2(0, y2 - bh / 2f - 46f), _matPlain);
+            ver.fontStyle = FontStyles.Underline;
         }
 
         /// <summary>One volume row on the settings grid: icon (left edge) | slider | value (right-aligned to the right edge).</summary>
@@ -1183,7 +1435,7 @@ namespace GrillSort.EditorTools
             var (cg, panel) = Popup("StuckPopup", parent, 860, "You're Stuck!", out var title, 860f * 1027f / 946f + 110f);
             ui.stuckPopup = cg; ui.stuckPanel = panel; ui.stuckTitle = title;
             float h = panel.sizeDelta.y;
-            ui.stuckClose = Button(ImgW("Close", panel, S("UI/Icons/btn_close.png"), 104, new Vector2(388, h / 2 - 70), null, true));
+            ui.stuckClose = CloseBtn(panel);
             const float cx = -1.5f, cw = 572f, pageY = -80f;
             var (innerTop, _, _) = PopupInner(panel);
             ui.stuckReason = Text("Reason", panel, "These orders can't all be filled anymore.", 32, Brown, new Vector2(cw + 60, 90), new Vector2(cx, innerTop - 16 - 45), _matPlain);
@@ -1404,8 +1656,7 @@ namespace GrillSort.EditorTools
             return (cg, panel);
         }
 
-        static UnityEngine.UI.Button PopupClose(RectTransform panel) =>
-            Button(ImgW("Close", panel, S("UI/Icons/btn_close.png"), 108, new Vector2(panel.sizeDelta.x / 2 - 46, panel.sizeDelta.y / 2 - 72), null, true));
+        static UnityEngine.UI.Button PopupClose(RectTransform panel) => CloseBtn(panel);
 
         // Daily reward: 7 equal tiles (4 + 3, centred), today glows and pulses, claimed days get a check, Claim below.
         static void BuildDailyPopup(GameUi ui, Transform parent)
