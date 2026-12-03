@@ -416,7 +416,7 @@ namespace GrillSort.EditorTools
                 name = folder, displayName = display,
                 // v2.1 (user 2026-12-04: "the main bg please make it better"): open sunny street behind the stall + cream
                 // tile floor (make_bg_korean_v2.py); falls back to the first v2 stall
-                background = Load<Sprite>(p + "background_v2.png") ?? Load<Sprite>(p + "background.png"),
+                background = Load<Sprite>(p + "background_v3.png") ?? Load<Sprite>(p + "background_v2.png") ?? Load<Sprite>(p + "background.png"),
                 front = Load<Sprite>(p + "layer_front_v2.png") ?? Load<Sprite>(p + "layer_front.png"),
                 counterTop = counterTop, counterBottom = counterBottom, unlockLevel = unlock,
                 // theme kit: every Korean-stall tray is the same honey-wood grill (lit when finished, unlit = helper)
@@ -679,8 +679,14 @@ namespace GrillSort.EditorTools
                 var plateRoot = Rect($"Plate{i}", counterOverlay, new Vector2(260, 10), new Vector2((i - 2) * 200f, 0));
                 cv.plate = plateRoot;
                 ImgW("Plate", plateRoot, V("plate.png"), CustomerView.PlateW, new Vector2(0, CustomerView.PlateY));
+                cv.plateRing = Img("Ring", plateRoot, V("plate_ring.png"), new Vector2(190, 86), new Vector2(0, CustomerView.PlateY));
+                cv.plateRing.gameObject.SetActive(false);
                 cv.plateFood = BuildSkewer("Food", plateRoot, new Vector2(0, CustomerView.PlateY + 4), 0);
+                cv.plateFoodGroup = cv.plateFood.gameObject.AddComponent<CanvasGroup>();
+                cv.plateFoodGroup.blocksRaycasts = false;
                 cv.plateFood.gameObject.SetActive(false);
+                // v2.1: the order lives on the plate, so the card over the head is off (it covered faces)
+                cv.bubble.gameObject.SetActive(false);
                 var praise = Rect("Praise", plateRoot, new Vector2(220, 120), new Vector2(0, CustomerView.PraiseY));
                 cv.praise = praise;
                 ImgW("Sticker", praise, V("sticker.png"), 200, Vector2.zero);

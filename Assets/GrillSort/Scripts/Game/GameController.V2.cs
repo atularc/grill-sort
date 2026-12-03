@@ -193,10 +193,9 @@ namespace GrillSort
             }
         }
 
-        /// <summary>The served skewer now lies on the plate: show the plate's copy, squash it, pop NICE! + stars and +coins.</summary>
-        IEnumerator PlateLanded(CustomerView c, GameArt.FoodArt fa, int pieces, float pieceW)
+        /// <summary>Lays a skewer flat on the customer's plate (order ghost and served food share this layout).</summary>
+        static float LayPlate(CustomerView c, GameArt.FoodArt fa, int pieces, float pieceW)
         {
-            if (c.plateFood == null) yield break;
             var pf = c.plateFood;
             pf.gameObject.SetActive(true);
             pf.Set(fa, pieces, pieceW);
@@ -205,6 +204,38 @@ namespace GrillSort
             float k = CustomerView.PlateSkewerLen / len;
             pf.rect.localScale = new Vector3(k, k, 1f);
             pf.rect.anchoredPosition = new Vector2(0f, CustomerView.PlateY + 4f) - new Vector2((pf.CompactTop + pf.CompactBottom) * .5f * k, 0f);
+            return k;
+        }
+
+        /// <summary>v2.1 "order on the plate": the order skewer waits faded on the plate inside a dashed ring.</summary>
+        void PlateOrder(CustomerView c, GameArt.FoodArt fa, int pieces, float pieceW)
+        {
+            if (c.plateFood == null || c.plateServed) return;
+            LayPlate(c, fa, pieces, pieceW);
+            if (c.plateFoodGroup != null) c.plateFoodGroup.alpha = .82f;   // readable: this IS the order now
+            if (c.plateRing != null) c.plateRing.gameObject.SetActive(true);
+        }
+
+        /// <summary>The order pops onto the plate as the customer steps up.</summary>
+        IEnumerator PopPlateOrder(CustomerView c)
+        {
+            if (c.plateFood == null || c.plateServed || !c.plateFood.gameObject.activeSelf) yield break;
+            var rt = c.plateFood.rect; var s = rt.localScale;
+            var ring = c.plateRing != null ? c.plateRing.rectTransform : null;
+            rt.localScale = Vector3.zero; if (ring != null) ring.localScale = Vector3.zero;
+            if (ring != null) StartCoroutine(Tween.Scale(ring, Vector3.one, .25f, t => Ease.OutBack(t)));
+            yield return Tween.Scale(rt, s, .3f, t => Ease.OutBack(t, 1.8f));
+        }
+
+        /// <summary>The served skewer now lies on the plate: show the plate's copy, squash it, pop NICE! + stars and +coins.</summary>
+        IEnumerator PlateLanded(CustomerView c, GameArt.FoodArt fa, int pieces, float pieceW)
+        {
+            if (c.plateFood == null) yield break;
+            var pf = c.plateFood;
+            c.plateServed = true;
+            if (c.plateFoodGroup != null) c.plateFoodGroup.alpha = 1f;
+            if (c.plateRing != null) c.plateRing.gameObject.SetActive(false);
+            float k = LayPlate(c, fa, pieces, pieceW);
             StartCoroutine(Tween.Run(.22f, u =>
             {
                 float sq = Mathf.Sin(u * Mathf.PI) * .14f;
@@ -238,6 +269,8 @@ namespace GrillSort
         {
             if (c == null || c.plate == null) return;
             if (c.plateFood != null) c.plateFood.gameObject.SetActive(false);
+            if (c.plateRing != null) c.plateRing.gameObject.SetActive(false);
+            c.plateServed = false;
             if (c.praise != null) c.praise.gameObject.SetActive(false);
             if (c.plus != null) c.plus.gameObject.SetActive(false);
         }

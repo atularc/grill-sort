@@ -16,7 +16,15 @@ CUT = os.path.join(ROOT, "ArtSource", "V2", "cut")
 UI = os.path.join(ROOT, "ArtSource", "V2", "ui")
 OUT = os.path.join(ROOT, "Assets", "GrillSort", "Art", "V2")
 COUNTER_TOP_SRC = 452          # counter top in px of the 1024x1536 Korean stall (mockup 565 at 1920 / 1.25)
-PEOPLE_SCALE = 0.526           # mockup scale .37 (design px per source px) * 512/360 (sprite px per design px)
+PEOPLE_SCALE = 0.526           # (old, one scale for all) mockup scale .37 * 512/360
+# v2.1 even cast: face width at eye level (source px of the cropped cut) and the eye line (fraction of cropped height),
+# measured on a contact sheet (Build/Shots/faces_sheet.png); the face is drawn FACE_OUT px wide, eyes at EYE_Y.
+FACE_PX = {"ajumma": 191, "builder": 174, "chef": 183, "critic": 161, "firefighter": 170, "gamer": 153, "grandpa": 188,
+           "idol": 180, "jogger": 156, "office": 187, "rider": 216, "student": 187, "taekwondo": 181, "tourist": 168}
+EYE = {"ajumma": .27, "builder": .25, "chef": .31, "critic": .33, "firefighter": .29, "gamer": .30, "grandpa": .25,
+       "idol": .24, "jogger": .24, "office": .23, "rider": .20, "student": .24, "taekwondo": .24, "tourist": .25}
+FACE_OUT, EYE_Y = 92, 160
+EYE_DROP = {"taekwondo": 22}   # the kid stands a little lower
 
 def d(*p):
     path = os.path.join(OUT, *p); os.makedirs(os.path.dirname(path), exist_ok=True); return path
@@ -63,14 +71,24 @@ def main():
         big = square(im, 512)
         big.resize((256, 256), Image.LANCZOS).save(d("Food", f), optimize=True)
         shadow(big).save(d("Shadows", f), optimize=True)
-    # customers: one scale, centred, bottom-aligned
+    # customers v2.1 (user 2026-12-04, as Aaron flagged before: "some characters feel too big ... they need to be almost
+    # even"): ONE face width and ONE eye line for everyone (kid a little lower), measured per person (FACE_PX = face width
+    # in source px at eye level, EYE = eye line as a fraction of the cropped height). Bodies that end above the box bottom
+    # are extended by stretching their last rows, so nobody floats above the counter.
     for f in sorted(os.listdir(os.path.join(CUT, "people2"))):
+        n = f[:-4]
         im = Image.open(os.path.join(CUT, "people2", f)).convert("RGBA")
         im = im.crop(im.getbbox())
-        im = im.resize((round(im.width * PEOPLE_SCALE), round(im.height * PEOPLE_SCALE)), Image.LANCZOS)
-        if im.width > 512 or im.height > 512: im = square(im, 512, 0)
+        k = FACE_OUT / FACE_PX[n]
+        im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+        eye = round(EYE[n] * im.height)
+        top = EYE_Y + EYE_DROP.get(n, 0) - eye
         out = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
-        out.alpha_composite(im, ((512 - im.width) // 2, 512 - im.height))
+        out.alpha_composite(im, ((512 - im.width) // 2, top)) if top >= 0 else out.alpha_composite(im.crop((0, -top, im.width, im.height)), ((512 - im.width) // 2, 0))
+        bottom = top + im.height
+        if bottom < 512:                                   # extend the clothes down to the box bottom
+            strip = im.crop((0, im.height - 14, im.width, im.height - 4)).resize((im.width, 512 - bottom + 10), Image.LANCZOS)
+            out.alpha_composite(strip, ((512 - im.width) // 2, bottom - 10))
         out.save(d("Customers", f), optimize=True)
     # UI kit, icons, props
     for f in os.listdir(UI):

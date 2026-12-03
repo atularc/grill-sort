@@ -20,7 +20,9 @@ namespace GrillSort
         // CustomersPeople_v2 put every eye line at the same height (284 of 512), lower than the old set: body raised to match
         // v2 people (2026-12-04, Art/V2/Customers, 512 px = BodySize design px, cut at the hips, bottom-aligned): the hips sit
         // 74 px behind the counter top like the approved mockup, so the tallest head reaches ~282 px above it
-        public const float BodySize = 360f, BodyY = -74f + BodySize * .5f, BubbleY = 352f;
+        // v2.1: 400 and standing 70 px lower (even cast at one face size / eye line; the card over the head is gone, so faces
+        // stay big and clear; bodies go behind the counter)
+        public const float BodySize = 440f, BodyY = -74f - 64f + BodySize * .5f, BubbleY = 352f;
         /// <summary>Order bubble size and the box its skewer fits in (design px).</summary>
         public const float BubbleW = 200f, OrderBoxW = 160f, OrderBoxH = 84f, OrderBoxY = 8f;
         /// <summary>
@@ -39,9 +41,13 @@ namespace GrillSort
         public static readonly Vector2 EmotePos = new Vector2(112f, 262f);
         /// <summary>v2 plate on the counter (counter-overlay px from the counter top): plate width / centre, where the
         /// served skewer lands, and the NICE! sticker under it.</summary>
-        public const float PlateW = 176f, PlateY = -34f, PraiseY = -112f, PlateSkewerLen = 150f;
+        public const float PlateW = 176f, PlateY = -34f, PraiseY = -112f, PlateSkewerLen = 168f;
         public RectTransform plate, praise;
         public SkewerStack plateFood;
+        /// <summary>v2.1 "order on the plate": dashed ring + the order skewer faded on the plate until it is served.</summary>
+        public Image plateRing;
+        public CanvasGroup plateFoodGroup;
+        [System.NonSerialized] public bool plateServed;
         public TMPro.TextMeshProUGUI praiseText, plus;
         public Image[] praiseStars;
 

@@ -191,7 +191,7 @@ MonoBehaviour:
   themes:
   - name: Korean
     displayName: Korean Street Stall
-    background: {fileID: 21300000, guid: d882443f9b8ddfd4982a290964c0403c, type: 3}
+    background: {fileID: 21300000, guid: 7e353649bda5ee04babcb44c5e3238b3, type: 3}
     backgroundCalm: {fileID: 0}
     front: {fileID: 21300000, guid: 153b33336b5025b48998c2d99cbac30c, type: 3}
     counterTop: 452

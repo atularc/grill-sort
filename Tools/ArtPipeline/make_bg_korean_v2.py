@@ -34,6 +34,25 @@ def floor(w, h):
     im.alpha_composite(sh)
     return im
 
+def main_v3():
+    """v3 (user 2026-12-04: the blurred street "is not good at all"): a crisp flat tent back wall (Figma
+    bg_tent_wall_v1.png: orange tarp, lanterns, wooden poles, sunset-city windows behind the faces) + the v2 counter/floor."""
+    stall = Image.open(os.path.join(SH, "bg_korean_stall.png")).convert("RGBA")
+    W, H = stall.size
+    wall = Image.open(os.path.join(SH, "bg_tent_wall_v1.png")).convert("RGBA")
+    wall = wall.resize((W, round(wall.height * W / wall.width)), Image.LANCZOS)
+    wall = ImageEnhance.Color(wall).enhance(.92)
+    bg = Image.new("RGBA", (W, H)); bg.paste(wall.crop((0, 24, W, 24 + TOP)), (0, 0))
+    # soft dark band behind the HUD so the top numbers stay readable over the bright tarp (user 2026-12-04)
+    sh = Image.new("RGBA", (W, 120), (0, 0, 0, 0)); sd = ImageDraw.Draw(sh)
+    for y in range(120): sd.line([(0, y), (W, y)], fill=(40, 14, 4, round(120 * (1 - y / 120) ** 1.6)))
+    bg.alpha_composite(sh)
+    front = Image.open(os.path.join(OUT, "layer_front_v2.png")).convert("RGBA")
+    bg.alpha_composite(front)
+    bg.convert("RGB").save(os.path.join(OUT, "background_v3.png"), optimize=True)
+    bg.resize((512, 768)).save(os.path.join(ROOT, "Build", "Shots", "bg_v3_preview.png"))
+    print("v3 ok")
+
 def main():
     stall = Image.open(os.path.join(SH, "bg_korean_stall.png")).convert("RGBA")
     W, H = stall.size
@@ -62,4 +81,5 @@ def main():
     bg.resize((512, 768)).save(os.path.join(ROOT, "Build", "Shots", "bg_v2_preview.png"))
     print("ok")
 
-main()
+import sys
+main_v3() if "v3" in sys.argv else main()

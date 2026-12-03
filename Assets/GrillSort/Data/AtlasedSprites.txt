@@ -114,6 +114,7 @@ Assets/GrillSort/Art/V2/UI/mult_bar.png
 Assets/GrillSort/Art/V2/UI/panel.png
 Assets/GrillSort/Art/V2/UI/pill_hud.png
 Assets/GrillSort/Art/V2/UI/plate.png
+Assets/GrillSort/Art/V2/UI/plate_ring.png
 Assets/GrillSort/Art/V2/UI/pointer.png
 Assets/GrillSort/Art/V2/UI/prop_fan.png
 Assets/GrillSort/Art/V2/UI/prop_flame_strip.png

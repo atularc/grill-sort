@@ -483,6 +483,14 @@ def glyph(name, size=110):
     sh = sh.filter(ImageFilter.GaussianBlur(1.5 * S)); sh.alpha_composite(g)
     return finish(sh, size, size)
 
+def plate_ring(w, h):
+    """Dashed white ring around a plate that is waiting for its order (the order skewer shows faded inside)."""
+    im = canvas(w, h); d = ImageDraw.Draw(im); S = SS
+    for a in range(0, 360, 20):
+        d.arc([4 * S, 4 * S, (w - 4) * S, (h - 4) * S], a, a + 11, fill=(120, 60, 20, 90), width=9 * S)
+        d.arc([4 * S, 4 * S, (w - 4) * S, (h - 4) * S], a, a + 11, fill=(255, 255, 255, 255), width=6 * S)
+    return finish(im, w, h)
+
 def toggle_slash(size=150):
     """Red diagonal slash with a white border, laid over a toggle tile when it is off."""
     im = _glyph_canvas(size); d = ImageDraw.Draw(im); S = SS; z = size * S
@@ -517,6 +525,7 @@ def main():
         "tile_orange.png": tile(170, "orange"), "tile_locked.png": tile(170, "slate"),
         "glyph_sound.png": glyph("sound"), "glyph_music.png": glyph("music"), "glyph_vibrate.png": glyph("vibrate"),
         "toggle_slash.png": toggle_slash(150),
+        "plate_ring.png": plate_ring(190, 86),
         "pointer.png": pointer(74, 62), "disc_locked.png": disc_locked(156), "banner_strip.png": banner_strip(1080, 200),
     }
     for c in BUTTONS:

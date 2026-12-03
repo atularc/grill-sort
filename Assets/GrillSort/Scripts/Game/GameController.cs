@@ -430,6 +430,7 @@ namespace GrillSort
             ui.layout.Apply();
             foreach (var f in ui.flyers) f.gameObject.SetActive(false);
 
+            foreach (var c in ui.customers) ClearPlate(c);   // before the new orders go on the plates
             SetupCustomers();
             ui.levelText.text = $"Level {_levelNumber}";
             ShowTierTag();
@@ -438,7 +439,6 @@ namespace GrillSort
             ShowTip();
             StartCoroutine(IntroAnim());
             StartCoroutine(UnlockCard(_levelNumber));
-            foreach (var c in ui.customers) ClearPlate(c);
         }
 
         void ApplyTheme()
@@ -607,6 +607,7 @@ namespace GrillSort
             float k = o.FitBoxWithStick(CustomerView.OrderTilt, CustomerView.OrderFitW, CustomerView.OrderFitH, out var mid);
             o.rect.localScale = new Vector3(k, k, 1f);
             o.rect.anchoredPosition = new Vector2(0f, CustomerView.OrderBoxY) - mid * k;
+            PlateOrder(c, fa, _board.Pieces, fa.width * GrillView.FoodScale);
         }
 
         IEnumerator Arrive(CustomerView c, float delay)
@@ -618,6 +619,7 @@ namespace GrillSort
             while (Covered) yield return null;
             yield return new WaitForSeconds(delay);
             yield return Tween.Move(c.body, new Vector2(0f, CustomerView.BodyY), .35f, t => Ease.OutBack(t, 1.2f));
+            StartCoroutine(PopPlateOrder(c));
             yield return Tween.Scale(c.bubble, c.BubbleSize, .3f, t => Ease.OutBack(t));
             c.busy = false;
         }
