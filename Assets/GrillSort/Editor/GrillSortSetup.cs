@@ -156,6 +156,10 @@ namespace GrillSort.EditorTools
         // v2 (2026-12-04): banner ad strip at the bottom of every screen (Skewer Jam), booster row just above it, the
         // message strip above the boosters (it may overlap the empty bottom end of the trays while it shows)
         public const float BannerH = 200f, BoosterRowY = 110f;
+        /// <summary>v2.1 waiting customers shown at the left (x in the customers layer, body box size).</summary>
+        public const int QueueShown = 2;
+        static float[] QueueX => CustomerView.QueueX;
+        public const float QueueBody = 272f;
         const float MsgW = 860f, MsgH = 96f, MsgY = BannerH + BoosterRowY + 150f;
         // Final food (2026-11-18): Aaron chose style B and asked for less shine. FoodFinal_v2 = half the shine (STYLE=FINAL2);
         // FoodFinal (v1, shine removed: user found it too matte) is the backup.
@@ -340,7 +344,7 @@ namespace GrillSort.EditorTools
             // beach key art (Loading/keyart_default.png) stays on disk.
             // user 2026-12-04: that busy stall was "too overwhelming" -> calm Skewer Jam-style scene (blurred street, one
             // round grill with a few skewers on a table); keyart_korean.png stays on disk, unused
-            a.loadingKeyArt = Load<Sprite>(Art + V2 + "Loading/keyart_korean_calm.png");
+            a.loadingKeyArt = Load<Sprite>(Art + V2 + "Loading/keyart_korean_sj.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_calm.png");   // v2.1: Skewer Jam-level picnic grill
             // "Sizzle Streak Sort" logo (2026-12-01, Tools/ArtPipeline/make_logo_sss.py); the old "Grill Sort" one is Loading/logo.png
             a.logo = Load<Sprite>(Art + "Loading/logo_sss.png");
             a.mascot = Load<Sprite>(Art + "Loading/mascot.png");
@@ -644,6 +648,21 @@ namespace GrillSort.EditorTools
             // customers (positions relative to the counter line, design px)
             var bubbleSp = S("UI/Panels/bubble_order.png"); var check = S("UI/Icons/icon_check.png");
             // one customer above each order tray (Sort Streak style, Aaron 2026-11-18); StageLayout lines them up
+            // v2.1 queue: the next 2 customers wait at the left, smaller and a step back (drawn BEFORE the row so the row is
+            // in front); each has a mini bubble with its food. GameController.RefreshQueue fills and shows them.
+            var queue = Rect("Queue", customers, new Vector2(10, 10), Vector2.zero);
+            ui.queueFigures = new RectTransform[QueueShown]; ui.queueBodies = new Image[QueueShown];
+            ui.queueBubbles = new RectTransform[QueueShown]; ui.queueFoods = new Image[QueueShown];
+            for (int q = QueueShown - 1; q >= 0; q--)   // the second one first, so the next in line is in front
+            {
+                var fig = Rect($"Waiting{q}", queue, new Vector2(10, 10), new Vector2(QueueX[q], 0));
+                ui.queueFigures[q] = fig;
+                ui.queueBodies[q] = Img("Body", fig, _art.customers[q], new Vector2(QueueBody, QueueBody), new Vector2(0, -40 + QueueBody * .5f));
+                var qb = Img("Bubble", fig, V("card_order.png"), new Vector2(88, 64), new Vector2(0, 228));
+                ui.queueBubbles[q] = qb.rectTransform;
+                ui.queueFoods[q] = Img("Food", qb.transform, _art.foods[0].grilled, new Vector2(46, 46), new Vector2(0, 4));
+                fig.gameObject.SetActive(false);
+            }
             ui.customers = new CustomerView[LevelGenerator.MaxSkewers];
             layout.customerSlots = new RectTransform[LevelGenerator.MaxSkewers];
             for (int i = 0; i < ui.customers.Length; i++)
@@ -861,6 +880,13 @@ namespace GrillSort.EditorTools
             Img("Icon", oDisc.transform, Load<Sprite>(Art + V2 + "Food/tteok.png"), new Vector2(70, 70), Vector2.zero);
             ui.ordersText = Text("Text", ordersPill.transform, "0/4", 44, Color.white, new Vector2(170, 72), new Vector2(20, 3), _matHudOutline);
             ui.ordersText.textWrappingMode = TextWrappingModes.NoWrap;
+            // people waiting (the order queue), under the orders pill
+            var waiting = Sliced("WaitingPill", safe, hud, new Vector2(150, 60), new Vector2(118, -170), new Vector2(0, 1));
+            Img("Icon", waiting.transform, V("glyph_people.png"), new Vector2(64, 64), new Vector2(-34, 2));
+            ui.waitingText = Text("Text", waiting.transform, "4", 42, Color.white, new Vector2(70, 60), new Vector2(30, 3), _matHudOutline);
+            ui.waitingText.textWrappingMode = TextWrappingModes.NoWrap;
+            ui.waitingPill = waiting.gameObject;
+            waiting.gameObject.SetActive(false);
 
             ui.levelText = Text("Level", safe, "Level 1", 56, Color.white, new Vector2(400, 74), new Vector2(0, -74), _matHudOutline, top);
             ui.levelText.textWrappingMode = TextWrappingModes.NoWrap;
@@ -1027,7 +1053,7 @@ namespace GrillSort.EditorTools
             // logo_sss.png is 1509x970 (grill-lid topper over a two-line name); clear of the grill. The mascot stands in the
             // empty corner right of "Sort", under "Streak".
             // v2 (Skewer Jam): the logo alone, centred over the calm sky; no mascot
-            ui.loadingLogo = Img("Logo", content, _art.logo, new Vector2(760, 489), new Vector2(0, -470), top).rectTransform;
+            ui.loadingLogo = Img("Logo", content, _art.logo, new Vector2(640, 412), new Vector2(0, -330), top).rectTransform;
             var mascotImg = Img("Mascot", content, _art.mascot, new Vector2(210, 346), new Vector2(370, -660), top);
             mascotImg.enabled = false;
             ui.loadingMascot = mascotImg.rectTransform;
@@ -1043,18 +1069,18 @@ namespace GrillSort.EditorTools
             }
 
             // v2 loading bar (Skewer Jam): a long rounded bar near the bottom, blue fill, the % inside, version under it
-            const float barW = 640f, barH = 64f;
-            var bar = Sliced("Bar", content, V("bar_combo_track.png"), new Vector2(barW, barH), new Vector2(0, 200), bottom);
-            var fill = Sliced("Fill", bar.transform, V("bar_combo_fill.png"), new Vector2(60, barH - 14), Vector2.zero);
-            fill.color = new Color32(120, 200, 255, 255);   // the green fill tinted to Skewer Jam's sky blue
+            // Skewer Jam's bar: thick orange frame, dark track, glossy blue fill, white % inside
+            const float barW = 660f, barH = 76f;
+            var bar = Sliced("Bar", content, V("loading_frame.png"), new Vector2(barW, barH), new Vector2(0, 160), bottom);
+            var fill = Sliced("Fill", bar.transform, V("bar_fill_blue.png"), new Vector2(60, barH - 28), Vector2.zero);
             var frt = fill.rectTransform;
             frt.anchorMin = frt.anchorMax = new Vector2(0, .5f); frt.pivot = new Vector2(0, .5f);
-            frt.anchoredPosition = new Vector2(7, 0);
+            frt.anchoredPosition = new Vector2(14, 0);
             ui.loadingBarFill = frt;
-            ui.loadingBarMax = barW - 14f;
+            ui.loadingBarMax = barW - 28f;
             ui.loadingText = Text("Text", bar.transform, "0%", 38, Color.white, new Vector2(300, barH), new Vector2(0, 2), _matNavyOutline);
             ui.loadingText.textWrappingMode = TextWrappingModes.NoWrap;
-            var ver = Text("Version", content, "Version: " + PlayerSettings.bundleVersion, 32, Color.white, new Vector2(600, 50), new Vector2(0, 130), _matBrownOutline, bottom);
+            var ver = Text("Version", content, "Version: " + PlayerSettings.bundleVersion, 32, Color.white, new Vector2(600, 50), new Vector2(0, 92), _matBrownOutline, bottom);
             ver.textWrappingMode = TextWrappingModes.NoWrap;
         }
 
@@ -1123,7 +1149,7 @@ namespace GrillSort.EditorTools
             float tabW = Mathf.Min(830f, width * .86f), tabH = 190f * tabW / 830f;
             var tabImg = Sliced("Header", panel, tab, new Vector2(tabW, tabH), new Vector2(0, h / 2 + tabH * .5f - 52f));
             tabImg.pixelsPerUnitMultiplier = 1f;
-            titleText = Text("Title", panel, title, 62, new Color32(168, 78, 36, 255), new Vector2(tabW - 140, 110), new Vector2(0, h / 2 + tabH * .5f - 52f + 6f), _matPlain);
+            titleText = Text("Title", panel, title, 62, new Color32(168, 78, 36, 255), new Vector2(tabW - 140, 110), new Vector2(0, h / 2 + tabH * .5f - 52f - tabH * .07f), _matPlain);   // centred on the bar face (below the bump, above the lip)
             titleText.textWrappingMode = TextWrappingModes.NoWrap;
             root.gameObject.SetActive(false);
             return (cg, panel);
@@ -1273,23 +1299,27 @@ namespace GrillSort.EditorTools
         // well with a few foods around it, one line on what it does, and Claim (gives the free uses).
         static void BuildUnlockPopup(GameUi ui, Transform parent)
         {
-            var (cg, panel) = Popup("UnlockPopup", parent, 960, "Booster Unlocked", out _, 760);
+            // grid (user 2026-12-04: Claim hung off the panel, the name sat on the well's edge): panel 960 x 800, cream area
+            // y +304..-360. Well 820 x 420 (top 280): name 68 below its top, icon + glow in the middle, the line 45 above
+            // its bottom; Claim 420 x 150 sits 36 under the well, 34 above the panel's inner bottom.
+            var (cg, panel) = Popup("UnlockPopup", parent, 960, "Booster Unlocked", out _, 800);
             ui.unlockPopup = cg; ui.unlockPanel = panel;
-            var well = Sliced("Well", panel, V("well.png"), new Vector2(820, 470), new Vector2(0, 10));
+            var well = Sliced("Well", panel, V("well.png"), new Vector2(820, 420), new Vector2(0, 70));
             well.pixelsPerUnitMultiplier = 1f;
-            ui.unlockName = Text("Name", panel, "Shuffle", 78, Color.white, new Vector2(800, 100), new Vector2(0, 232), _matBrownOutline);
+            ui.unlockName = Text("Name", panel, "Shuffle", 74, Color.white, new Vector2(760, 96), new Vector2(0, 212), _matBrownOutline);
             ui.unlockName.textWrappingMode = TextWrappingModes.NoWrap;
             ui.unlockName.enableVertexGradient = true;
             ui.unlockName.colorGradient = new VertexGradient(new Color32(255, 242, 120, 255), new Color32(255, 242, 120, 255), new Color32(252, 196, 40, 255), new Color32(252, 196, 40, 255));
-            var g = Img("Glow", panel, S("Generated/glow_hd.png"), new Vector2(460, 460), new Vector2(0, 24));
+            var g = Img("Glow", panel, S("Generated/glow_hd.png"), new Vector2(400, 400), new Vector2(0, 40));
             g.color = new Color(1f, .93f, .62f, .9f);
-            ui.unlockIcon = Img("Icon", panel, _art.boosterIcons[2], new Vector2(220, 220), new Vector2(0, 24));
+            ui.unlockIcon = Img("Icon", panel, _art.boosterIcons[2], new Vector2(200, 200), new Vector2(0, 40));
             ui.unlockIcon.preserveAspect = true;
-            var foods = new (float x, float y, string f)[] { (-250, 60, "tomato"), (250, 80, "halloumi"), (-190, -50, "chicken"), (200, -50, "bacon") };
-            foreach (var f in foods) Img("Food", panel, _art.foods[FoodCatalog.Id(f.f)].grilled, new Vector2(96, 96), new Vector2(f.x, f.y));
-            ui.unlockDesc = Text("Desc", panel, "Mix up all the food", 44, new Color32(140, 80, 44, 255), new Vector2(780, 60), new Vector2(0, -170), _matPlain);
+            var foods = new (float x, float y, string f)[] { (-250, 100, "tomato"), (250, 110, "halloumi"), (-200, -8, "chicken"), (200, -14, "bacon") };
+            foreach (var f in foods) Img("Food", panel, _art.foods[FoodCatalog.Id(f.f)].grilled, new Vector2(92, 92), new Vector2(f.x, f.y));
+            ui.unlockDesc = Text("Desc", panel, "Mix up all the food", 44, new Color32(140, 80, 44, 255), new Vector2(760, 56), new Vector2(0, -102), _matPlain);
             ui.unlockDesc.textWrappingMode = TextWrappingModes.NoWrap;
-            ui.unlockClaim = WideButton("Claim", panel, "btn_green", "Claim", new Vector2(420, 160), new Vector2(0, -310), out _);
+            // equal gaps (user): well bottom -140 .. cream bottom -380 = 240; button 150 -> 45 above and 45 below
+            ui.unlockClaim = WideButton("Claim", panel, "btn_green", "Claim", new Vector2(420, 150), new Vector2(0, -260), out _);
         }
 
         // Banner ad strip (v2): the adaptive banner's place at the bottom of every screen, over popups and the win screen

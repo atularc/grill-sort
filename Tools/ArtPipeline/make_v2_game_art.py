@@ -113,6 +113,8 @@ def main():
     Image.open(os.path.join(sheets, "loading_keyart_korean.png")).convert("RGB").save(d("Loading", "keyart_korean.png"), optimize=True)
     # user 2026-12-04: the busy stall was "too overwhelming": calm Skewer Jam-style version (blurred street, one round grill)
     Image.open(os.path.join(sheets, "loading_keyart_korean_calm.png")).convert("RGB").save(d("Loading", "keyart_korean_calm.png"), optimize=True)
+    # user 2026-12-04: "match Skewer Jam very close": crisp park picnic, big Korean grill loaded with skewers
+    Image.open(os.path.join(sheets, "loading_keyart_korean_sj2.png")).convert("RGB").save(d("Loading", "keyart_korean_sj.png"), optimize=True)
     icon = Image.open(os.path.join(sheets, "app_icon_korean.png")).convert("RGB")
     icon_dir = os.path.join(ROOT, "Assets", "GrillSort", "Icon")
     icon.save(os.path.join(icon_dir, "app_icon_v2.png"), optimize=True)

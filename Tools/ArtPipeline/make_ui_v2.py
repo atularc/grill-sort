@@ -470,6 +470,11 @@ def glyph(name, size=110):
         d.rectangle([z * .33, z * .24, z * .4, z * .72], fill=white)
         d.rectangle([z * .73, z * .16, z * .8, z * .64], fill=white)
         d.polygon([(z * .33, z * .24), (z * .8, z * .14), (z * .8, z * .28), (z * .33, z * .38)], fill=white)
+    elif name == "people":
+        for cx, sc in ((.36, .9), (.62, 1.0)):
+            r = z * .12 * sc
+            d.ellipse([z * cx - r, z * .26 - r + (1 - sc) * z * .1, z * cx + r, z * .26 + r + (1 - sc) * z * .1], fill=white)
+            d.pieslice([z * cx - r * 2, z * .46, z * cx + r * 2, z * .46 + r * 4.2], 180, 360, fill=white)
     elif name == "vibrate":
         d.rounded_rectangle([z * .32, z * .14, z * .68, z * .86], radius=z * .08, fill=white)
         d.rounded_rectangle([z * .39, z * .24, z * .61, z * .68], radius=z * .03, fill=(0, 0, 0, 0))
@@ -482,6 +487,16 @@ def glyph(name, size=110):
     sh.paste((0, 0, 0, 90), (0, 4 * S), g.getchannel("A"))
     sh = sh.filter(ImageFilter.GaussianBlur(1.5 * S)); sh.alpha_composite(g)
     return finish(sh, size, size)
+
+def loading_frame(w, h):
+    """Skewer Jam-style loading bar: thick warm-orange frame with a light top edge, dark brown recessed track inside."""
+    im = canvas(w, h); S = SS; W, H = w * S, h * S
+    paint(im, (0, 0, W, H), H / 2, (120, 52, 16))
+    paint(im, (3 * S, 3 * S, W - 3 * S, H - 3 * S), H / 2 - 3 * S, [(0, (255, 178, 70)), (1, (214, 108, 28))])
+    paint(im, (12 * S, 4 * S, W - 12 * S, 10 * S), 3 * S, (255, 226, 160, 160))
+    paint(im, (11 * S, 11 * S, W - 11 * S, H - 11 * S), H / 2 - 11 * S, (88, 36, 12))
+    paint(im, (13 * S, 13 * S, W - 13 * S, H - 13 * S), H / 2 - 13 * S, [(0, (62, 24, 8)), (1, (104, 50, 22))])
+    return finish(im, w, h)
 
 def plate_ring(w, h):
     """Dashed white ring around a plate that is waiting for its order (the order skewer shows faded inside)."""
@@ -506,7 +521,7 @@ BORDERS = {
     "pill_hud.png": (35, 35, 35, 35), "bar_combo_track.png": (15, 15, 15, 15), "bar_combo_fill.png": (11, 11, 11, 11),
     "track_empty.png": (0, 14, 0, 14), "track_fill.png": (0, 0, 0, 0), "plate.png": (0, 0, 0, 0),
     **{f"btn_{c}.png": (52, 34, 52, 40) for c in BUTTONS}, **{f"btn_{c}_small.png": (52, 34, 52, 40) for c in BUTTONS},
-    "sticker.png": (40, 40, 40, 40),
+    "sticker.png": (40, 40, 40, 40), "loading_frame.png": (38, 38, 38, 38), "bar_fill_blue.png": (24, 24, 24, 24),
 }
 
 def main():
@@ -523,9 +538,10 @@ def main():
         "bar_combo_track.png": bar(250, 30, 0.0), "bar_combo_fill.png": fill_piece(60, 22),
         "track_empty.png": track(1080, 76, 0.0), "track_fill.png": fill_piece(40, 52, radius=0),
         "tile_orange.png": tile(170, "orange"), "tile_locked.png": tile(170, "slate"),
-        "glyph_sound.png": glyph("sound"), "glyph_music.png": glyph("music"), "glyph_vibrate.png": glyph("vibrate"),
+        "glyph_sound.png": glyph("sound"), "glyph_music.png": glyph("music"), "glyph_vibrate.png": glyph("vibrate"), "glyph_people.png": glyph("people", 80),
         "toggle_slash.png": toggle_slash(150),
         "plate_ring.png": plate_ring(190, 86),
+        "loading_frame.png": loading_frame(660, 76), "bar_fill_blue.png": fill_piece(60, 48, (120, 214, 255), (30, 132, 236)),
         "pointer.png": pointer(74, 62), "disc_locked.png": disc_locked(156), "banner_strip.png": banner_strip(1080, 200),
     }
     for c in BUTTONS:

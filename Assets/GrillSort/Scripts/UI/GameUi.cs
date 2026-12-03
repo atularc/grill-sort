@@ -92,6 +92,12 @@ namespace GrillSort
         public Sprite hapticsOnSprite, hapticsOffSprite;
         /// <summary>Volume sliders (0..1) and their % labels.</summary>
         public Slider musicSlider, sfxSlider;   // unused since v2.1 (toggle tiles; user: "no need for sliders")
+        // v2.1 order queue on screen: the next customers wait at the left with a mini order bubble + "people waiting" pill
+        public RectTransform[] queueFigures;
+        public Image[] queueBodies, queueFoods;
+        public RectTransform[] queueBubbles;
+        public GameObject waitingPill;
+        public TMP_Text waitingText;
         public Button pauseSound, pauseMusic;
         public Image pauseSoundImage, pauseMusicImage;
         public GameObject pauseSoundOff, pauseMusicOff, pauseHapticsOff;

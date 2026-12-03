@@ -87,6 +87,7 @@ Assets/GrillSort/Art/V2/UI/badge_red.png
 Assets/GrillSort/Art/V2/UI/banner_strip.png
 Assets/GrillSort/Art/V2/UI/bar_combo_fill.png
 Assets/GrillSort/Art/V2/UI/bar_combo_track.png
+Assets/GrillSort/Art/V2/UI/bar_fill_blue.png
 Assets/GrillSort/Art/V2/UI/btn_blue.png
 Assets/GrillSort/Art/V2/UI/btn_green.png
 Assets/GrillSort/Art/V2/UI/btn_orange.png
@@ -99,6 +100,7 @@ Assets/GrillSort/Art/V2/UI/disc_locked.png
 Assets/GrillSort/Art/V2/UI/disc_small.png
 Assets/GrillSort/Art/V2/UI/frame_square.png
 Assets/GrillSort/Art/V2/UI/glyph_music.png
+Assets/GrillSort/Art/V2/UI/glyph_people.png
 Assets/GrillSort/Art/V2/UI/glyph_sound.png
 Assets/GrillSort/Art/V2/UI/glyph_vibrate.png
 Assets/GrillSort/Art/V2/UI/header_tab.png
@@ -110,6 +112,7 @@ Assets/GrillSort/Art/V2/UI/icon_lock.png
 Assets/GrillSort/Art/V2/UI/icon_shuffle.png
 Assets/GrillSort/Art/V2/UI/icon_star.png
 Assets/GrillSort/Art/V2/UI/icon_undo.png
+Assets/GrillSort/Art/V2/UI/loading_frame.png
 Assets/GrillSort/Art/V2/UI/mult_bar.png
 Assets/GrillSort/Art/V2/UI/panel.png
 Assets/GrillSort/Art/V2/UI/pill_hud.png

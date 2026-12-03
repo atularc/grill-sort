@@ -44,6 +44,8 @@ namespace GrillSort
         public const float PlateW = 176f, PlateY = -34f, PraiseY = -112f, PlateSkewerLen = 168f;
         public RectTransform plate, praise;
         public SkewerStack plateFood;
+        /// <summary>v2.1 waiting customers at the left of the row (x in the customers layer).</summary>
+        public static readonly float[] QueueX = { -452f, -514f };
         /// <summary>v2.1 "order on the plate": dashed ring + the order skewer faded on the plate until it is served.</summary>
         public Image plateRing;
         public CanvasGroup plateFoodGroup;

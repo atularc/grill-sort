@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -176,6 +177,49 @@ namespace GrillSort
             yield return Tween.Run(.3f, k => { rt.anchoredPosition = basePos + new Vector2(0f, k * 40f); w.alpha = 1f - k; });
             rt.anchoredPosition = basePos;
             w.gameObject.SetActive(false);
+        }
+
+        // ------------------------------------------------------------------ queue
+        int _queueFace0 = -1;
+
+        /// <summary>
+        /// v2.1: the order queue on screen. The pill counts the orders still waiting (not yet in the row); the next two
+        /// customers stand at the left with their food in a mini bubble: the faces they will really have when they step
+        /// up (NextFace hands faces out in order). Figures only show where the row leaves room, so nobody stands behind a
+        /// front customer (5-tray levels: pill only).
+        /// </summary>
+        void RefreshQueue()
+        {
+            if (ui.waitingPill == null || _board == null) return;
+            var foods = new List<int>();
+            for (int q = _board.QueueNext; q < _board.QueueCount; q++) if (_board.QueueTarget(q) >= 0) foods.Add(_board.QueueTarget(q));
+            ui.waitingPill.SetActive(foods.Count > 0);
+            ui.waitingText.text = foods.Count.ToString();
+            float minX = float.MaxValue;
+            foreach (var c in ui.customers) if (c.gameObject.activeSelf) minX = Mathf.Min(minX, c.rect.anchoredPosition.x);
+            int face0 = _nextAnimal % art.customers.Length;
+            bool moved = _queueFace0 >= 0 && face0 != _queueFace0;
+            _queueFace0 = face0;
+            for (int k = 0; k < ui.queueFigures.Length; k++)
+            {
+                var fig = ui.queueFigures[k];
+                // in the free space left of the first customer: the next in line 165 left of them, then 75 apart; a figure
+                // shows only if its face and bubble are fully on screen (x >= -470 in the 1080-wide customers layer)
+                float x = (minX == float.MaxValue ? -200f : minX) - 165f - 75f * k;
+                bool on = k < foods.Count && x >= -470f;
+                fig.gameObject.SetActive(on);
+                if (!on) continue;
+                ui.queueBodies[k].sprite = art.customers[(_nextAnimal + k) % art.customers.Length];
+                ui.queueFoods[k].sprite = art.foods[foods[k]].grilled;
+                if (moved)
+                {   // the line shuffles forward: slide in from the left, the bubble pops
+                    fig.anchoredPosition = new Vector2(x - 70f, 0f);
+                    StartCoroutine(Tween.Move(fig, new Vector2(x, 0f), .35f, t => Ease.OutBack(t, 1.1f)));
+                    var b = ui.queueBubbles[k]; b.localScale = Vector3.zero;
+                    StartCoroutine(Tween.Delay(.2f, () => StartCoroutine(Tween.Scale(b, Vector3.one, .25f, t => Ease.OutBack(t)))));
+                }
+                else fig.anchoredPosition = new Vector2(x, 0f);
+            }
         }
 
         // ------------------------------------------------------------------ plates

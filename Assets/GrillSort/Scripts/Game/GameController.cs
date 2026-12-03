@@ -431,6 +431,7 @@ namespace GrillSort
             foreach (var f in ui.flyers) f.gameObject.SetActive(false);
 
             foreach (var c in ui.customers) ClearPlate(c);   // before the new orders go on the plates
+            _queueFace0 = -1;                                 // the queue appears without the step-up slide
             SetupCustomers();
             ui.levelText.text = $"Level {_levelNumber}";
             ShowTierTag();
@@ -544,6 +545,7 @@ namespace GrillSort
                 c.bubble.localScale = c.BubbleSize;
                 c.group.alpha = 1f;
             }
+            RefreshQueue();
         }
 
         /// <summary>Shows the row mirror on the grills (instant): stacks, steel frame for free trays, layout.</summary>
