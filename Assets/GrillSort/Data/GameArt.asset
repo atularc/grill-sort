@@ -225,7 +225,7 @@ MonoBehaviour:
   grillDarkHotA: {fileID: 21300000, guid: 4d20a4f6b69463944af30528c047ae92, type: 3}
   grillDarkHotB: {fileID: 21300000, guid: 75ca32d7d5e41394ea7897f86c06559d, type: 3}
   loadingKeyArt: {fileID: 21300000, guid: 475cdafac7a5cf14cb3c41d3d3dd7de8, type: 3}
-  logo: {fileID: 21300000, guid: 2804f961462d6434f95b2b5dab14c8dc, type: 3}
+  logo: {fileID: 21300000, guid: f0cfa3c39f79a954082f244faff176d6, type: 3}
   mascot: {fileID: 21300000, guid: d1e8af3b11357b340bf848fc7a3bee2b, type: 3}
   grillHelper: {fileID: 21300000, guid: a913ec76eeee42a468299ed2ab56cd01, type: 3}
   skewer: {fileID: 21300000, guid: 386396d79e9ff8447bee1db49444df71, type: 3}

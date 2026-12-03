@@ -74,7 +74,7 @@ namespace GrillSort
         // hid: wrapped pieces (same length as stack); lockPlus1: food that unlocks this tray + 1 (0 = not locked)
         // serving: the tray is complete and waiting for / playing its serve; it stays in the row (and in the Board) until
         // the row slides, and no move may touch it
-        struct VisTray { public int[] stack; public int target; public int face; public int who; public bool[] hid; public int lockPlus1; public bool serving; }   // who: this customer's id (their mood + waiting time, GameController.Moods)
+        struct VisTray { public int[] stack; public int target; public int face; public int who; public bool[] hid; public int lockPlus1; public int ice; public bool serving; }   // who: this customer's id (their mood + waiting time, GameController.Moods)
         readonly List<VisTray> _vis = new List<VisTray>();
 
         /// <summary>
@@ -379,6 +379,10 @@ namespace GrillSort
             foreach (var pp in new[] { ui.winPopup, ui.stuckPopup }) HidePopupNow(pp);
             foreach (var t in new Transform[] { ui.winWord, ui.winBubble, ui.winMultBar, ui.winDouble.transform, ui.winNext.transform }) t.localScale = Vector3.one;
             _pointerRun = false; _claiming = false;
+            // the coroutines that clear these were just stopped: a hint / shuffle still searching when the level changed
+            // used to leave the flag on for good, and that booster did nothing for the rest of the session (2026-12-01)
+            _hintSearching = false; _shuffling = false;
+            foreach (var b in ui.boosters) b.transform.localScale = Vector3.one;   // a bounce cut short
             _levelNumber = Mathf.Max(1, number);
             if (DemoOn) _level = demoBank.levels[(_levelNumber - 1) % demoBank.levels.Count];
             else
@@ -403,7 +407,7 @@ namespace GrillSort
             {
                 int t0 = _board.Target(s);
                 // the first customers don't all lose patience at the same moment: each one starts a few seconds later
-                _vis.Add(new VisTray { stack = _board.Stack(s), target = t0, face = t0 >= 0 ? NextFace() : -1, who = t0 >= 0 ? NewCustomer(-patienceStagger * firstRow++) : 0, hid = _board.HiddenStack(s), lockPlus1 = _board.Lock(s) + 1 });
+                _vis.Add(new VisTray { stack = _board.Stack(s), target = t0, face = t0 >= 0 ? NextFace() : -1, who = t0 >= 0 ? NewCustomer(-patienceStagger * firstRow++) : 0, hid = _board.HiddenStack(s), lockPlus1 = _board.Lock(s) + 1, ice = _board.Ice(s) });
             }
 
             ApplyTheme();
@@ -418,7 +422,7 @@ namespace GrillSort
                 g.rect.localScale = Vector3.one;   // trays that left last level were shrunk to 0
                 g.helper = _board.Target(i) < 0;   // free tray (Extra tray booster): no customer, steel frame
                 g.SetLit(false, art);
-                g.Show(_board.Stack(i), art, cookOnComplete); g.SetFoils(_board.HiddenStack(i)); g.SetLock(_board.Lock(i), art);
+                g.Show(_board.Stack(i), art, cookOnComplete); g.SetFoils(_board.HiddenStack(i)); g.SetLock(_board.Lock(i), art); g.SetIce(_board.Ice(i));
             }
             ui.layout.ResetFit();   // a new level: fit the size to this level's row (it then stays put as trays leave)
             ui.layout.activeGrills = _skewers;
@@ -553,7 +557,7 @@ namespace GrillSort
                 g.SetLit(false, art);
                 g.Show(_vis[i].stack, art, cookOnComplete);
                 g.SetFoils(_vis[i].hid);
-                g.SetLock(_vis[i].lockPlus1 - 1, art);
+                g.SetLock(_vis[i].lockPlus1 - 1, art); g.SetIce(_vis[i].ice);
                 g.rect.localScale = Vector3.one;
             }
             ui.layout.activeGrills = n;
@@ -572,7 +576,7 @@ namespace GrillSort
                 bool same = s < old.Count && old[s].target == t;
                 int face = same ? old[s].face : (t >= 0 ? NextFace() : -1);
                 int who = same ? old[s].who : (t >= 0 ? NewCustomer(0f) : 0);
-                _vis.Add(new VisTray { stack = _board.Stack(s), target = t, face = face, who = who, hid = _board.HiddenStack(s), lockPlus1 = _board.Lock(s) + 1 });
+                _vis.Add(new VisTray { stack = _board.Stack(s), target = t, face = face, who = who, hid = _board.HiddenStack(s), lockPlus1 = _board.Lock(s) + 1, ice = _board.Ice(s) });
             }
         }
 
@@ -754,7 +758,7 @@ namespace GrillSort
             if (_selected < 0)
             {
                 if (_board.IsEmpty(g)) { StartCoroutine(Tween.Shake(ui.grills[g].rect, 8f, .2f)); return; }
-                if (_board.IsLocked(g)) { StartCoroutine(Tween.Shake(ui.grills[g].rect, 8f, .2f)); audioManager.Play(art.invalid, .6f); Toast(LockedMsg); return; }
+                if (_board.IsLocked(g) || _board.Ice(g) > 0) { StartCoroutine(Tween.Shake(ui.grills[g].rect, 8f, .2f)); audioManager.Play(art.invalid, .6f); Toast(BlockedMsg(g)); return; }
                 int start = _board.MoveStart(moveRule, g, moveRule == MoveRule.AnyWithAbove ? slot : -1);
                 Select(g, start);
                 return;
@@ -910,7 +914,7 @@ namespace GrillSort
             if (_selected >= 0) Deselect();
             if (Serving(g)) return;   // that tray is being served
             if (_board.IsEmpty(g)) { StartCoroutine(Tween.Shake(ui.grills[g].rect, 8f, .2f)); return; }
-            if (_board.IsLocked(g)) { StartCoroutine(Tween.Shake(ui.grills[g].rect, 8f, .2f)); audioManager.Play(art.invalid, .6f); Toast(LockedMsg); return; }
+            if (_board.IsLocked(g) || _board.Ice(g) > 0) { StartCoroutine(Tween.Shake(ui.grills[g].rect, 8f, .2f)); audioManager.Play(art.invalid, .6f); Toast(BlockedMsg(g)); return; }
             int start = _board.MoveStart(moveRule, g, moveRule == MoveRule.AnyWithAbove ? Mathf.Min(slot, _board.Count(g) - 1) : -1);
             var v = ui.grills[g];
             _dragging = true; _dragFrom = g; _dragStart = start; _dragCount = _board.Count(g) - start; _dragHover = -1;
@@ -1006,7 +1010,7 @@ namespace GrillSort
             int group = _board.Count(from) - s0;
             bool matches = _board.IsEmpty(to) || _board.Top(to) == _board.Get(from, s0);
             if (!matches) return "Match the bottom food to drop here!";
-            if (_board.IsLocked(to)) return LockedMsg;
+            if (_board.IsLocked(to)) return BlockedMsg(to);
             if (_board.Capacity - _board.Count(to) < group) return "This tray can't hold that many!";
             if (!_board.IsEmpty(to) && _board.HasHidden(from, s0, group)) return "Wrapped food can only go on an empty tray!";
             return "Can't drop there!";
@@ -1024,7 +1028,7 @@ namespace GrillSort
                 StartCoroutine(FlyFrom(k, ui.flyers[k].anchoredPosition, ui.flyers[k].localScale.x, v, start + k, food, k * .03f, () => flying--));
             }
             while (flying > 0) yield return null;
-            v.Show(_board.Stack(g), art, cookOnComplete); v.SetFoils(_board.HiddenStack(g)); v.SetLock(_board.Lock(g), art);
+            v.Show(_board.Stack(g), art, cookOnComplete); v.SetFoils(_board.HiddenStack(g)); v.SetLock(_board.Lock(g), art); v.SetIce(_board.Ice(g));
             _busy = false;
         }
 
@@ -1209,6 +1213,17 @@ namespace GrillSort
 
         const string LockedMsg = "This tray is locked. Serve the food on its sign first!";
 
+        /// <summary>Why tray s can't be used: food lock, countdown (iKame curve L20) or ice (L30, nothing can be taken out).</summary>
+        string BlockedMsg(int s)
+        {
+            int n = Board.CountdownOf(_board.Lock(s));
+            if (n > 0) return n == 1 ? "This tray opens after 1 more order!" : $"This tray opens after {n} more orders!";
+            if (_board.IsLocked(s)) return LockedMsg;
+            int ice = _board.Ice(s);
+            if (ice > 0) return ice == 1 ? "Frozen! Serve 1 order to melt the ice." : $"Frozen! Serve {ice} orders to melt the ice.";
+            return "Can't use this tray!";
+        }
+
         /// <summary>
         /// A wrapped piece just became the bottom one: the foil puffs up and fades off while the food inside grows in
         /// from nothing with a little overshoot (Aaron 2026-11-27: "an animation to hide and reveal them").
@@ -1249,6 +1264,53 @@ namespace GrillSort
             }
         }
 
+        /// <summary>
+        /// After a serve the Board has counted every countdown tray down and melted every frozen tray by one: show the new
+        /// numbers, and open / thaw the trays that reached zero.
+        /// </summary>
+        void SyncCounters()
+        {
+            for (int j = 0; j < _vis.Count && j < _board.SkewerCount && j < ui.grills.Length; j++)
+            {
+                var t = _vis[j];
+                int code = _board.Lock(j), was = t.lockPlus1 - 1;
+                if (was <= -2 && code != was)
+                {
+                    t.lockPlus1 = code + 1;
+                    if (code == -1) StartCoroutine(UnlockAnim(ui.grills[j]));
+                    else { ui.grills[j].SetLock(code, art); StartCoroutine(Tween.Bounce(ui.grills[j].lockSign.rectTransform, .2f, .25f)); }
+                }
+                int ice = _board.Ice(j);
+                if (t.ice > 0 && ice != t.ice)
+                {
+                    t.ice = ice;
+                    if (ice == 0) StartCoroutine(MeltAnim(ui.grills[j]));
+                    else { ui.grills[j].SetIce(ice); StartCoroutine(Tween.Bounce(ui.grills[j].iceSign.rectTransform, .2f, .25f)); }
+                }
+                _vis[j] = t;
+            }
+        }
+
+        /// <summary>The ice on a frozen tray cracks and fades away.</summary>
+        IEnumerator MeltAnim(GrillView v)
+        {
+            if (v.iceRoot == null || !v.iceRoot.gameObject.activeSelf) { v.SetIce(0); yield break; }
+            audioManager.Play(art.whoosh, .5f, 1.15f);
+            Haptics.Medium();
+            StartCoroutine(Tween.Bounce(v.iceSign.rectTransform, .25f, .3f));
+            yield return new WaitForSeconds(.2f);
+            var gs = new Graphic[] { v.iceSheet, v.iceSign, v.iceIcon, v.iceCount };
+            var a0 = new float[gs.Length];
+            for (int i = 0; i < gs.Length; i++) a0[i] = gs[i].color.a;
+            yield return Tween.Run(.4f, k =>
+            {
+                v.iceRoot.localScale = Vector3.one * (1f + .08f * k);
+                for (int i = 0; i < gs.Length; i++) { var c = gs[i].color; c.a = a0[i] * (1f - k); gs[i].color = c; }
+            });
+            v.SetIce(0);
+            audioManager.Play(art.pop, .5f, 1.3f);
+        }
+
         IEnumerator UnlockAnim(GrillView v)
         {
             if (v.lockRoot == null || !v.lockRoot.gameObject.activeSelf) { v.SetLock(-1, art); yield break; }
@@ -1256,7 +1318,7 @@ namespace GrillSort
             Haptics.Medium();
             StartCoroutine(Tween.Bounce(v.lockSign.rectTransform, .25f, .3f));
             yield return new WaitForSeconds(.25f);
-            var gs = new Graphic[] { v.lockChains, v.lockDim, v.lockSign, v.lockFood, v.lockIcon };
+            var gs = new Graphic[] { v.lockChains, v.lockDim, v.lockSign, v.lockFood, v.lockIcon, v.lockCount };
             var a0 = new float[gs.Length];
             for (int i = 0; i < gs.Length; i++) a0[i] = gs[i].color.a;
             yield return Tween.Run(.45f, k =>
@@ -1332,6 +1394,7 @@ namespace GrillSort
             yield return ShiftRow(g, c);
             if (_served >= _totalOrders) yield break;
             UnlockFor(food);
+            SyncCounters();
             if (_tipSticky && _tipCo != null && !_won) StartCoroutine(Tween.Fade(ui.tip, 1f, .25f));   // the tutorial tip comes back
         }
 
@@ -1374,7 +1437,7 @@ namespace GrillSort
                 int t = _board.QueueTarget(queueIndex);
                 var qh = _board.QueueHidden(queueIndex);
                 if (qh.Length > 0) qh[qh.Length - 1] = false;   // the bottom piece is always visible
-                _vis.Add(new VisTray { stack = _board.QueueStack(queueIndex), target = t, face = t >= 0 ? NextFace() : -1, who = t >= 0 ? NewCustomer(0f) : 0, hid = qh, lockPlus1 = _board.QueueLock(queueIndex) + 1 });
+                _vis.Add(new VisTray { stack = _board.QueueStack(queueIndex), target = t, face = t >= 0 ? NextFace() : -1, who = t >= 0 ? NewCustomer(0f) : 0, hid = qh, lockPlus1 = _board.QueueLock(queueIndex) + 1, ice = _board.QueueIce(queueIndex) });
             }
             int nAfter = _vis.Count;
 
@@ -1898,10 +1961,10 @@ namespace GrillSort
         readonly Dictionary<string, Move> _plan = new Dictionary<string, Move>();
         static string PlanKey(Board b) => b.ToString() + "|" + b.QueueNext;
 
-        static Dictionary<string, Move> BuildPlan(Board start, MoveRule rule)
+        static Dictionary<string, Move> BuildPlan(Board start, MoveRule rule, int exact = 300000, int fallback = 1500000)
         {
             var map = new Dictionary<string, Move>();
-            var r = Solver.Solve(start.Clone(), rule, 300000, 1500000);
+            var r = Solver.Solve(start.Clone(), rule, exact, fallback);
             if (!r.Solvable) return map;
             var b = start.Clone();
             foreach (var m in r.Moves)
@@ -1916,16 +1979,54 @@ namespace GrillSort
         /// <summary>The next move of a proven solution from board <paramref name="b"/> (thread-safe).</summary>
         Move? SmartNext(Board b, MoveRule rule, out bool dead)
         {
+            // Speed first (2026-12-01 play test: Hint took 4-8 s once the board left the saved solution, e.g. after Shuffle or
+            // the player's own moves, because the first try was a 1.8M-node solve). Order now: plan lookups (instant), a
+            // small plan solve (< ~0.5 s), the escalating hint search (worst ~1.3 s), and the big solve only as a last resort.
             dead = false;
             string k = PlanKey(b);
             lock (_plan) if (_plan.TryGetValue(k, out var m)) return m;
-            var fresh = BuildPlan(b, rule);
+            // An empty tray without a customer that the plan doesn't know (the Extra tray): a win that leaves it alone is
+            // still a win, so follow the plan as if it weren't there.
+            var empties = new List<int>();
+            for (int r = b.SkewerCount - 1; r >= 0; r--) if (b.Count(r) == 0 && b.Target(r) < 0) empties.Add(r);
+            Move Shift(Move mv, int r) { if (mv.From >= r) mv.From++; if (mv.To >= r) mv.To++; return mv; }
+            foreach (int r in empties)
+                lock (_plan) if (_plan.TryGetValue(PlanKey(b.Without(r)), out var mv)) return Shift(mv, r);
+            // small solves: the board as it is, then without an empty spare tray (far fewer positions)
+            Move? Quick(Board x)
+            {
+                var part = BuildPlan(x, rule, 40000, 120000);
+                if (!part.TryGetValue(PlanKey(x), out var q)) return null;
+                lock (_plan) foreach (var kv in part) _plan[kv.Key] = kv.Value;
+                return q;
+            }
+            foreach (int r in empties) { var q = Quick(b.Without(r)); if (q.HasValue) return Shift(q.Value, r); }
+            var q0 = Quick(b);
+            if (q0.HasValue) return q0;
+            // the escalating hint search; keep its WHOLE line so the next hints follow the same route (one move at a time
+            // from fresh searches sent the player back and forth on 10 of 50 levels in the play test)
+            var line = Solver.Line(b, rule, out dead);
+            if (line != null && line.Count > 0)
+            {
+                var map = new Dictionary<string, Move>();
+                var x = b.Clone();
+                foreach (var mv in line)
+                {
+                    map[PlanKey(x)] = mv;
+                    if (!x.TryMakeMove(rule, mv.From, mv.Index, mv.To, out var applied)) break;
+                    x.Apply(applied);
+                }
+                lock (_plan) foreach (var kv in map) _plan[kv.Key] = kv.Value;
+                return line[0];
+            }
+            if (dead) return null;
+            var fresh = BuildPlan(b, rule);   // last resort: the big solve
             if (fresh.TryGetValue(k, out var m2))
             {
                 lock (_plan) foreach (var kv in fresh) _plan[kv.Key] = kv.Value;
                 return m2;
             }
-            return Solver.NextMove(b, rule, out dead);
+            return null;
         }
 
         void StartPlan()
@@ -1988,7 +2089,13 @@ namespace GrillSort
 
         IEnumerator HintWhenReady(System.Threading.Tasks.Task<(Move? m, bool dead)> task, string boardKey, int level)
         {
-            while (!task.IsCompleted) yield return null;
+            Coroutine bob = null;
+            for (float w = 0f; !task.IsCompleted; w += Time.unscaledDeltaTime)
+            {
+                if (bob == null && w > .25f) bob = StartCoroutine(BoosterWiggle(1));   // a slow search shows it is working
+                yield return null;
+            }
+            if (bob != null) { StopCoroutine(bob); ui.boosters[1].transform.localScale = Vector3.one; }
             _hintSearching = false;
             if (task.IsFaulted) { Debug.LogException(task.Exception); yield break; }
             // the player moved / undid / changed level while it searched: that hint is for another board
@@ -2006,41 +2113,91 @@ namespace GrillSort
             else Toast("No hint found here. Try Undo!");
         }
 
+        // Shuffle (fixed 2026-12-01, user: "the bottom buttons are stucking the game"): it used to try up to 40 boards with a
+        // full solve each ON THE MAIN THREAD, and on 5-6 tray levels the small budget never proved one, so the game froze
+        // ~6 s and then said "Couldn't shuffle". Now the search runs on a worker thread (input waits, ~0.1-1 s), each
+        // candidate is proven winnable with the Hint search (A*, then the dive), and the booster is charged only when a
+        // shuffle is applied (like Hint).
+        bool _shuffling;
+        const int ShuffleMaxMs = 3000;
+
         bool DoShuffle()
         {
+            if (_shuffling) return false;
             Deselect();
             StopHint();
-            var counts = new int[_board.SkewerCount];
+            var src = _board.Clone();
+            var rule = moveRule;
+            uint seed = (uint)(System.DateTime.Now.Ticks & 0xffffffff);
+            var task = System.Threading.Tasks.Task.Run(() => FindShuffle(src, rule, seed));
+            StartCoroutine(ShuffleWhenReady(task, _levelNumber));
+            return false;
+        }
+
+        /// <summary>A shuffled copy of <paramref name="src"/> that is proven winnable, or null (thread-safe).</summary>
+        static Board FindShuffle(Board src, MoveRule rule, uint seed)
+        {
+            var counts = new int[src.SkewerCount];
             var pieces = new List<int>();
             // locked trays keep their food; everything else is shuffled (and uncovered: a shuffle shows all wrapped food)
-            for (int s = 0; s < _board.SkewerCount; s++) { counts[s] = _board.IsLocked(s) ? 0 : _board.Count(s); if (!_board.IsLocked(s)) pieces.AddRange(_board.Stack(s)); }
-            if (pieces.Count == 0) return false;
-            var rng = new Mulberry32((uint)(System.DateTime.Now.Ticks & 0xffffffff));
-            Board best = null;
-            for (int attempt = 0; attempt < 40; attempt++)
+            bool Fixed(int s) => src.IsLocked(s) || src.Ice(s) > 0;   // locked and frozen trays keep their food
+            for (int s = 0; s < src.SkewerCount; s++) { counts[s] = Fixed(s) ? 0 : src.Count(s); if (!Fixed(s)) pieces.AddRange(src.Stack(s)); }
+            if (pieces.Count == 0) return null;
+            var rng = new Mulberry32(seed);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            for (int attempt = 0; attempt < 40 && clock.ElapsedMilliseconds < ShuffleMaxMs; attempt++)
             {
                 rng.Shuffle(pieces);
-                var nb = new Board(_board.Capacity, _board.Pieces);
-                for (int qq = _board.QueueNext; qq < _board.QueueCount; qq++) nb.AddQueued(_board.QueueStack(qq), _board.QueueTarget(qq), _board.QueueHidden(qq), _board.QueueLock(qq));
+                var nb = new Board(src.Capacity, src.Pieces);
+                for (int qq = src.QueueNext; qq < src.QueueCount; qq++) nb.AddQueued(src.QueueStack(qq), src.QueueTarget(qq), src.QueueHidden(qq), src.QueueLock(qq), src.QueueIce(qq));
                 int p = 0; bool bad = false;
                 for (int s = 0; s < counts.Length; s++)
                 {
-                    if (_board.IsLocked(s)) nb.AddSkewer(_board.Stack(s), _board.Target(s), _board.HiddenStack(s), _board.Lock(s));
-                    else nb.AddSkewer(pieces.GetRange(p, counts[s]), _board.Target(s)); // trays keep their customers
+                    if (Fixed(s)) nb.AddSkewer(src.Stack(s), src.Target(s), src.HiddenStack(s), src.Lock(s), src.Ice(s));
+                    else nb.AddSkewer(pieces.GetRange(p, counts[s]), src.Target(s)); // trays keep their customers
                     p += counts[s];
                     if (nb.IsComplete(s)) bad = true;
                 }
-                if (bad) continue;
-                var r = Solver.Solve(nb, moveRule, 20000, 40000);
-                if (r.Solvable) { best = nb; break; }
+                if (bad || !nb.HasAnyMove(rule)) continue;
+                // a move toward a found win = proven winnable (A* first, then the without-empty-tray and dive stages)
+                if (Solver.NextMove(nb, rule, out _).HasValue) return nb;
             }
-            if (best == null) { Toast("Couldn't shuffle. Try Undo!"); return false; }
+            return null;
+        }
+
+        IEnumerator ShuffleWhenReady(System.Threading.Tasks.Task<Board> task, int level)
+        {
+            _shuffling = true; _busy = true;   // no moves while the search runs (it is usually done in well under a second)
+            var bounce = StartCoroutine(BoosterWiggle(2));
+            while (!task.IsCompleted) yield return null;
+            _shuffling = false;
+            if (bounce != null) StopCoroutine(bounce);
+            ui.boosters[2].transform.localScale = Vector3.one;
+            if (level != _levelNumber) yield break;   // LoadLevel already reset everything
+            _busy = false;
+            if (_won) yield break;
+            if (task.IsFaulted) { Debug.LogException(task.Exception); Toast("Couldn't shuffle. Try Undo!"); yield break; }
+            var best = task.Result;
+            if (best == null) { Toast("Couldn't shuffle. Try Undo!"); yield break; }
             _board = best;
             _history.Clear();
             SyncVisFromBoard();
             RedrawAll(true);
             CheckStuck(false);
-            return true;
+            SaveData.SetBooster(2, SaveData.Booster(2) - 1);
+            RefreshBoosters();
+            StartCoroutine(Tween.Bounce(ui.boosters[2].transform, .15f, .3f));
+        }
+
+        /// <summary>While Hint / Shuffle search: the booster bobs so the wait reads as "working", not stuck.</summary>
+        IEnumerator BoosterWiggle(int i)
+        {
+            var t = ui.boosters[i].transform;
+            while (true)
+            {
+                yield return Tween.Bounce(t, .1f, .25f);
+                yield return new WaitForSeconds(.05f);
+            }
         }
 
         // ------------------------------------------------------------------ stuck detection (user 2026-11-22, 2026-11-23)
@@ -2151,7 +2308,8 @@ namespace GrillSort
 
         bool AddExtraSkewer()
         {
-            if (_extraUsed || _board.SkewerCount >= ui.grills.Length) { Toast("Only one extra tray per level"); return false; }
+            if (_extraUsed) { Toast("Only one extra tray per level"); return false; }
+            if (_board.SkewerCount >= ui.grills.Length) { Toast("No room for an extra tray here!"); return false; }   // max 6 trays on screen
             Deselect();
             _extraUsed = true;
             int g = _board.AddSkewer();
@@ -2173,7 +2331,7 @@ namespace GrillSort
             for (int i = 0; i < _board.SkewerCount; i++)
             {
                 var v = ui.grills[i];
-                v.Show(_board.Stack(i), art, cookOnComplete); v.SetFoils(_board.HiddenStack(i)); v.SetLock(_board.Lock(i), art);
+                v.Show(_board.Stack(i), art, cookOnComplete); v.SetFoils(_board.HiddenStack(i)); v.SetLock(_board.Lock(i), art); v.SetIce(_board.Ice(i));
                 if (!pop) continue;
                 for (int s = 0; s < v.slots.Length; s++)
                 {
@@ -2348,7 +2506,9 @@ namespace GrillSort
         void ShowTierTag()
         {
             if (ui.tierTag == null) return;
-            string tag = !string.IsNullOrEmpty(_level.tier) && DemoOn ? _level.tier : _level.hard ? "Hard" : "";
+            // demo: every tier; the 50 levels (iKame curve): only HARD / VERY HARD
+            string tag = !string.IsNullOrEmpty(_level.tier) && DemoOn ? _level.tier
+                : _level.hard ? (_level.tier == "Very Hard" ? "Very Hard" : "Hard") : "";
             ui.tierTag.gameObject.SetActive(!string.IsNullOrEmpty(tag));
             if (string.IsNullOrEmpty(tag)) return;
             ui.tierTagText.text = tag.ToUpperInvariant();
@@ -2370,6 +2530,8 @@ namespace GrillSort
                     case "Very Hard": return "Very Hard! The locked tray opens when you serve the food on its sign. Coins x2!";
                     case "Super Hard": return "Super Hard! Trays of 6 and look-alike food. Good luck! Coins x2!";
                 }
+            if (!string.IsNullOrEmpty(_level.intro)) return _level.intro;   // a level that teaches something new
+            if (_level.hard && _level.tier == "Very Hard") return "Very Hard level! Plan every move. Coins x2!";
             return _level.hard ? "Hard level! Think before every move. Coins x2!" : null;
         }
 

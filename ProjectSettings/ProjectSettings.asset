@@ -13,7 +13,7 @@ PlayerSettings:
   useOnDemandResources: 0
   accelerometerFrequency: 60
   companyName: iKame
-  productName: Grill Sort
+  productName: Sizzle Streak Sort
   defaultCursor: {fileID: 0}
   cursorHotspot: {x: 0, y: 0}
   m_SplashScreenBackgroundColor: {r: 0.2, g: 0.06666667, b: 0.54901963, a: 1}
@@ -170,8 +170,9 @@ PlayerSettings:
   androidMaxAspectRatio: 2.4
   androidMinAspectRatio: 1
   applicationIdentifier:
-    Android: com.ikame.grillsort
-    Standalone: com.DefaultCompany.2D-URP
+    Android: com.codeclays.sizzle.streak.sort
+    Standalone: com.codeclays.sizzle.streak.sort
+    iPhone: com.codeclays.sizzle.streak.sort
   buildNumber:
     Standalone: 0
     VisionOS: 0

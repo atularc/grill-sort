@@ -581,3 +581,54 @@ Style tail for all: `Style: polished 2D cartoon like a top casual puzzle game, h
 - `sheet_home_icons` (2x2): hammer crossed with a paint brush (decorate) | treasure map with a dotted path and red X | calendar page with a gold star (daily) | gold trophy with a red ribbon.
 - `sheet_emotes` (2x2): glossy red heart | light-blue sweat drop | red anger-vein cross | star-eyed drooling yummy face.
 - `shelf` (1536x1024): long wide chunky wooden shelf board, honey-brown planks, brass nail heads, thin cream checkered cloth runner on top (the booster tiles stand on it).
+
+## App icon for "Sizzle Streak Sort" (2026-12-01, 5 Figma images, model `gpt-image-2.5-flare`, file `cjHcELnFveS7axiqp8anVh`)
+
+Research: ~80 grill/skewer/food sort games pulled from Google Play (`Research/Icons/competitors_100k.png`).
+category is red/orange. So the brief: warm food on a **turquoise** ground (stands out on an orange shelf), skewers **sorted one food each**
+(says "sort" at a glance), big bold shapes that read at 48 px, key content inside the centre circle (Android adaptive mask), no text.
+Shelf test (our icon among the leaders, rounded + circle + 48 px): `Research/Icons/shelf_test.png`.
+Every prompt ends with: "Cartoon style with bold dark outlines, smooth cel shading, glossy highlights, juicy appetizing food with soft light
+grill marks, like top casual puzzle games. Very bold simple shapes that stay readable at a tiny size. ... No text, no letters, no logo, no
+watermark." and starts with "Premium mobile game app icon, square, full-bleed artwork edge to edge (no rounded corners, no border, no frame)."
+Background in all: "Vivid turquoise teal background with soft radial light rays and a warm golden glow behind <subject>."
+- `ArtSource/Icon/icon_sss_1_sorted_fan.png`: three big chunky wooden skewers fanned out from the bottom centre like a hand of cards, each
+  perfectly sorted with four identical pieces (sausage / golden corn rounds / red and green bell pepper); orange flames, sparks, two steam puffs.
+- `icon_sss_2_mascot_chef.png`: the sausage chef mascot (grill marks, sparkly brown eyes, rosy cheeks, wide open joyful mouth, white chef hat)
+  holding up one skewer of four sausage chunks with small flames; head and upper body fill the image.
+- `icon_sss_3_fire_streak.png`: one huge skewer of five identical grilled shrimp flying diagonally, leaving a comet-like flame streak.
+- `icon_sss_4_customer_bite.png`: a cheerful young woman with a brown ponytail, mouth open in a delighted gasp, about to bite a sizzling
+  skewer of four sausage chunks; close-up.
+- `icon_sss_5_grill_closeup.png`: a glossy red enamel grill tilted toward the viewer, three sorted skewers on it (sausage / corn / shrimp).
+- **Wordmark** `ArtSource/Logo/logo_sss_v1_raw.png` (1536x1024, came out with a transparent background): "Mobile game title logo wordmark,
+  spelled exactly "Sizzle Streak Sort", laid out in two centered lines: the top line "Sizzle Streak" and the bottom line "Sort" in bigger
+  letters. Chunky rounded bubbly 3D cartoon letters, glossy with a soft white shine on top of each letter. "Sizzle Streak" letters in a warm
+  golden yellow to orange gradient, "Sort" letters in a hot red-orange to orange gradient. Every letter has a thick dark navy blue outline and
+  an outer white stroke around the whole word block so it stands out on any background. The dot of the "i" is a small cartoon orange flame.
+  Style of top casual mobile puzzle game logos. Centered, fully visible, isolated on a plain solid pure white background, nothing else: no
+  food, no characters, no shadow, no extra text."
+- **Icon with the name** (`Tools/ArtPipeline/compose_icon_title.py`): the wordmark in a band at the bottom of `icon_sss_1`, over the sticks,
+  with a soft dark shadow. Reference check: of 76 puzzle games with 1M+ installs only a few use text (Vita Mahjong, Screw Master, BBQSort,
+  Tasty Skewer), always one band at the top or bottom, art stays the main subject. `icon_sss_1c_sorted_fan_title_small.png` (title 80% wide,
+  recommended: fits the round mask) and `icon_sss_1b_sorted_fan_title.png` (90% wide, its edges clip in the round mask). Test:
+  `Research/Icons/title_test.png`.
+- **Colour pass** (user: "better colors"): the yellow/orange title blended into the corn, sausage and flames. Recoloured in code, same
+  letter shapes (`compose_icon_title.py` palettes): each line contrasts with what is behind it, a cool or white top line over the warm food,
+  a warm "Sort" over the turquoise. `icon_sss_1d_title_cyan_orange.png` (recommended, matches the old orange + turquoise logo) and
+  `icon_sss_1e_title_white_red.png`; wordmarks `ArtSource/Logo/logo_sss_v1_cyan_orange.png`, `logo_sss_v1_white_red.png`.
+  Comparison of all 5 palettes: `Research/Icons/title_colors.png`.
+- **In use (user 2026-12-01: "use yellow cyan for now")**: `icon_sss_1f_title_yellow_cyan.png` (yellow "Sizzle Streak", light-blue "Sort",
+  original orange flame on the "i") -> `Assets/GrillSort/Icon/app_icon.png` + `app_icon_adaptive_bg.png` (the icon at 70% on a blurred,
+  enlarged copy of itself, inside Android's adaptive mask). Wordmark: `ArtSource/Logo/logo_sss_v1_yellow_cyan.png`.
+- **Loading-screen logo** `Assets/GrillSort/Art/Loading/logo_sss.png` (`Tools/ArtPipeline/make_logo_sss.py`, no new Figma image): the
+  yellow / light-blue wordmark on ONE thick navy slab with a darker 3D depth band (how Candy Crush, Royal Match, Tasty Skewer build their
+  title logos; without it the light-blue "Sort" vanished into the sky), with the grill-lid + skewers topper cut from the old "Grill Sort"
+  logo behind it. Old logo `Loading/logo.png` kept. In the scene: 700x450 at (-30,-380), mascot moved to (370,-660) beside "Sort".
+- **In use from 2026-12-02 (user: "please use f everywhere")**: `icon_sss_16_rich_sausage_cartoon.png`, after a scan of 1,317 Play icons
+  and the user's pick of the Skewer Jam style. Prompt: "Premium mobile game app icon, square, full-bleed (no border, no rounded corners).
+  Stylized CARTOON game art, NOT photorealistic: simplified chunky shapes, smooth glossy cel shading, bold readable forms, vivid saturated
+  colours, like the icons of Skewer Jam and Cooking Madness. Composition: in front on the left, one big tilted wooden skewer perfectly
+  sorted with four identical chunky glossy cartoon sausage chunks with clean soft grill stripes, very large and close to the camera. Behind
+  it on the right, two smaller sorted skewers standing on a glossy red cartoon grill seen in perspective: one of four golden cartoon corn
+  rounds, one of four bright green cartoon pepper pieces. A warm golden glow outlines every piece of food, three white star sparkles.
+  Background: stylized cartoon orange and red flames, softly blurred. Strong depth and scale hierarchy. No text."

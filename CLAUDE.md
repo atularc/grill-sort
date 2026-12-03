@@ -18,7 +18,17 @@ A casual mobile **BBQ skewer sort puzzle** (Water Sort core) for **Google Play a
 
 **Client:** Aaron (DucNA), cc Thảo Nguyễn, via Slack. Aaron chose this BBQ theme (2026-11-17) after rejecting the earlier animal/rope theme. He wanted a screenshot with real final-quality art first: done and loved (see `Docs/Mockups/`).
 **Reference game Aaron named:** "Grill Sort Master" (Water Sort style). It is someone else's game: **never copy its name, art or levels.**
-**Game name:** NOT decided yet. "Grill Sort" is only the working title. Logo and app icon wait on the name.
+**Game name: "Sizzle Streak Sort"**, package **`com.codeclays.sizzle.streak.sort`** (Aaron, Slack 2026-11-30; set on
+Android / iOS / PC in `GrillSortSetup.GameTitle` / `PackageId` on 2026-12-01). "Grill Sort" stays the code/menu name.
+The logo and app icon images still say "Grill Sort" and must be redone with the creative assets (due 10/12).
+**Levels 1-50 follow iKame's Level Curve** (Workspace sheet, tab "Level Curve"): plan `Docs/LevelCurve50.md`, designer
+`Grill Sort > Design 50 Levels (iKame curve)` (`Editor/CurveLevels.cs`), result `Docs/LevelCurveReport.md`.
+iKame workspace notes (timeline, SDK + Task, PC Build, checklist): `Research/Slack/workspace.md` (git-ignored).
+Mechanics (2026-12-01): "?" food L5, locked tray L11, **countdown tray** L20 (Board lock code <= -2 = opens after N
+serves, number on the lock sign), **frozen tray** L30 (`Board.Ice`: nothing taken out, food can be dropped on, melts one
+per serve; ice art `Generated/ice_sheet.png` + `snowflake.png`), orders of 6 L40. **Max 6 trays on screen, Extra
+tray included (user rule)**: the scene authors 6 grills; on a 6-tray level the Extra tray booster says "No room for an
+extra tray here!" (the solver supports 7 trays, unused). `tierDemo` is OFF in the scene (it was left on after the demo build).
 
 ## 2. Core rules
 
@@ -54,6 +64,15 @@ levels, a difficulty score beyond par). Read that file before touching levels.
 **Cooking stages: OFF** (`cookOnComplete = false`; the user turned it off 2026-11-23, see "Current state"). The original plan, kept for reference:
 - During play the food shows **Grilled**. This is what the client approved in the mockup.
 - Optional flag `cookOnComplete`: pieces show **Raw** while sorting. When a skewer completes it cooks Raw → Medium → Grilled (~0.35 s per step, sizzle + steam + sparkle), then it's served.
+
+**Booster fixes 2026-12-01** (user: "the bottom buttons are stucking the game"): Shuffle searched on the main thread
+(froze ~6 s on L20, then failed) -> worker thread + proven-winnable check, charged only when applied; Hint after Extra
+Tray / off the saved solution took 4-8 s -> plan lookups ignore an empty spare tray, small solves first, and
+`Solver.Line` keeps the WHOLE winning line so later hints follow one route (single-move hints looped on 10 levels);
+`_hintSearching` / `_shuffling` reset in `LoadLevel` (a level change mid-search killed that booster for the session);
+the button bobs while a search runs. Check: `Grill Sort > Test > Booster Play Test` (`Editor/BoosterPlayTest.cs`,
+Play mode): every booster on every level through its button, then the level finished with taps. Last run 49/50 OK,
+the 1 = a single 466 ms frame hitch on L26 (won fine); every press returns in <= 3 ms.
 
 **Boosters** (bottom bar, yellow tiles with red count badges): **Undo**, **Hint**, **Shuffle**, **Extra tray (+)** (an empty tray without a customer; Sort Streak has "Add a Rope").
 
@@ -276,7 +295,6 @@ Full-size originals (white background, uncut) are in `ArtSource/` outside Assets
 tutorial hand, sounds and music all exist now, see "Current state"):
 - Final game name, and the final logo and app icon that wait on it
 - Level-map screen, shop art (coin packs, No Ads, bundles)
-- Locked-tray look, foil "?" mystery piece, frozen-piece ice (level design plan)
 - **Korean BBQ skewer foods** (Aaron 2026-11-25, see `Docs/LevelDesignPlan.md` 3.7)
 - Store screenshots and feature graphic
 
@@ -423,7 +441,9 @@ etc", 2026-11-25, on `Grill Sort - polish-cook-meta.apk`).** His last notes, all
    **`CustomersPeople_v4/`** (in use, "people are in the air"): v3 with every bust extended down to the sprite bottom (`extend_people_v4.py`, repeats a row of the clothes; eye line unchanged) + `CustomerView.BodyY` 118 -> 102, so every bust ends ~20 px behind the counter. Home customers: pivot y .04 -> .1.
    Earlier version: **Living customers**: `CustomersPeople_v3/` = the 8 people x waiting / `_happy` / `_angry`, each person ONE Figma image (3 faces side by side) so faces match (`cut_people_v3.py`, hand-measured FACE_PX/EYE_PX). `CustomerView.emote` pops `Meta/emote_*` (heart on serve, yummy when one piece short, anger on a wrong drop onto their tray, sweat when they wait > `patienceSeconds` 22 s without progress (not on tutorial levels) and on the stuck popup). Idle breathing. Code: `GameController.Moods.cs`.
 4. **Booster shelf**: `Meta/shelf.png` under the booster tiles (`GameUi.boosterShelf`).
-5. **Meta layer / Home screen** (`GameController.Meta.cs`, `GrillSortSetup.BuildHome/BuildDailyPopup/BuildDecorPopup`): loading -> **Home** -> Play -> level -> Well Done -> Claim -> Home (next level is set up behind it). From level `homeFromLevel` (3); earlier levels and Test Level skip it; `homeScreen` flag turns it off. Home = the current theme's stall (cover-fit, same as the game), 2 customers + the mascot on the counter, **6 decorations** bought in "My Stall" (`DecorCost` 100-500 coins, `SaveData.Decor` bitmask; not-built ones show as faint silhouettes; placed in art px by `HomeDecor`), **Daily reward** 7-day calendar (`DailyRewards`, `SaveData.DailyIndex/DailyLast`, auto-opens when ready), progress to the next stall theme, Settings (Restart hidden on Home). Atlases now: UI, Customers, Meta, Food.
+5. **Meta layer / Home screen** (**OFF since 2026-12-01**, user: "we don't need the menu for now": `homeScreen` = false
+   in code and scene, the game goes loading -> level -> level; the daily popup only opens from Home so it is off too; nothing
+   removed, turn back on with the flag / Remote Config later) (`GameController.Meta.cs`, `GrillSortSetup.BuildHome/BuildDailyPopup/BuildDecorPopup`): loading -> **Home** -> Play -> level -> Well Done -> Claim -> Home (next level is set up behind it). From level `homeFromLevel` (3); earlier levels and Test Level skip it; `homeScreen` flag turns it off. Home = the current theme's stall (cover-fit, same as the game), 2 customers + the mascot on the counter, **6 decorations** bought in "My Stall" (`DecorCost` 100-500 coins, `SaveData.Decor` bitmask; not-built ones show as faint silhouettes; placed in art px by `HomeDecor`), **Daily reward** 7-day calendar (`DailyRewards`, `SaveData.DailyIndex/DailyLast`, auto-opens when ready), progress to the next stall theme, Settings (Restart hidden on Home). Atlases now: UI, Customers, Meta, Food.
    - **Spacing pass (user, 2026-11-23):** Daily and My Stall use `MetaPopup` (960 wide, `popup_panel` 9-sliced taller: ribbon/bolts/trim fixed, borders 120/200/120/300) with `MetaPad` 36 on every side of the cream area (`PopupInner`). Daily = 7 equal 160x206 tiles (4 + 3 centred, "Tray x1" short label). My Stall = "Stall built: x / 6" line + equal rows (round plate, name, price), built rows pale green. Stall card = `Generated/card_cream.png` (`make_card.py`, 9-slice 72) with name / bar / next line evenly spaced. The string lights live in the Home safe area between Daily and Decorate (they ran across both buttons on tall phones).
 6. Verified in the Editor at 1080x1920: Home, daily claim, decorate/buy animation, Home -> level, cook + moods in play, autoplay L6-L8 at par, zero console errors. APK: `Build/Grill Sort - polish-cook-meta.apk`. Still not tried on a real phone by a person.
 Not done from the review: per-theme grate variation (tinting the red enamel looked muddy in theory; needs real art per theme), decorations inside the level screen (Home only), a world map screen.
@@ -439,7 +459,8 @@ Not done from the review: per-theme grate variation (tinting the red enamel look
 - **Win popup polish** (user, same day): warm glow + slowly turning sun rays behind (`Generated/rays.png`, `make_win_fx.py`), stars in an arc that pop into recessed sockets (an unearned star leaves an empty socket), sparkles, coins in a pill that count up, bigger buttons with an AD tag, everything pops in one after the other, popup dim .66 → .76. The ribbon title is centred on the red band (81.5 px from the top of `popup_panel`). The user tried "Level Complete!" above the panel and preferred it inside: keep it inside.
 - **Loading screen v2** (user, after the client's FishUp! video; v1, a theme background with grill/sign stickers and text letters, was rejected as "too basic"): `GameUi.loading`, built by `BuildLoading`, visible from the first frame.
   - Art: ONE full-screen scene `Loading/keyart_default.png` (cover-fit) = **v3b**, the user's pick: a bright sky-blue beach with sun rays, a cute red grill of skewers on a wooden stand, light sand, and palm leaves and an awning framing it. It was modelled on the client's FishUp! loading screen. Rejected: v1 painterly ("too realistic"), v2 flat sunset ("overwhelming"), v2 calm ("faded out"), v3a platter. Use bright colours with ONE strong centerpiece, never wash colours out.
-  - Logo: the logo image `Loading/logo.png`, a "Grill Sort" placeholder to regenerate once the name is final. `make_loading_art.clear_trapped_white` removes the white background trapped between the two words.
+  - Logo (2026-12-01): `Loading/logo_sss.png` = "Sizzle Streak Sort" (same wordmark as the app icon, thick navy slab +
+    3D depth, grill-lid topper), built by `Tools/ArtPipeline/make_logo_sss.py`. Old: `Loading/logo.png`, the "Grill Sort" placeholder. `make_loading_art.clear_trapped_white` removes the white background trapped between the two words.
   - Mascot: `Loading/mascot.png`, a sausage chef.
   - Sequence: the logo drops in with a squash, then the mascot pops up, bounces and waves; rays turn, steam and embers rise off the painted grill (children of the background, normalised coords), sparkles twinkle, the bar fills on the table. Then the mascot hops off, the logo pops away, and it fades.
   - `_loadingScreen` holds the level intro, customers and tips until it lifts.
@@ -454,7 +475,12 @@ Not done from the review: per-theme grate variation (tinting the red enamel look
 - **Logo** = option 1, the two-tone design (orange "Grill", turquoise "Sort", navy outline). `logo_v1.png` (yellow/red) is the backup; options 2 and 3 are in `ArtSource/Cartoon/ui/logo_opt*.png`.
 - **Ember shimmer:** `*_hot_a/_hot_b.png` (`split_grill_layers.py`) = brighter patches of the bed, `GrillView.coalHotA/B`, pulsed out of step over the breathing bed.
 - `Generated/bar_track_clean.png`: `bar_track.png` had a flat ghost of the old fill (two-tone inside); used by the Orders bar and the loading bar.
-- **App icon** (user pick): the "Grill Sort" text logo (`Loading/logo.png`) on the loading screen's bright sky, built by `compose_icon.py v4_text_logo` → `ArtSource/Icon/icon_game_v4_text_logo.png` → `Assets/GrillSort/Icon/app_icon.png`. Never put it on a plain-colour background. The earlier "three trays" icon is `icon_game_v1_three_trays.png`. `GrillSortSetup.SetAppIcon` sets the default/iOS icon and the Android legacy + round icons. The adaptive icon uses `app_icon_adaptive_bg.png` (icon at 70% on a blurred copy).
+- **App icon NOW (2026-12-02, user: "please use f everywhere"):** `ArtSource/Icon/icon_sss_16_rich_sausage_cartoon.png` (Skewer Jam style the user picked: big sorted sausage skewer in front, corn + pepper skewers on a red grill, cartoon flames; research `Research/Icons/icon_options_rich.png`, 1,317-icon scan in `Research/Icons/big/`, git-ignored). Previous:
+- **App icon (2026-12-01, user: "use yellow cyan for now"):** `ArtSource/Icon/icon_sss_1f_title_yellow_cyan.png` = three sorted
+  skewers on turquoise + the "Sizzle Streak Sort" wordmark (yellow / light blue) in a band at the bottom, made by
+  `Tools/ArtPipeline/compose_icon_title.py` (Figma art + Figma wordmark, recoloured in code). Research and the other concepts:
+  end of `Docs/ArtPrompts.md`, `Research/Icons/`. The paragraph below is the previous icon.
+- **App icon (old)** (user pick): the "Grill Sort" text logo (`Loading/logo.png`) on the loading screen's bright sky, built by `compose_icon.py v4_text_logo` → `ArtSource/Icon/icon_game_v4_text_logo.png` → `Assets/GrillSort/Icon/app_icon.png`. Never put it on a plain-colour background. The earlier "three trays" icon is `icon_game_v1_three_trays.png`. `GrillSortSetup.SetAppIcon` sets the default/iOS icon and the Android legacy + round icons. The adaptive icon uses `app_icon_adaptive_bg.png` (icon at 70% on a blurred copy).
 - **Win screen** = FishUp!-style "Well Done!" (`BuildWinPopup`), full screen over the dimmed level with no panel, stars or logo. It has "Well Done!" (TMP), a glowing coin bubble with rays and sparkles, a multiplier bar x2 x3 x5 x3 x2 with the sausage mascot as the sliding pointer, then Claim and "Claim xN" (an ad; the pointer stops on press). Coins fly into a coin pill that counts up, then the between-levels loading screen plays. Bar and buttons are both 820 wide. Button rows use measuring HorizontalLayoutGroups so the coin never touches the number. The dim is 0.95 because Linear colour space makes 0.8 look like 0.5. FishUp!'s extras (Add Slot bar, locked levels, ad banner) are left out.
 - **Settings panel** (was Pause): red ✕, three toggle tiles (sound / music / vibration; off = grey tile + red slash), Restore Purchases (`IIapService.Restore`, placeholder), Restart + Continue. Icons are cut from one Figma sheet by `cut_settings_icons.py`.
 - **Audio** (all CC0, sources and licences in `ArtSource/Audio/LICENSES.md`; built by `Tools/ArtPipeline/make_audio.py` → `Audio/SFX`, `Audio/Music`):

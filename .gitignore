@@ -158,3 +158,14 @@ crashlytics-build.properties
 # Python caches
 __pycache__/
 *.pyc
+
+# Slack captures (private client chat, never commit)
+/Research/Slack/
+/Research/Icons/competitors_100k.png
+/Research/Icons/title_test.png
+/Research/Icons/big/
+/Research/Icons/top80.png
+/Research/Icons/calm_shelf.png
+/Research/Icons/shelf_test.png
+/Assets/Resources/
+/Assets/Resources.meta

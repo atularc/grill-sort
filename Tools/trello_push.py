@@ -54,7 +54,8 @@ def main():
     args = sys.argv[1:]
     dry = "--dry-run" in args
     board_id = args[args.index("--board") + 1] if "--board" in args else None
-    lists = parse(PLAN)
+    plan = args[args.index("--plan") + 1] if "--plan" in args else PLAN
+    lists = parse(plan)
     if dry:
         for l in lists:
             print(f"[{l['name']}]")

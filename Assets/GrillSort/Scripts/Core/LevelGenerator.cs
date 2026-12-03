@@ -19,8 +19,10 @@ namespace GrillSort
         public const int MaxSkewers = 5;
         /// <summary>No helper trays any more (kept for older callers).</summary>
         public const int Helpers = 0;
-        /// <summary>Most grills a level can show: the row + 1 for the Extra tray booster.</summary>
-        public const int MaxGrills = MaxSkewers + 1;
+        /// <summary>Most grills on screen, Extra tray included. User rule: never more than 6 trays on screen (2026-12-01: a
+        /// 7th grill for the Extra tray was tried and removed). On a level that already shows 6 trays the booster says
+        /// there is no room.</summary>
+        public const int MaxGrills = 6;
         /// <summary>Biggest tray; the scene authors this many food slots per grill.</summary>
         public const int MaxCapacity = 6;
         /// <summary>Pieces per order.</summary>

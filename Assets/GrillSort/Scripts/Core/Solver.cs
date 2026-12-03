@@ -30,8 +30,8 @@ namespace GrillSort
             public int Par => Moves.Count;
         }
 
-        /// <summary>Largest row the compact search supports (5 order trays + 1 extra tray); any number of queued trays.</summary>
-        public const int MaxSkewers = 6;
+        /// <summary>Largest row the compact search supports (6 trays on screen + the Extra tray booster); any number of queued trays.</summary>
+        public const int MaxSkewers = 7;
         /// <summary>Most slots per tray the compact search supports.</summary>
         public const int MaxCapacity = 7;
         const int MaxFoods = 15; // 4-bit local food ids, 0 = empty slot
@@ -95,13 +95,24 @@ namespace GrillSort
         /// </summary>
         public static Move? NextMove(Board b, MoveRule rule, out bool provenDead)
         {
+            var line = Line(b, rule, out provenDead);
+            return line != null && line.Count > 0 ? line[0] : (Move?)null;
+        }
+
+        /// <summary>
+        /// The whole winning line that <see cref="NextMove(Board, MoveRule, out bool)"/> takes the first move of (same
+        /// escalating searches), or null. Hint keeps the line so the next hints follow the SAME route: asking for one move at
+        /// a time from fresh searches could send the player back and forth forever (2026-12-01 play test: 10 of 50 levels).
+        /// </summary>
+        public static List<Move> Line(Board b, MoveRule rule, out bool provenDead)
+        {
             provenDead = false;
             if (b.IsSolved()) return null;
             var s = Ctx;
             if (!s.Init(b, rule)) return null;
             // 1) a quick exact search on the real board
             int found = s.Run(HintSearches[0].budget, HintSearches[0].weight, out bool exhausted);
-            if (found >= 0) return First(s, found, b);
+            if (found >= 0) return s.Path(found, b);
             if (!exhausted) { provenDead = true; return null; }
             // 2) an empty tray without a customer (the Extra tray, an emptied helper) multiplies the positions to search
             //    (with it, 23 of 50 level starts found no hint). A solution that leaves one such tray alone is also a
@@ -116,12 +127,16 @@ namespace GrillSort
                     int f = s.Run(HintSearches[i].budget, HintSearches[i].weight, out bool ex);
                     if (f >= 0)
                     {
-                        var m = First(s, f, reduced);
-                        if (!m.HasValue) break;
-                        var mv = m.Value;
-                        if (mv.From >= r) mv.From++;
-                        if (mv.To >= r) mv.To++;
-                        return mv;
+                        var path = s.Path(f, reduced);
+                        if (path.Count == 0) break;
+                        for (int j = 0; j < path.Count; j++)
+                        {
+                            var mv = path[j];
+                            if (mv.From >= r) mv.From++;
+                            if (mv.To >= r) mv.To++;
+                            path[j] = mv;
+                        }
+                        return path;
                     }
                     if (!ex) break;   // no solution without that tray: it is needed
                 }
@@ -131,12 +146,12 @@ namespace GrillSort
             for (int i = 1; i < HintSearches.Length; i++)
             {
                 found = s.Run(HintSearches[i].budget, HintSearches[i].weight, out exhausted);
-                if (found >= 0) return First(s, found, b);
+                if (found >= 0) return s.Path(found, b);
                 if (!exhausted) { provenDead = true; return null; }
             }
             // 4) depth-first with promising moves first: A* drowns in the positions an extra empty tray creates (48 of
             //    102 winnable positions after Extra Tray got no hint), a dive down one good line finds a win at once
-            return DepthFirst(b, rule, DepthFirstCap, out provenDead);
+            return DepthFirstLine(b, rule, DepthFirstCap, out provenDead);
         }
 
         /// <summary>States the depth-first fallback may visit (it runs on a worker thread in the game).</summary>
@@ -149,9 +164,21 @@ namespace GrillSort
         /// </summary>
         public static Move? DepthFirst(Board start, MoveRule rule, int cap, out bool provenDead)
         {
+            var line = DepthFirstLine(start, rule, cap, out provenDead);
+            return line != null && line.Count > 0 ? line[0] : (Move?)null;
+        }
+
+        /// <summary>The whole winning line found by <see cref="DepthFirst"/>, or null.</summary>
+        public static List<Move> DepthFirstLine(Board start, MoveRule rule, int cap, out bool provenDead)
+        {
             provenDead = false;
             if (start.IsSolved()) return null;
-            string Key(Board x) => x.ToString() + "|" + x.QueueNext;
+            string Key(Board x)
+            {
+                var sb = new System.Text.StringBuilder(x.ToString()).Append('|').Append(x.QueueNext);
+                for (int t = 0; t < x.SkewerCount; t++) sb.Append('|').Append(x.Lock(t)).Append(',').Append(x.Ice(t));   // locks, countdowns, ice
+                return sb.ToString();
+            }
             var seen = new HashSet<string> { Key(start) };
             var stack = new List<(Board b, List<Move> moves, int next, Move first)>();
             stack.Add((start, Ordered(start, rule), 0, default));
@@ -164,7 +191,13 @@ namespace GrillSort
                 var nb = top.b.Clone();
                 nb.Apply(m);
                 var first = stack.Count == 1 ? m : top.first;
-                if (nb.IsSolved()) return first;
+                if (nb.IsSolved())
+                {
+                    // each frame's last tried move is the line that got here
+                    var line = new List<Move>(stack.Count);
+                    foreach (var fr in stack) line.Add(fr.moves[fr.next - 1]);
+                    return line;
+                }
                 if (!seen.Add(Key(nb))) continue;
                 if (seen.Count > cap) return null;
                 stack.Add((nb, Ordered(nb, rule), 0, first));
@@ -215,8 +248,10 @@ namespace GrillSort
 
         struct Key
         {
-            public ulong A, B, C, D;
-            public bool Same(in Key o) => A == o.A && B == o.B && C == o.C && D == o.D;
+            // A, B, C: row trays 0-5 (32 bits each); D: row size, queue index, wrapped bits of trays 0-5;
+            // E: row tray 6; F: tray 6's wrapped bits (0-6) + per tray countdown (2 bits) and ice (2 bits) from bit 8
+            public ulong A, B, C, D, E, F;
+            public bool Same(in Key o) => A == o.A && B == o.B && C == o.C && D == o.D && E == o.E && F == o.F;
             public int Hash()
             {
                 unchecked
@@ -225,6 +260,8 @@ namespace GrillSort
                     h ^= (B + 0x632BE59BD9B4E019UL) * 0xC2B2AE3D27D4EB4FUL;
                     h ^= (C + 0x165667B19E3779F9UL) * 0x94D049BB133111EBUL;
                     h ^= (D + 0x27D4EB2F165667C5UL) * 0xFF51AFD7ED558CCDUL;
+                    h ^= (E + 0x85EBCA77C2B2AE63UL) * 0x9E3779B97F4A7C15UL;
+                    h ^= (F + 0x27D4EB2F165667C5UL) * 0xC2B2AE3D27D4EB4FUL;
                     h ^= h >> 31;
                     return (int)h ^ (int)(h >> 32);
                 }
@@ -246,6 +283,8 @@ namespace GrillSort
             int[] _qTgt = new int[64];
             bool[][] _qHid = new bool[64][];
             int[] _qLock = new int[64];
+            int[] _qCd = new int[64];    // countdown tray: orders to serve before it opens (0 = none)
+            int[] _qIce = new int[64];   // frozen tray: serves before it thaws (0 = none)
             Key _startKey;
             int _startH;
 
@@ -274,6 +313,8 @@ namespace GrillSort
             // wrapped pieces (hidden until they become a tray's bottom) and tray locks (local food id that unlocks, 0 = none)
             readonly bool[] _hid = new bool[MaxSkewers * MaxCapacity];
             readonly int[] _lock = new int[MaxSkewers];
+            readonly int[] _cd = new int[MaxSkewers];
+            readonly int[] _ice = new int[MaxSkewers];
             int _n, _qi;
             // the expanded node's row, restored before every move
             readonly int[] _bCells = new int[MaxSkewers * MaxCapacity];
@@ -281,6 +322,8 @@ namespace GrillSort
             readonly int[] _bTgt = new int[MaxSkewers];
             readonly bool[] _bHid = new bool[MaxSkewers * MaxCapacity];
             readonly int[] _bLock = new int[MaxSkewers];
+            readonly int[] _bCd = new int[MaxSkewers];
+            readonly int[] _bIce = new int[MaxSkewers];
             int _bN, _bQi;
 
             public bool Init(Board b, MoveRule rule)
@@ -308,11 +351,13 @@ namespace GrillSort
                     int lk = b.Lock(s);
                     _lock[s] = lk >= 0 ? Local(lk) : 0;
                     if (lk >= 0) { anyLock = true; if (_lock[s] == 0) return false; }
+                    _cd[s] = Board.CountdownOf(lk); _ice[s] = b.Ice(s);
+                    if (_cd[s] > 3 || _ice[s] > 3) return false;   // 2 bits each in the key
                 }
                 _qLen = 0;
                 for (int q = b.QueueNext; q < b.QueueCount; q++)
                 {
-                    if (_qLen == _qCells.Length) { Array.Resize(ref _qCells, _qLen * 2); Array.Resize(ref _qCnt, _qLen * 2); Array.Resize(ref _qTgt, _qLen * 2); Array.Resize(ref _qHid, _qLen * 2); Array.Resize(ref _qLock, _qLen * 2); }
+                    if (_qLen == _qCells.Length) { Array.Resize(ref _qCells, _qLen * 2); Array.Resize(ref _qCnt, _qLen * 2); Array.Resize(ref _qTgt, _qLen * 2); Array.Resize(ref _qHid, _qLen * 2); Array.Resize(ref _qLock, _qLen * 2); Array.Resize(ref _qCd, _qLen * 2); Array.Resize(ref _qIce, _qLen * 2); }
                     var st = b.QueueStack(q);
                     if (st.Length > _cap) return false;
                     var arr = _qCells[_qLen] ?? (_qCells[_qLen] = new int[MaxCapacity]);
@@ -326,6 +371,8 @@ namespace GrillSort
                     int qlk = b.QueueLock(q);
                     _qLock[_qLen] = qlk >= 0 ? Local(qlk) : 0;
                     if (qlk >= 0) anyLock = true;
+                    _qCd[_qLen] = Board.CountdownOf(qlk); _qIce[_qLen] = b.QueueIce(q);
+                    if (_qCd[_qLen] > 3 || _qIce[_qLen] > 3) return false;
                     _qLen++;
                 }
                 if (_qLen > 255) return false;
@@ -352,6 +399,7 @@ namespace GrillSort
                 Array.Copy(_cells, _bCells, _n * MaxCapacity);
                 Array.Copy(_hid, _bHid, _n * MaxCapacity);
                 Array.Copy(_cnt, _bCnt, _n); Array.Copy(_tgt, _bTgt, _n); Array.Copy(_lock, _bLock, _n);
+                Array.Copy(_cd, _bCd, _n); Array.Copy(_ice, _bIce, _n);
                 _bN = _n; _bQi = _qi;
             }
 
@@ -360,11 +408,12 @@ namespace GrillSort
                 Array.Copy(_bCells, _cells, _bN * MaxCapacity);
                 Array.Copy(_bHid, _hid, _bN * MaxCapacity);
                 Array.Copy(_bCnt, _cnt, _bN); Array.Copy(_bTgt, _tgt, _bN); Array.Copy(_bLock, _lock, _bN);
-                for (int s = _bN; s < _n; s++) { _cnt[s] = 0; _tgt[s] = 0; _lock[s] = 0; }
+                Array.Copy(_bCd, _cd, _bN); Array.Copy(_bIce, _ice, _bN);
+                for (int s = _bN; s < _n; s++) { _cnt[s] = 0; _tgt[s] = 0; _lock[s] = 0; _cd[s] = 0; _ice[s] = 0; }
                 _n = _bN; _qi = _bQi;
             }
 
-            bool Complete(int s) => _tgt[s] != 0 && _lock[s] == 0 && _cnt[s] == _pieces && Settled(s) == _pieces;
+            bool Complete(int s) => _tgt[s] != 0 && _lock[s] == 0 && _cd[s] == 0 && _cnt[s] == _pieces && Settled(s) == _pieces;
 
             void RevealBottom(int s) { if (_cnt[s] > 0) _hid[s * MaxCapacity + _cnt[s] - 1] = false; }
 
@@ -376,19 +425,24 @@ namespace GrillSort
                 {
                     Array.Copy(_cells, (t + 1) * MaxCapacity, _cells, t * MaxCapacity, MaxCapacity);
                     Array.Copy(_hid, (t + 1) * MaxCapacity, _hid, t * MaxCapacity, MaxCapacity);
-                    _cnt[t] = _cnt[t + 1]; _tgt[t] = _tgt[t + 1]; _lock[t] = _lock[t + 1];
+                    _cnt[t] = _cnt[t + 1]; _tgt[t] = _tgt[t + 1]; _lock[t] = _lock[t + 1]; _cd[t] = _cd[t + 1]; _ice[t] = _ice[t + 1];
                 }
                 _n--;
                 int lb = _n * MaxCapacity;
                 for (int i = 0; i < MaxCapacity; i++) { _cells[lb + i] = 0; _hid[lb + i] = false; }
-                _cnt[_n] = 0; _tgt[_n] = 0; _lock[_n] = 0;
-                // serving this food opens every tray locked by it
-                for (int t = 0; t < _n; t++) if (_lock[t] == food) _lock[t] = 0;
+                _cnt[_n] = 0; _tgt[_n] = 0; _lock[_n] = 0; _cd[_n] = 0; _ice[_n] = 0;
+                // serving this food opens every tray locked by it; every countdown counts down, every frozen tray melts
+                for (int t = 0; t < _n; t++)
+                {
+                    if (_lock[t] == food) _lock[t] = 0;
+                    if (_cd[t] > 0) _cd[t]--;
+                    if (_ice[t] > 0) _ice[t]--;
+                }
                 if (_qi < _qLen)
                 {
                     var q = _qCells[_qi]; var qh = _qHid[_qi];
                     for (int i = 0; i < _qCnt[_qi]; i++) { _cells[lb + i] = q[i]; _hid[lb + i] = qh[i]; }
-                    _cnt[_n] = _qCnt[_qi]; _tgt[_n] = _qTgt[_qi]; _lock[_n] = _qLock[_qi];
+                    _cnt[_n] = _qCnt[_qi]; _tgt[_n] = _qTgt[_qi]; _lock[_n] = _qLock[_qi]; _cd[_n] = _qCd[_qi]; _ice[_n] = _qIce[_qi];
                     RevealBottom(_n);
                     _n++; _qi++;
                 }
@@ -424,7 +478,7 @@ namespace GrillSort
                     for (int from = 0; from < rowN; from++)
                     {
                         int n = _bCnt[from];
-                        if (n == 0 || _bLock[from] != 0) continue;
+                        if (n == 0 || _bLock[from] != 0 || _bCd[from] != 0 || _bIce[from] != 0) continue;
                         int fb = from * MaxCapacity;
                         int lo = LowStart(from, n);
                         for (int start = n - 1; start >= lo; start--)
@@ -434,7 +488,7 @@ namespace GrillSort
                             bool triedFree = false;
                             for (int to = 0; to < rowN; to++)
                             {
-                                if (to == from || _lock[to] != 0) continue;
+                                if (to == from || _lock[to] != 0 || _cd[to] != 0) continue;
                                 int count = Count(from, start, n, food, group, to, ref triedFree);
                                 if (count <= 0) continue;
                                 if (_cnt[to] > 0 && HiddenIn(fb + n - count, count)) continue;   // wrapped food only onto an empty tray
@@ -584,7 +638,7 @@ namespace GrillSort
                 for (int from = 0; from < _n; from++)
                 {
                     int n = _cnt[from];
-                    if (n == 0 || _lock[from] != 0) continue;
+                    if (n == 0 || _lock[from] != 0 || _cd[from] != 0 || _ice[from] != 0) continue;
                     int fb = from * MaxCapacity;
                     int settled = Settled(from);
                     int lo = LowStart(from, n);
@@ -596,7 +650,7 @@ namespace GrillSort
                         int group = n - start;
                         for (int to = 0; to < _n; to++)
                         {
-                            if (to == from || _lock[to] != 0) continue;
+                            if (to == from || _lock[to] != 0 || _cd[to] != 0) continue;
                             int ct = _cnt[to];
                             int room = _cap - ct;
                             int count = _rule == MoveRule.SingleTop ? 1 : _rule == MoveRule.TopGroup ? Math.Min(group, room) : group;
@@ -623,14 +677,22 @@ namespace GrillSort
                     for (int i = 0; i < _cnt[s]; i++) code |= (ulong)_cells[b + i] << (i * 4);
                     code |= (ulong)_lock[s] << 24;
                     code |= (ulong)_tgt[s] << 28;
+                    if (s == 6) { k.E = code; continue; }
                     ulong v = code << ((s & 1) * 32);
                     if (s < 2) k.A |= v; else if (s < 4) k.B |= v; else k.C |= v;
                 }
-                ulong d = (ulong)_n | ((ulong)_qi << 8);
+                ulong d = (ulong)(uint)_n | ((ulong)(uint)_qi << 8), f = 0;
                 for (int s = 0; s < _n; s++)
+                {
                     for (int i = 0; i < _cnt[s] && i < 7; i++)
-                        if (_hid[s * MaxCapacity + i]) d |= 1UL << (16 + s * 7 + i);
-                k.D = d;
+                        if (_hid[s * MaxCapacity + i])
+                        {
+                            if (s < 6) d |= 1UL << (16 + s * 7 + i);
+                            else f |= 1UL << i;
+                        }
+                    f |= (ulong)(uint)(_cd[s] | (_ice[s] << 2)) << (8 + s * 4);
+                }
+                k.D = d; k.F = f;
                 return k;
             }
 
@@ -639,8 +701,8 @@ namespace GrillSort
                 _n = (int)(k.D & 0xFF); _qi = (int)((k.D >> 8) & 0xFF);
                 for (int s = 0; s < _n; s++)
                 {
-                    ulong word = s < 2 ? k.A : s < 4 ? k.B : k.C;
-                    uint code = (uint)(word >> ((s & 1) * 32));
+                    ulong word = s < 2 ? k.A : s < 4 ? k.B : s < 6 ? k.C : k.E;
+                    uint code = s == 6 ? (uint)k.E : (uint)(word >> ((s & 1) * 32));
                     int b = s * MaxCapacity, c = 0;
                     int lim = Math.Min(_cap, 6);
                     while (c < lim && ((code >> (c * 4)) & 0xF) != 0) { _cells[b + c] = (int)((code >> (c * 4)) & 0xF); c++; }
@@ -649,7 +711,10 @@ namespace GrillSort
                     _cnt[s] = c;
                     _tgt[s] = (int)((code >> 28) & 0xF);
                     _lock[s] = _cap > 6 ? 0 : (int)((code >> 24) & 0xF);
-                    for (int i = 0; i < MaxCapacity; i++) _hid[b + i] = i < c && i < 7 && ((k.D >> (16 + s * 7 + i)) & 1) != 0;
+                    for (int i = 0; i < MaxCapacity; i++)
+                        _hid[b + i] = i < c && i < 7 && (s < 6 ? ((k.D >> (16 + s * 7 + i)) & 1) != 0 : ((k.F >> i) & 1) != 0);
+                    int ctr = (int)((k.F >> (8 + s * 4)) & 0xF);
+                    _cd[s] = ctr & 3; _ice[s] = ctr >> 2;
                 }
             }
 

@@ -34,9 +34,13 @@ namespace GrillSort
         /// <summary>Wrapped "?" food: same layout as cells / queueCells, 1 = hidden until it becomes the tray's bottom piece.</summary>
         public int[] hidden = new int[0];
         public int[] queueHidden = new int[0];
-        /// <summary>Locked trays: per row tray / queued tray, the food whose served order unlocks it, or -1.</summary>
+        /// <summary>Locked trays: per row tray / queued tray, the food whose served order unlocks it, a countdown code
+        /// (<= -2: opens after <see cref="Board.CountdownOf"/> more orders), or -1.</summary>
         public int[] locks = new int[0];
         public int[] queueLocks = new int[0];
+        /// <summary>Frozen trays: per row tray / queued tray, serves before the ice melts (0 = not frozen).</summary>
+        public int[] ice = new int[0];
+        public int[] queueIce = new int[0];
         /// <summary>"Hard" level (Sort Streak: every 5th level): label, start card, x2 coins.</summary>
         public bool hard;
         /// <summary>A proven solution (packed moves: from | to &lt;&lt; 4 | index &lt;&lt; 8 | count &lt;&lt; 12), saved at design
@@ -46,6 +50,10 @@ namespace GrillSort
         public static Move Unpack(int v) => new Move(v & 0xF, (v >> 4) & 0xF, (v >> 8) & 0xF, (v >> 12) & 0xF);
         /// <summary>Tier name shown in the 5-level demo build ("Easy" ... "Super Hard"), empty otherwise.</summary>
         public string tier = "";
+        /// <summary>Opening tip for a level that teaches something new (iKame curve: "Easy + new mechanic"), empty otherwise.</summary>
+        public string intro = "";
+        /// <summary>Bot win rate measured at design time (Editor/CurveLevels.cs): lower = harder.</summary>
+        public float botWin = -1f;
         public int foodTypes;
         public int par;
         public bool parOptimal;
@@ -66,7 +74,7 @@ namespace GrillSort
                     if (f >= 0) { stack.Add(f); hid.Add(hidden != null && s * capacity + i < hidden.Length && hidden[s * capacity + i] != 0); }
                 }
                 b.AddSkewer(stack, orders != null && s < orders.Length ? orders[s] : -1, hid,
-                    locks != null && s < locks.Length ? locks[s] : -1);
+                    locks != null && s < locks.Length ? locks[s] : -1, ice != null && s < ice.Length ? ice[s] : 0);
             }
             if (queueOrders != null)
                 for (int q = 0; q < queueOrders.Length; q++)
@@ -78,7 +86,8 @@ namespace GrillSort
                         int f = queueCells[q * capacity + i];
                         if (f >= 0) { stack.Add(f); hid.Add(queueHidden != null && q * capacity + i < queueHidden.Length && queueHidden[q * capacity + i] != 0); }
                     }
-                    b.AddQueued(stack, queueOrders[q], hid, queueLocks != null && q < queueLocks.Length ? queueLocks[q] : -1);
+                    b.AddQueued(stack, queueOrders[q], hid, queueLocks != null && q < queueLocks.Length ? queueLocks[q] : -1,
+                        queueIce != null && q < queueIce.Length ? queueIce[q] : 0);
                 }
             return b;
         }

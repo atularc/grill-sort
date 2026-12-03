@@ -31,6 +31,8 @@ namespace GrillSort
         public bool Arrived;
         /// <summary>How many locked trays this serve opened.</summary>
         public int Unlocked;
+        /// <summary>How many frozen trays this serve thawed.</summary>
+        public int Thawed;
     }
 
     /// <summary>
@@ -58,15 +60,26 @@ namespace GrillSort
         // wrapped "?" food (Sort Streak mystery flowers): hidden until it becomes a tray's bottom (free end) piece
         readonly List<bool[]> _hid = new List<bool[]>();
         readonly List<bool[]> _queueHid = new List<bool[]>();
-        // locked trays (Sort Streak locked flowers): unusable until an order of _lock[s] is served; -1 = not locked
+        // locked trays (Sort Streak locked flowers): unusable until an order of _lock[s] is served; -1 = not locked.
+        // Countdown tray (iKame curve L20): a lock code of -1 - n (<= -2) = unusable until n more orders are served.
         readonly List<int> _lock = new List<int>();
         readonly List<int> _queueLock = new List<int>();
+        // frozen tray (iKame curve L30): food can't be taken OUT while _ice[s] > 0 (food can still be dropped on it);
+        // every served order melts it by one
+        readonly List<int> _ice = new List<int>();
+        readonly List<int> _queueIce = new List<int>();
+
+        /// <summary>Lock code for a countdown tray that opens after <paramref name="orders"/> more serves.</summary>
+        public static int CountdownCode(int orders) => -1 - orders;
+        /// <summary>Orders still to serve before a countdown tray opens (0 = not a countdown).</summary>
+        public static int CountdownOf(int lockCode) => lockCode <= -2 ? -1 - lockCode : 0;
 
         public Board(int capacity, int pieces = 4) { Capacity = capacity; Pieces = pieces; }
 
         /// <summary>Adds a tray to the queue (it joins the row when an order is served).</summary>
-        public void AddQueued(IList<int> bottomToTop, int target, IList<bool> hidden = null, int lockFood = -1)
+        public void AddQueued(IList<int> bottomToTop, int target, IList<bool> hidden = null, int lockFood = -1, int ice = 0)
         {
+            _queueIce.Add(ice);
             var arr = new int[bottomToTop.Count];
             var hid = new bool[bottomToTop.Count];
             for (int i = 0; i < arr.Length; i++) { arr[i] = bottomToTop[i]; hid[i] = hidden != null && i < hidden.Count && hidden[i]; }
@@ -75,6 +88,7 @@ namespace GrillSort
 
         public bool[] QueueHidden(int i) => (bool[])_queueHid[i].Clone();
         public int QueueLock(int i) => _queueLock[i];
+        public int QueueIce(int i) => _queueIce[i];
 
         public int QueueCount => _queueCells.Count;
         /// <summary>Index of the next queued tray to arrive.</summary>
@@ -104,12 +118,17 @@ namespace GrillSort
         public int Target(int s) => _target[s];
         /// <summary>Piece i of tray s is wrapped (its food is not shown yet).</summary>
         public bool IsHidden(int s, int i) => _hid[s][i];
-        /// <summary>Food whose served order unlocks tray s, or -1.</summary>
+        /// <summary>Lock code of tray s: the food whose served order unlocks it (>= 0), a countdown (<= -2, see
+        /// <see cref="CountdownOf"/>), or -1 (not locked).</summary>
         public int Lock(int s) => _lock[s];
-        public bool IsLocked(int s) => _lock[s] >= 0;
+        /// <summary>Locked trays can't be used at all (no food in or out).</summary>
+        public bool IsLocked(int s) => _lock[s] != -1;
+        /// <summary>Serves left before frozen tray s thaws (0 = not frozen).</summary>
+        public int Ice(int s) => _ice[s];
 
-        public int AddSkewer(IList<int> bottomToTop = null, int target = -1, IList<bool> hidden = null, int lockFood = -1)
+        public int AddSkewer(IList<int> bottomToTop = null, int target = -1, IList<bool> hidden = null, int lockFood = -1, int ice = 0)
         {
+            _ice.Add(ice);
             var arr = new int[Capacity];
             var hid = new bool[Capacity];
             for (int i = 0; i < Capacity; i++) arr[i] = -1;
@@ -135,9 +154,9 @@ namespace GrillSort
             for (int s = 0; s < _cells.Count; s++)
             {
                 b._cells.Add((int[])_cells[s].Clone()); b._count.Add(_count[s]); b._target.Add(_target[s]);
-                b._hid.Add((bool[])_hid[s].Clone()); b._lock.Add(_lock[s]);
+                b._hid.Add((bool[])_hid[s].Clone()); b._lock.Add(_lock[s]); b._ice.Add(_ice[s]);
             }
-            for (int q = 0; q < _queueCells.Count; q++) { b._queueCells.Add(_queueCells[q]); b._queueTarget.Add(_queueTarget[q]); b._queueHid.Add(_queueHid[q]); b._queueLock.Add(_queueLock[q]); }
+            for (int q = 0; q < _queueCells.Count; q++) { b._queueCells.Add(_queueCells[q]); b._queueTarget.Add(_queueTarget[q]); b._queueHid.Add(_queueHid[q]); b._queueLock.Add(_queueLock[q]); b._queueIce.Add(_queueIce[q]); }
             b._queueNext = _queueNext;
             return b;
         }
@@ -154,8 +173,8 @@ namespace GrillSort
         public Board Without(int r)
         {
             var nb = new Board(Capacity, Pieces);
-            for (int q = QueueNext; q < QueueCount; q++) nb.AddQueued(_queueCells[q], _queueTarget[q], _queueHid[q], _queueLock[q]);
-            for (int t = 0; t < SkewerCount; t++) if (t != r) nb.AddSkewer(Stack(t), _target[t], HiddenStack(t), _lock[t]);
+            for (int q = QueueNext; q < QueueCount; q++) nb.AddQueued(_queueCells[q], _queueTarget[q], _queueHid[q], _queueLock[q], _queueIce[q]);
+            for (int t = 0; t < SkewerCount; t++) if (t != r) nb.AddSkewer(Stack(t), _target[t], HiddenStack(t), _lock[t], _ice[t]);
             return nb;
         }
 
@@ -189,7 +208,7 @@ namespace GrillSort
         public bool IsComplete(int s)
         {
             int t = _target[s];
-            return t >= 0 && _lock[s] < 0 && _count[s] == Pieces && Settled(s) == Pieces;
+            return t >= 0 && _lock[s] == -1 && _count[s] == Pieces && Settled(s) == Pieces;   // a frozen tray can still be served
         }
 
         public bool IsSolved()
@@ -207,7 +226,8 @@ namespace GrillSort
         {
             move = default;
             if (from == to || from < 0 || to < 0 || from >= _cells.Count || to >= _cells.Count) return false;
-            if (_lock[from] >= 0 || _lock[to] >= 0) return false;   // a locked tray can't be used until its order is served
+            if (_lock[from] != -1 || _lock[to] != -1) return false;   // a locked tray can't be used until it opens
+            if (_ice[from] > 0) return false;                          // nothing can be taken out of a frozen tray
             int n = _count[from];
             if (n == 0) return false;
             int start = MoveStart(rule, from, index);
@@ -297,12 +317,18 @@ namespace GrillSort
         public Served ServeAt(int s)
         {
             var e = new Served { Slot = s, Food = _target[s] };
-            _cells.RemoveAt(s); _count.RemoveAt(s); _target.RemoveAt(s); _hid.RemoveAt(s); _lock.RemoveAt(s);
-            // serving an order opens every tray locked by that food
-            for (int t = 0; t < _lock.Count; t++) if (_lock[t] == e.Food) { _lock[t] = -1; e.Unlocked++; }
+            _cells.RemoveAt(s); _count.RemoveAt(s); _target.RemoveAt(s); _hid.RemoveAt(s); _lock.RemoveAt(s); _ice.RemoveAt(s);
+            // serving an order opens every tray locked by that food, counts every countdown down and melts every frozen
+            // tray by one (trays still in the queue start counting when they arrive)
+            for (int t = 0; t < _lock.Count; t++)
+            {
+                if (_lock[t] == e.Food) { _lock[t] = -1; e.Unlocked++; }
+                else if (_lock[t] <= -2) { _lock[t]++; if (_lock[t] == -1) e.Unlocked++; }
+                if (_ice[t] > 0) { _ice[t]--; if (_ice[t] == 0) e.Thawed++; }
+            }
             if (_queueNext < _queueCells.Count)
             {
-                AddSkewer(_queueCells[_queueNext], _queueTarget[_queueNext], _queueHid[_queueNext], _queueLock[_queueNext]);
+                AddSkewer(_queueCells[_queueNext], _queueTarget[_queueNext], _queueHid[_queueNext], _queueLock[_queueNext], _queueIce[_queueNext]);
                 _queueNext++;
                 e.Arrived = true;
             }

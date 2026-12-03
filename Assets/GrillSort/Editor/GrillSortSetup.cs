@@ -294,7 +294,8 @@ namespace GrillSort.EditorTools
             // loading screen v2 (Tools/ArtPipeline/make_loading_art.py): painted scene, logo image, mascot.
             // Loading/hero_grill.png + logo_plate.png (v1, the "collage" look the user rejected) stay unused.
             a.loadingKeyArt = Load<Sprite>(Art + "Loading/keyart_default.png");
-            a.logo = Load<Sprite>(Art + "Loading/logo.png");
+            // "Sizzle Streak Sort" logo (2026-12-01, Tools/ArtPipeline/make_logo_sss.py); the old "Grill Sort" one is Loading/logo.png
+            a.logo = Load<Sprite>(Art + "Loading/logo_sss.png");
             a.mascot = Load<Sprite>(Art + "Loading/mascot.png");
             a.skewer = Load<Sprite>(Art + "Board/skewer_cartoon.png");
             a.foilWrap = Load<Sprite>(Art + "Generated/foil_wrap.png");
@@ -415,9 +416,15 @@ namespace GrillSort.EditorTools
         }
 
         // ------------------------------------------------------------------ project
+        // Title and package given by iKame (Aaron, Slack 2026-11-30). Same id on every platform.
+        public const string GameTitle = "Sizzle Streak Sort";
+        public const string PackageId = "com.codeclays.sizzle.streak.sort";
+
         static void ConfigureProject()
         {
-            PlayerSettings.productName = "Grill Sort";
+            PlayerSettings.productName = GameTitle;
+            foreach (var t in new[] { UnityEditor.Build.NamedBuildTarget.Android, UnityEditor.Build.NamedBuildTarget.iOS, UnityEditor.Build.NamedBuildTarget.Standalone })
+                PlayerSettings.SetApplicationIdentifier(t, PackageId);
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             PlayerSettings.allowedAutorotateToLandscapeLeft = false;
             PlayerSettings.allowedAutorotateToLandscapeRight = false;
@@ -620,7 +627,20 @@ namespace GrillSort.EditorTools
                 gv.lockSign.color = new Color(1f, .97f, .9f, 1f);
                 gv.lockFood = Img("Food", gv.lockSign.rectTransform, _art.foods[0].grilled, new Vector2(120, 120), new Vector2(0, 6));
                 gv.lockIcon = ImgW("Padlock", gv.lockSign.rectTransform, _art.iconLock, 104, new Vector2(0, -112));
+                // countdown tray (iKame curve L20): the sign shows the orders still to serve instead of a food
+                gv.lockCount = Text("Count", gv.lockSign.rectTransform, "3", 96, new Color32(92, 46, 18, 255), new Vector2(150, 120), new Vector2(0, 6), _matPlain);
+                gv.lockCount.gameObject.SetActive(false);
                 lockRoot.gameObject.SetActive(false);
+                // frozen tray (iKame curve L30): see-through ice over the food, a sign with the serves left before it melts
+                var iceRoot = Rect("Ice", root, new Vector2(GrillView.GrillW, GrillView.GrillH), Vector2.zero);
+                gv.iceRoot = iceRoot;
+                gv.iceSheet = Img("Sheet", iceRoot, S("Generated/ice_sheet.png"), new Vector2(GrillView.GrillW - 4, GrillView.GrillH - 4), Vector2.zero);
+                gv.iceSheet.color = new Color(1f, 1f, 1f, .78f);
+                gv.iceSign = Img("Sign", iceRoot, S("Generated/disc.png"), new Vector2(150, 150), new Vector2(0, 60));
+                gv.iceSign.color = new Color(.86f, .95f, 1f, 1f);
+                gv.iceIcon = Img("Snowflake", gv.iceSign.rectTransform, S("Generated/snowflake.png"), new Vector2(84, 84), new Vector2(0, 22));
+                gv.iceCount = Text("Count", gv.iceSign.rectTransform, "1", 52, new Color32(30, 70, 130, 255), new Vector2(140, 60), new Vector2(0, -40), _matPlain);
+                iceRoot.gameObject.SetActive(false);
                 gv.steam = new[]
                 {
                     ImgH("Steam0", root, steam, 150, new Vector2(-34, 317)),
@@ -827,8 +847,10 @@ namespace GrillSort.EditorTools
 
             ui.loadingRays = Img("Rays", content, S("Generated/rays.png"), new Vector2(1500, 1500), new Vector2(0, -400), top);
             ui.loadingRays.color = new Color(1f, .92f, .6f, .22f);   // subtle: the user found the screen too busy
-            ui.loadingLogo = Img("Logo", content, _art.logo, new Vector2(566, 560), new Vector2(-24, -390), top).rectTransform;   // logo.png is 1008x998 (grill-lid topper); clear of the grill
-            ui.loadingMascot = Img("Mascot", content, _art.mascot, new Vector2(210, 346), new Vector2(330, -640), top).rectTransform;
+            // logo_sss.png is 1509x970 (grill-lid topper over a two-line name); clear of the grill. The mascot stands in the
+            // empty corner right of "Sort", under "Streak".
+            ui.loadingLogo = Img("Logo", content, _art.logo, new Vector2(700, 450), new Vector2(-30, -380), top).rectTransform;
+            ui.loadingMascot = Img("Mascot", content, _art.mascot, new Vector2(210, 346), new Vector2(370, -660), top).rectTransform;
             ui.loadingMascot.pivot = new Vector2(.5f, 0f);   // bounces / squashes from the feet
             var spark = S("VFX/fx_sparkle.png");
             var sparkSpots = new Vector2[] { new(-420, -260), new(400, -230), new(-360, -760), new(260, -820), new(-120, -170), new(120, -880) };

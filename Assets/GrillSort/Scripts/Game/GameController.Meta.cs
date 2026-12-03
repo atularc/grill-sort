@@ -14,8 +14,10 @@ namespace GrillSort
     public sealed partial class GameController
     {
         [Header("Home screen (meta)")]
+        // OFF for now (user 2026-12-01 "we don't need the menu for now"; Aaron 2026-11-25: first test without Home / Daily
+        // Rewards, behind Remote Config later). The daily popup only opens from Home, so this one switch turns both off.
         [Tooltip("Show the home screen (stall + decorations + daily reward) at start and between levels")]
-        public bool homeScreen = true;
+        public bool homeScreen = false;
         [Tooltip("First level that comes with the home screen (earlier levels go straight from level to level)")]
         public int homeFromLevel = 3;
 

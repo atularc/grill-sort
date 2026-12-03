@@ -176,7 +176,7 @@ namespace GrillSort.EditorTools
 
         static int Food(string name) => Array.IndexOf(FoodCatalog.Names, name);
 
-        static int[] PackAll(List<Move> moves)
+        internal static int[] PackAll(List<Move> moves)
         {
             var a = new int[moves.Count];
             for (int i = 0; i < a.Length; i++) a[i] = LevelData.Pack(moves[i]);
@@ -231,7 +231,9 @@ namespace GrillSort.EditorTools
         }
 
         /// <summary>Wraps pieces that are not a tray's bottom piece (that one is always visible).</summary>
-        static void AddWrapped(LevelData lv, Recipe r, Mulberry32 rng)
+        static void AddWrapped(LevelData lv, Recipe r, Mulberry32 rng) => AddWrapped(lv, r.RowHidden, r.QueueHiddenPerTray, rng);
+
+        internal static void AddWrapped(LevelData lv, int rowHidden, int queueHiddenPerTray, Mulberry32 rng)
         {
             int C = lv.capacity;
             lv.hidden = new int[lv.cells.Length];
@@ -243,7 +245,7 @@ namespace GrillSort.EditorTools
                 for (int i = 0; i < n - 1; i++) spots.Add(s * C + i);
             }
             rng.Shuffle(spots);
-            for (int k = 0; k < r.RowHidden && k < spots.Count; k++) lv.hidden[spots[k]] = 1;
+            for (int k = 0; k < rowHidden && k < spots.Count; k++) lv.hidden[spots[k]] = 1;
             int qn = lv.queueOrders.Length;
             for (int q = 0; q < qn; q++)
             {
@@ -251,12 +253,12 @@ namespace GrillSort.EditorTools
                 var qs = new List<int>();
                 for (int i = 0; i < n - 1; i++) qs.Add(q * C + i);
                 rng.Shuffle(qs);
-                for (int k = 0; k < r.QueueHiddenPerTray && k < qs.Count; k++) lv.queueHidden[qs[k]] = 1;
+                for (int k = 0; k < queueHiddenPerTray && k < qs.Count; k++) lv.queueHidden[qs[k]] = 1;
             }
         }
 
         /// <summary>Very Hard: the spare (white) tray is locked by a food that is not on screen yet, only in the queue.</summary>
-        static void AddLock(LevelData lv, string[] specs)
+        internal static void AddLock(LevelData lv, string[] specs)
         {
             lv.locks = new int[lv.skewers];
             for (int s = 0; s < lv.skewers; s++) lv.locks[s] = -1;
@@ -294,7 +296,7 @@ namespace GrillSort.EditorTools
         /// How often a simple bot wins: each turn it serves if it can, otherwise plays a random legal move (it never
         /// undoes). Plays with full knowledge, so it is a rough "how many traps does this board have" measure.
         /// </summary>
-        static float WinRate(LevelData lv, int runs, uint seed)
+        internal static float WinRate(LevelData lv, int runs, uint seed)
         {
             var rng = new Mulberry32(seed * 2654435761u);
             int wins = 0;
@@ -325,19 +327,19 @@ namespace GrillSort.EditorTools
             return wins / (float)runs;
         }
 
-        static string Describe(LevelData lv)
+        internal static string Describe(LevelData lv)
         {
             var sb = new StringBuilder();
             sb.AppendLine($"### Demo level {lv.number}: {lv.tier}{(lv.hard ? " (Hard)" : "")}, par {lv.par}");
             int C = lv.capacity;
             sb.AppendLine("On screen:");
-            for (int s = 0; s < lv.skewers; s++) sb.AppendLine("- " + Tray(lv.cells, lv.hidden, s, C, lv.orders[s], lv.locks != null && s < lv.locks.Length ? lv.locks[s] : -1));
+            for (int s = 0; s < lv.skewers; s++) sb.AppendLine("- " + Tray(lv.cells, lv.hidden, s, C, lv.orders[s], lv.locks != null && s < lv.locks.Length ? lv.locks[s] : -1, lv.ice != null && s < lv.ice.Length ? lv.ice[s] : 0));
             sb.AppendLine("Queue (arrives in this order):");
-            for (int q = 0; q < lv.queueOrders.Length; q++) sb.AppendLine($"- {q + 1}. " + Tray(lv.queueCells, lv.queueHidden, q, C, lv.queueOrders[q], -1));
+            for (int q = 0; q < lv.queueOrders.Length; q++) sb.AppendLine($"- {q + 1}. " + Tray(lv.queueCells, lv.queueHidden, q, C, lv.queueOrders[q], -1, 0));
             return sb.ToString();
         }
 
-        static string Tray(int[] cells, int[] hid, int t, int C, int order, int lockFood)
+        static string Tray(int[] cells, int[] hid, int t, int C, int order, int lockFood, int ice)
         {
             var parts = new List<string>();
             for (int i = 0; i < C; i++)
@@ -347,7 +349,8 @@ namespace GrillSort.EditorTools
                 parts.Add(FoodCatalog.Names[f] + (hid != null && t * C + i < hid.Length && hid[t * C + i] != 0 ? "*" : ""));
             }
             string who = order < 0 ? "[H]" : FoodCatalog.Names[order] + " order";
-            return $"{who}{(lockFood >= 0 ? " lock:" + FoodCatalog.Names[lockFood] : "")}: " + (parts.Count == 0 ? "(empty)" : string.Join(", ", parts));
+            string lk = lockFood >= 0 ? " lock:" + FoodCatalog.Names[lockFood] : lockFood <= -2 ? $" countdown:{Board.CountdownOf(lockFood)}" : "";
+            return $"{who}{lk}{(ice > 0 ? $" ice:{ice}" : "")}: " + (parts.Count == 0 ? "(empty)" : string.Join(", ", parts));
         }
     }
 }

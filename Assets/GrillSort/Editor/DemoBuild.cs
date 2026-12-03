@@ -11,6 +11,27 @@ namespace GrillSort.EditorTools
         const string Scene = "Assets/GrillSort/Scenes/Game.unity";
         const string Out = "Build/Grill Sort - 5 Tier Demo.apk";
 
+        /// <summary>The full game (50 Level Curve levels, demo off, Home off) as "Build/Sizzle Streak Sort.apk" (2026-12-02).</summary>
+        [MenuItem("Grill Sort/Build Game APK")]
+        public static void BuildGame()
+        {
+            var scene = EditorSceneManager.OpenScene(Scene);
+            var gc = Object.FindFirstObjectByType<GameController>();
+            gc.tierDemo = false; gc.useTestLevel = false; gc.homeScreen = false;
+            EditorUtility.SetDirty(gc);
+            EditorSceneManager.SaveScene(scene);
+            Directory.CreateDirectory("Build");
+            const string staleData = "Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/assets/bin/Data";
+            if (Directory.Exists(staleData)) Directory.Delete(staleData, true);
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { Scene }, locationPathName = "Build/Sizzle Streak Sort.apk",
+                target = BuildTarget.Android, options = BuildOptions.CompressWithLz4HC,
+            });
+            Debug.Log($"[GameBuild] {report.summary.result}: Build/Sizzle Streak Sort.apk ({report.summary.totalSize / (1024 * 1024)} MB, {report.summary.totalErrors} errors)");
+            if (Application.isBatchMode) EditorApplication.Exit(report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1);
+        }
+
         [MenuItem("Grill Sort/Build 5 Tier Demo APK")]
         public static void Build()
         {

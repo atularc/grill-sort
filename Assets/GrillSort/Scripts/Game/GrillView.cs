@@ -40,7 +40,14 @@ namespace GrillSort
         /// <summary>Locked tray: chains over the tray, a dim layer and a sign showing the food whose order opens it.</summary>
         public RectTransform lockRoot;
         public Image lockChains, lockDim, lockSign, lockFood, lockIcon;
+        /// <summary>Countdown tray (iKame curve L20): the number of orders still to serve, shown on the lock sign.</summary>
+        public TMPro.TextMeshProUGUI lockCount;
         [NonSerialized] public int lockShown = -1;
+        /// <summary>Frozen tray (iKame curve L30): ice over the tray and a sign with the serves left before it melts.</summary>
+        public RectTransform iceRoot;
+        public Image iceSheet, iceSign, iceIcon;
+        public TMPro.TextMeshProUGUI iceCount;
+        [NonSerialized] public int iceShown;
 
         /// <summary>
         /// Slot centers in grill-local design px for the current tray size (<see cref="SetCapacity"/>). Sort Streak
@@ -107,7 +114,7 @@ namespace GrillSort
         {
             if (_tall == null)
             {
-                var t = new System.Collections.Generic.List<Graphic> { shadow, ember, glow, highlight, grill, coalGlow, coalHotA, coalHotB, skewer, lockChains, lockDim };
+                var t = new System.Collections.Generic.List<Graphic> { shadow, ember, glow, highlight, grill, coalGlow, coalHotA, coalHotB, skewer, lockChains, lockDim, iceSheet };
                 t.RemoveAll(g => g == null);
                 _tall = t.ToArray();
                 _tallH = new float[_tall.Length]; _tallY = new float[_tall.Length];
@@ -117,6 +124,7 @@ namespace GrillSort
                 foreach (var g in sparkles) m.Add(g.rectTransform);
                 if (perfect != null) m.Add(perfect.rectTransform);
                 if (lockSign != null) m.Add(lockSign.rectTransform);
+                if (iceSign != null) m.Add(iceSign.rectTransform);
                 _moved = m.ToArray(); _movedY = new float[_moved.Length];
                 for (int i = 0; i < _moved.Length; i++) _movedY[i] = _moved[i].anchoredPosition.y;
                 _rootH = rect.sizeDelta.y;
@@ -245,17 +253,33 @@ namespace GrillSort
             f.color = Color.white;
         }
 
-        /// <summary>Shows the lock (chains + sign with <paramref name="food"/>), or hides it when food &lt; 0.</summary>
-        public void SetLock(int food, GameArt art)
+        /// <summary>Shows the lock for a Board lock code: chains + a sign with the food that opens it (code &gt;= 0) or
+        /// the number of orders still to serve (countdown, code &lt;= -2); hides it for -1.</summary>
+        public void SetLock(int code, GameArt art)
         {
-            lockShown = food;
+            lockShown = code;
             if (lockRoot == null) return;
-            lockRoot.gameObject.SetActive(food >= 0);
-            if (food < 0) return;
+            lockRoot.gameObject.SetActive(code != -1);
+            if (code == -1) return;
             lockRoot.localScale = Vector3.one;
             lockRoot.anchoredPosition = Vector2.zero;
-            foreach (var g in new Graphic[] { lockChains, lockDim, lockSign, lockFood, lockIcon }) if (g != null) { var c = g.color; c.a = g == lockDim ? .55f : 1f; g.color = c; }
-            if (lockFood != null) lockFood.sprite = art.foods[food].grilled;
+            foreach (var g in new Graphic[] { lockChains, lockDim, lockSign, lockFood, lockIcon, lockCount }) if (g != null) { var c = g.color; c.a = g == lockDim ? .55f : 1f; g.color = c; }
+            bool countdown = code <= -2;
+            if (lockFood != null) { lockFood.gameObject.SetActive(!countdown); if (!countdown) lockFood.sprite = art.foods[code].grilled; }
+            if (lockCount != null) { lockCount.gameObject.SetActive(countdown); if (countdown) lockCount.text = Board.CountdownOf(code).ToString(); }
+        }
+
+        /// <summary>Shows the ice for <paramref name="serves"/> serves left, or hides it (0).</summary>
+        public void SetIce(int serves)
+        {
+            iceShown = serves;
+            if (iceRoot == null) return;
+            iceRoot.gameObject.SetActive(serves > 0);
+            if (serves <= 0) return;
+            iceRoot.localScale = Vector3.one;
+            iceRoot.anchoredPosition = Vector2.zero;
+            foreach (var g in new Graphic[] { iceSheet, iceSign, iceIcon, iceCount }) if (g != null) { var c = g.color; c.a = g == iceSheet ? .78f : 1f; g.color = c; }
+            if (iceCount != null) iceCount.text = serves.ToString();
         }
 
         /// <summary>Helper tray (no customer, just for space): steel frame.</summary>
