@@ -327,9 +327,12 @@ namespace GrillSort.EditorTools
             // (The 2026-11-18 split, grill_cartoon*_base/_glow, only lifted the bright spots and drew them on top.)
             // v2 trays (Skewer Jam-style steel frame, charcoal grate with glowing coals): one picture each, no separate
             // coal-bed layers (the old grill_cartoon_* split stays on disk). Lit = the finished tray.
-            a.grill = Load<Sprite>(Art + V2 + "Board/tray_grill_lit.png");
-            a.grillDark = Load<Sprite>(Art + V2 + "Board/tray_grill.png");
-            a.grillHelper = Load<Sprite>(Art + V2 + "Board/tray_helper.png");
+            // v2.1 bright trays (user 2026-12-04: "grills can be better"): honey-wood frame + silver grate; the coal bed is
+            // muted while sorting so red/orange food reads, and glows fully once the tray is complete; helper = mint frame.
+            // The steel tray_grill / tray_helper stay on disk, unused.
+            a.grill = Load<Sprite>(Art + V2 + "Board/tray_wood_lit.png");
+            a.grillDark = Load<Sprite>(Art + V2 + "Board/tray_wood.png");
+            a.grillHelper = Load<Sprite>(Art + V2 + "Board/tray_mint.png");
             a.grillGlow = a.grillDarkGlow = a.grillHotA = a.grillHotB = a.grillDarkHotA = a.grillDarkHotB = null;
             // loading screen v2 (Tools/ArtPipeline/make_loading_art.py): painted scene, logo image, mascot.
             // Loading/hero_grill.png + logo_plate.png (v1, the "collage" look the user rejected) stay unused.
@@ -341,7 +344,8 @@ namespace GrillSort.EditorTools
             // "Sizzle Streak Sort" logo (2026-12-01, Tools/ArtPipeline/make_logo_sss.py); the old "Grill Sort" one is Loading/logo.png
             a.logo = Load<Sprite>(Art + "Loading/logo_sss.png");
             a.mascot = Load<Sprite>(Art + "Loading/mascot.png");
-            a.skewer = Load<Sprite>(Art + "Board/skewer_cartoon.png");
+            // v2.1 bamboo skewer (user 2026-12-04: "this stick can also be better"), same size as skewer_cartoon
+            a.skewer = Load<Sprite>(Art + V2 + "Board/skewer_v2.png") ?? Load<Sprite>(Art + "Board/skewer_cartoon.png");
             a.foilWrap = Load<Sprite>(Art + "Generated/foil_wrap.png");
             a.lockChains = Load<Sprite>(Art + "Generated/lock_chains_v2.png");
             a.iconLock = S("UI/Icons/icon_lock.png");
@@ -410,8 +414,14 @@ namespace GrillSort.EditorTools
             return new GameArt.ThemeDef
             {
                 name = folder, displayName = display,
-                background = Load<Sprite>(p + "background.png"), front = Load<Sprite>(p + "layer_front.png"),
+                // v2.1 (user 2026-12-04: "the main bg please make it better"): open sunny street behind the stall + cream
+                // tile floor (make_bg_korean_v2.py); falls back to the first v2 stall
+                background = Load<Sprite>(p + "background_v2.png") ?? Load<Sprite>(p + "background.png"),
+                front = Load<Sprite>(p + "layer_front_v2.png") ?? Load<Sprite>(p + "layer_front.png"),
                 counterTop = counterTop, counterBottom = counterBottom, unlockLevel = unlock,
+                // theme kit: every Korean-stall tray is the same honey-wood grill (lit when finished, unlit = helper)
+                tray = Load<Sprite>($"{Art}{V2}Board/tray_wood.png"), trayLit = Load<Sprite>($"{Art}{V2}Board/tray_wood_lit.png"),
+                trayHelper = Load<Sprite>($"{Art}{V2}Board/tray_wood_helper.png"),
             };
         }
 

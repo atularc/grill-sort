@@ -292,7 +292,7 @@ namespace GrillSort
         public void SetLit(bool lit, GameArt art)
         {
             bool hot = lit && !(helper && art.grillHelper != null);
-            grill.sprite = helper && art.grillHelper != null ? art.grillHelper : lit ? art.grill : art.grillDark;
+            grill.sprite = art.TraySprite(lit, helper);
             if (coalGlow != null) coalGlow.sprite = hot ? art.grillGlow : art.grillDarkGlow;
             if (coalHotA != null) coalHotA.sprite = hot ? art.grillHotA : art.grillDarkHotA;
             if (coalHotB != null) coalHotB.sprite = hot ? art.grillHotB : art.grillDarkHotB;

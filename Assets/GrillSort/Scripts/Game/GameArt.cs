@@ -30,7 +30,26 @@ namespace GrillSort
             public int unlockLevel = 1;
             /// <summary>Optional loading scene for this theme (or a season); empty = <see cref="GameArt.loadingKeyArt"/>.</summary>
             public Sprite loadingArt;
+            /// <summary>Theme kit (user 2026-12-04: "themes everything should be identical according to the theme"):
+            /// this world's own trays. Null = the GameArt defaults (grill / grillDark / grillHelper).</summary>
+            public Sprite tray, trayLit, trayHelper;
             public Sprite Back => backgroundCalm != null ? backgroundCalm : background;
+        }
+
+        /// <summary>The theme of the level being played (set by GameController.ApplyTheme; runtime only).</summary>
+        [System.NonSerialized] public ThemeDef activeTheme;
+
+        /// <summary>The tray sprite for the active theme: helper (free tray), lit (finished) or normal.</summary>
+        public Sprite TraySprite(bool lit, bool helper)
+        {
+            var t = activeTheme;
+            if (helper)
+            {
+                if (t != null && t.trayHelper != null) return t.trayHelper;
+                if (grillHelper != null) return grillHelper;
+            }
+            if (lit) return t != null && t.trayLit != null ? t.trayLit : grill;
+            return t != null && t.tray != null ? t.tray : grillDark;
         }
 
         public FoodArt[] foods;

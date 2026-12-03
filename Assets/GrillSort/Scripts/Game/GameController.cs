@@ -444,6 +444,7 @@ namespace GrillSort
         void ApplyTheme()
         {
             var theme = art.ThemeForLevel(_levelNumber);
+            art.activeTheme = theme;   // the theme kit's trays (GrillView.SetLit -> GameArt.TraySprite)
             ui.background.sprite = theme.Back;
             ui.front.sprite = theme.front;
             ui.layout.counterTop = theme.counterTop;
