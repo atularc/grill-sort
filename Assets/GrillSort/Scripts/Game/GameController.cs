@@ -424,6 +424,7 @@ namespace GrillSort
                 g.helper = _board.Target(i) < 0;   // free tray (Extra tray booster): no customer, steel frame
                 g.SetLit(false, art);
                 g.Show(_board.Stack(i), art, cookOnComplete); g.SetFoils(_board.HiddenStack(i)); g.SetLock(_board.Lock(i), art); g.SetIce(_board.Ice(i));
+                SetBadge(g, _vis[i].face);
             }
             ui.layout.ResetFit();   // a new level: fit the size to this level's row (it then stays put as trays leave)
             ui.layout.activeGrills = _skewers;
@@ -548,6 +549,14 @@ namespace GrillSort
             RefreshQueue();
         }
 
+        /// <summary>v4 grid: a customer tray wears its customer's face (customers stand in one row, not over their trays).</summary>
+        void SetBadge(GrillView g, int face)
+        {
+            if (g.badge == null) return;
+            g.badge.gameObject.SetActive(!g.helper);
+            if (!g.helper) g.badgeFace.sprite = art.customers[Mathf.Max(0, face) % art.customers.Length];
+        }
+
         /// <summary>Shows the row mirror on the grills (instant): stacks, steel frame for free trays, layout.</summary>
         void BindRow()
         {
@@ -565,6 +574,7 @@ namespace GrillSort
                 g.SetFoils(_vis[i].hid);
                 g.SetLock(_vis[i].lockPlus1 - 1, art); g.SetIce(_vis[i].ice);
                 g.rect.localScale = Vector3.one;
+                SetBadge(g, _vis[i].face);
             }
             ui.layout.activeGrills = n;
             ui.layout.MarkDirty();
@@ -982,8 +992,10 @@ namespace GrillSort
                 if (Serving(g)) continue;   // a tray being served is leaving: never a drop target
                 var r = ui.grills[g].rect;
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(r, screen, null, out var local);
-                if (Mathf.Abs(local.y) > GrillView.GrillH * .5f + 160f) continue;  // well above / below the board
-                float d = Mathf.Abs(local.x);
+                // v4 grid: a tray counts when the finger is beside it or a little above / below it (rows are close)
+                float dy = Mathf.Max(0f, Mathf.Abs(local.y) - r.rect.height * .5f);
+                if (dy > 90f) continue;
+                float d = Mathf.Abs(local.x) + dy * 2f;
                 if (d < bd) { bd = d; best = g; }
             }
             return bd <= StageLayout.Spacing * .6f ? best : -1;
@@ -1453,26 +1465,31 @@ namespace GrillSort
             int nAfter = _vis.Count;
 
             // 2) everything else slides to its new place (and the row re-centres if it got shorter)
+            // v4 grid: trays reflow through the grid (x and y); customers re-space in their row by rank
             var lay = ui.layout;
-            var tweens = new List<(RectTransform rt, float from, float to)>();
+            var tweens = new List<(RectTransform rt, Vector2 from, Vector2 to)>();
             for (int j = 0; j < nBefore; j++)
             {
                 if (j == g) continue;
                 int nj = j > g ? j - 1 : j;
                 var rt = ui.grills[j].rect;
-                tweens.Add((rt, rt.anchoredPosition.x, lay.TrayX(nj, nAfter)));
+                tweens.Add((rt, rt.anchoredPosition, lay.TrayPos(nj, nAfter)));
             }
+            int mAfter = 0;
+            foreach (var vt in _vis) if (vt.target >= 0) mAfter++;
             foreach (var c in ui.customers)
             {
                 if (!c.gameObject.activeSelf || c == leaving || c.tray < 0) continue;
-                int nj = c.tray > g ? c.tray - 1 : c.tray;
-                tweens.Add((c.rect, c.rect.anchoredPosition.x, lay.CustomerX(nj, nAfter)));
+                int nj = c.tray > g ? c.tray - 1 : c.tray, rank = 0;
+                for (int t = 0; t < nj && t < _vis.Count; t++) if (_vis[t].target >= 0) rank++;
+                var p0 = c.rect.anchoredPosition;
+                tweens.Add((c.rect, p0, new Vector2(lay.CustomerX(rank, mAfter), p0.y)));
             }
             if (arrived) audioManager.Play(art.whoosh, .25f, .95f);
             yield return Tween.Run(.34f, k =>
             {
                 float e2 = Ease.InOutCubic(k);
-                foreach (var (rt, from, to) in tweens) rt.anchoredPosition = new Vector2(Mathf.LerpUnclamped(from, to, e2), rt.anchoredPosition.y);
+                foreach (var (rt, from, to) in tweens) rt.anchoredPosition = Vector2.LerpUnclamped(from, to, e2);
             });
 
             // 3) the views follow the new row (same picture, now bound to the right trays); a tray still waiting for its
@@ -2346,7 +2363,7 @@ namespace GrillSort
             _vis.Add(new VisTray { stack = new int[0], target = -1, face = -1, hid = new bool[0] });
             var v = ui.grills[g];
             v.gameObject.SetActive(true);
-            v.ResetFx(); v.helper = true; v.SetLit(false, art); v.Show(_board.Stack(g), art, cookOnComplete); v.SetFoils(_board.HiddenStack(g)); v.SetLock(-1, art);
+            v.ResetFx(); v.helper = true; v.SetLit(false, art); v.Show(_board.Stack(g), art, cookOnComplete); v.SetFoils(_board.HiddenStack(g)); v.SetLock(-1, art); SetBadge(v, -1);
             ui.layout.activeGrills = _board.SkewerCount;
             ui.layout.Apply();
             v.rect.localScale = Vector3.zero;

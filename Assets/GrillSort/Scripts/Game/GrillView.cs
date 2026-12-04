@@ -49,6 +49,10 @@ namespace GrillSort
         [NonSerialized] public int lockShown = -1;
         /// <summary>Frozen tray (iKame curve L30): ice over the tray and a sign with the serves left before it melts.</summary>
         public RectTransform iceRoot;
+        /// <summary>v4 grid (2026-12-04): customers no longer stand over their tray, so each customer tray wears a round
+        /// badge with its customer's face (top-left corner); helper trays have none.</summary>
+        public RectTransform badge;
+        public Image badgeFace;
         public Image iceSheet, iceSign, iceIcon;
         public TMPro.TextMeshProUGUI iceCount;
         [NonSerialized] public int iceShown;
@@ -129,6 +133,7 @@ namespace GrillSort
                 if (perfect != null) m.Add(perfect.rectTransform);
                 if (lockSign != null) m.Add(lockSign.rectTransform);
                 if (iceSign != null) m.Add(iceSign.rectTransform);
+                if (badge != null) m.Add(badge);
                 _moved = m.ToArray(); _movedY = new float[_moved.Length];
                 for (int i = 0; i < _moved.Length; i++) _movedY[i] = _moved[i].anchoredPosition.y;
                 _rootH = rect.sizeDelta.y;

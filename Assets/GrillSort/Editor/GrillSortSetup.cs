@@ -323,12 +323,15 @@ namespace GrillSort.EditorTools
                 // Aaron 2026-11-19: keep the Beach background from the demo -> Beach for the whole 50-level build.
                 // counter bottom = bottom of the compact curtain (Tools/ArtPipeline/compact_counter.py, Aaron 2026-11-21)
                 // v2 (2026-12-04): the Korean street stall is the first world (counter 452..553 of 1536, flat and calm)
-                ThemeV2("Korean", "Korean Street Stall", 452, 553, 1),
-                Theme("Beach", "Beach Shack", 500, 619, 51),
-                Theme("FoodTruck", "Food Truck", 527, 606, 61),
-                Theme("Winter", "Winter Market", 538, 612, 71),
-                Theme("Wood", "Wood Stall", 528, 612, 81),
-                Theme("NightMarket", "Night Market", 520, 598, 91),
+                // v4 (user 2026-12-04, 2x3 tray grid): a sunny US park + food trucks behind the counter (Foodie Fever) over a
+                // plain plank play area (Skewer Jam); Tools/ArtPipeline/make_bg_park.py. Counter 400..532 of 1536.
+                ThemeV2("Park", "City Park", 400, 532, 1),
+                ThemeV2("Korean", "Korean Street Stall", 452, 553, 51),
+                Theme("Beach", "Beach Shack", 500, 619, 61),
+                Theme("FoodTruck", "Food Truck", 527, 606, 71),
+                Theme("Winter", "Winter Market", 538, 612, 81),
+                Theme("Wood", "Wood Stall", 528, 612, 91),
+                Theme("NightMarket", "Night Market", 520, 598, 101),
             };
             // the red coal glow is its own layer UNDER the coals so it can flicker (Aaron 2026-11-21; Tools/ArtPipeline/
             // split_grill_layers.py): *_bed = the glowing coal bed, *_front = frame + coals + bars with the glow cut out.
@@ -424,13 +427,20 @@ namespace GrillSort.EditorTools
                 name = folder, displayName = display,
                 // v2.1 (user 2026-12-04: "the main bg please make it better"): open sunny street behind the stall + cream
                 // tile floor (make_bg_korean_v2.py); falls back to the first v2 stall
-                background = Load<Sprite>(p + "background_v3.png") ?? Load<Sprite>(p + "background_v2.png") ?? Load<Sprite>(p + "background.png"),
-                front = Load<Sprite>(p + "layer_front_v2.png") ?? Load<Sprite>(p + "layer_front.png"),
+                background = Load<Sprite>(p + First(p, "background_v3.png", "background_v2.png", "background.png")),
+                front = Load<Sprite>(p + First(p, "layer_front_v2.png", "layer_front.png")),
                 counterTop = counterTop, counterBottom = counterBottom, unlockLevel = unlock,
                 // theme kit: every Korean-stall tray is the same honey-wood grill (lit when finished, unlit = helper)
                 tray = Load<Sprite>($"{Art}{V2}Board/tray_wood.png"), trayLit = Load<Sprite>($"{Art}{V2}Board/tray_wood_lit.png"),
                 trayHelper = Load<Sprite>($"{Art}{V2}Board/tray_wood_helper.png"),
             };
+        }
+
+        /// <summary>The first of these files that exists in folder p (the last one when none does).</summary>
+        static string First(string p, params string[] files)
+        {
+            foreach (var f in files) if (File.Exists(p + f)) return f;
+            return files[files.Length - 1];
         }
 
         static string FrontFile(string p)
@@ -806,6 +816,13 @@ namespace GrillSort.EditorTools
                 gv.iceIcon = Img("Snowflake", gv.iceSign.rectTransform, S("Generated/snowflake.png"), new Vector2(84, 84), new Vector2(0, 22));
                 gv.iceCount = Text("Count", gv.iceSign.rectTransform, "1", 52, new Color32(30, 70, 130, 255), new Vector2(140, 60), new Vector2(0, -40), _matPlain);
                 iceRoot.gameObject.SetActive(false);
+                // v4 grid: the customer's face on a round badge at the tray's top-left corner (helper trays: hidden)
+                var badge = Img("Badge", root, V("disc_small.png"), new Vector2(92, 92), new Vector2(-84, 366));
+                var badgeMask = Img("Mask", badge.rectTransform, S("Generated/disc.png"), new Vector2(72, 72), Vector2.zero);
+                badgeMask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+                gv.badgeFace = Img("Face", badgeMask.rectTransform, _art.customers[0], new Vector2(240, 240), new Vector2(0, 21));
+                gv.badge = badge.rectTransform;
+                badge.gameObject.SetActive(false);
                 gv.steam = new[]
                 {
                     ImgH("Steam0", root, steam, 150, new Vector2(-34, 317)),
