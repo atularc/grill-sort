@@ -111,7 +111,53 @@ def floor_peach(w, h):         # Satay Grill (full_3s frame): warm peach tiles (
     for y in range(0, h + 1, s): d.line([(0, y), (w, y)], fill=(214, 160, 120, 120), width=5)
     return vignette(im, .12)
 
-FLOORS = {"peach": floor_peach, "pink": floor_pink, "gingham": floor_gingham, "tiles": floor_tiles, "slate": floor_slate,
+def wood_planks(w, h, base, var=10, ph=128, seed=3, gloss=.10):
+    """Horizontal planks with real grain (numpy): per-plank tone, stretched noise grain, knots, dark seams, soft top
+    highlight. User 2026-12-04: 'some darker bg variants, wood or something'."""
+    import numpy as np
+    rnd = np.random.default_rng(seed)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    img = np.zeros((h, w, 3), np.float32)
+    # grain field: low-frequency noise stretched along x, then wavy stripes
+    def smooth_noise(sx, sy):
+        g = rnd.random((h // sy + 3, w // sx + 3)).astype(np.float32)
+        im = Image.fromarray((g * 255).astype(np.uint8)).resize((w + 3 * sx, h + 3 * sy), Image.BICUBIC)
+        return np.asarray(im, np.float32)[:h, :w] / 255.0
+    n1 = smooth_noise(220, 10); n2 = smooth_noise(60, 4)
+    grain = np.sin((y * .55 + n1 * 40 + n2 * 6) * 1.0)
+    grain = (grain * .5 + .5) ** 3
+    for i, y0 in enumerate(range(0, h, ph)):
+        tone = 1 + rnd.uniform(-var, var) / 100
+        sl = slice(y0, min(h, y0 + ph))
+        c = np.array(base, np.float32) * tone
+        img[sl] = c
+        # plank-local shading: lighter top edge, darker bottom edge
+        yy = (y[sl] - y0) / ph
+        img[sl] *= (1 + gloss * (1 - yy[..., None]) - .08 * yy[..., None] ** 4)
+    img *= (1 - .16 * grain[..., None])
+    img *= (1 - .05 * n2[..., None])
+    # seams + staggered butt joints
+    for i, y0 in enumerate(range(0, h, ph)):
+        img[max(0, y0 - 2):y0 + 3] *= .55
+        img[y0 + 3:y0 + 5] *= 1.08
+        for xj in (rnd.integers(80, 420), rnd.integers(560, 960)) if i % 2 else (rnd.integers(250, 700),):
+            img[y0:y0 + ph, max(0, xj - 2):xj + 2] *= .6
+    # a few knots
+    for _ in range(max(2, h // 260)):
+        kx, ky = rnd.integers(60, w - 60), rnd.integers(20, h - 20)
+        d = ((x - kx) / 26) ** 2 + ((y - ky) / 9) ** 2
+        img *= (1 - .28 * np.exp(-d))[..., None]
+    out = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+    return vignette(out, .22)
+
+def floor_walnut(w, h):    return wood_planks(w, h, (112, 70, 44), seed=3)
+def floor_espresso(w, h):  return wood_planks(w, h, (78, 50, 36), seed=5, ph=150)
+def floor_mahogany(w, h):  return wood_planks(w, h, (120, 54, 40), seed=8, ph=120)   # Skewer Jam's red-brown wall tone
+def floor_charcoal(w, h):  return wood_planks(w, h, (70, 66, 64), var=7, seed=11, ph=140, gloss=.08)
+def floor_chestnut(w, h):  return wood_planks(w, h, (146, 90, 52), seed=13, ph=128)
+
+FLOORS = {"walnut": floor_walnut, "espresso": floor_espresso, "mahogany": floor_mahogany, "charcoal": floor_charcoal,
+          "chestnut": floor_chestnut, "peach": floor_peach, "pink": floor_pink, "gingham": floor_gingham, "tiles": floor_tiles, "slate": floor_slate,
           "mint": floor_mint, "birch": floor_planks_light}
 
 def floors():
