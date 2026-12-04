@@ -657,7 +657,7 @@ namespace GrillSort
         {
             ui.ordersText.text = $"{_served}/{_totalOrders}";   // v2 HUD pill (Skewer Jam)
             float w = _totalOrders == 0 ? 0f : ui.ordersFillMax * _served / _totalOrders;
-            float minW = 20f;
+            float minW = ui.ordersFill.sizeDelta.y;   // a 9-sliced pill never narrower than it is tall (a round dot)
             var fill = ui.ordersFill;
             fill.gameObject.SetActive(_served > 0);
             float target = Mathf.Max(minW, w);
