@@ -11,19 +11,17 @@ SpriteAtlasAsset:
   m_MasterAtlas: {fileID: 0}
   m_ImporterData:
     packables:
-    - {fileID: 2800000, guid: f0213b6937eded048afa29f25d03731e, type: 3}
-    - {fileID: 2800000, guid: ae801ced823c93746ab51f48a1aef8ad, type: 3}
-    - {fileID: 2800000, guid: 2bce1b3ae0c995642a87919e6c25791f, type: 3}
-    - {fileID: 2800000, guid: 2ee3e4e4d653ebe4fb18cef4bd7d522a, type: 3}
-    - {fileID: 2800000, guid: 358a8a31a452275479d991f29848212c, type: 3}
-    - {fileID: 2800000, guid: 0f6e235ee38b8a442b5271c15ae5cff9, type: 3}
-    - {fileID: 2800000, guid: 5db6282454f681a4cb8c92d97b0cdec8, type: 3}
-    - {fileID: 2800000, guid: 27233ffaf3c97ef4ea6dec469e010de4, type: 3}
-    - {fileID: 2800000, guid: f82d4f33df499a149970a682e291c5f3, type: 3}
-    - {fileID: 2800000, guid: 82ace11b52c64724c9e47d87b46fa903, type: 3}
-    - {fileID: 2800000, guid: 08fd9c2e286dabe4ca00aca46e28a3ff, type: 3}
-    - {fileID: 2800000, guid: fbfaffb93bffba045b7a01fc97bcefb1, type: 3}
-    - {fileID: 2800000, guid: 386fd862ff80fec43b88c8d6240068df, type: 3}
-    - {fileID: 2800000, guid: 4bd717aa1b804474eba9b4264581d193, type: 3}
+    - {fileID: 2800000, guid: d6f32670ffc3e8f4e8ecd9a5eb56dd3f, type: 3}
+    - {fileID: 2800000, guid: dd284c45415559541957bbbb48442c51, type: 3}
+    - {fileID: 2800000, guid: 097e2bfaa1247b74ea490a9305926b4b, type: 3}
+    - {fileID: 2800000, guid: 65fe79523fe304648b0fffe2df02034b, type: 3}
+    - {fileID: 2800000, guid: 1e58f115672f6c64183ab7a1e5d228c8, type: 3}
+    - {fileID: 2800000, guid: 1fa41c77bf08a68439d07ae058f41763, type: 3}
+    - {fileID: 2800000, guid: 175414f7ec4af834e9dcdfa6a35dd28d, type: 3}
+    - {fileID: 2800000, guid: 349fa1b3e3ab8ae44b7db7cca44b0351, type: 3}
+    - {fileID: 2800000, guid: 4380e452d8f3c3440815b58520563c0a, type: 3}
+    - {fileID: 2800000, guid: 120c769394dfa86459f09ddad36745d6, type: 3}
+    - {fileID: 2800000, guid: 2304038351b0c5c4aaebb82b646fd9d9, type: 3}
+    - {fileID: 2800000, guid: 0ef077b203162ed42852238173ab16cc, type: 3}
   m_IsVariant: 0
   m_ScriptablePacker: {fileID: 0}

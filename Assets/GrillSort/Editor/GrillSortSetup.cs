@@ -103,7 +103,7 @@ namespace GrillSort.EditorTools
                 bool isBg = path.Contains("/Backgrounds/") || path.Contains("/Loading/keyart");   // full-screen art: up to 2048
                 int max = isBg ? 2048 : path.Contains("/Shadows") ? 256 : 1024;
                 if (path.Contains("/Board/")) max = 2048;
-                if (path.Contains("/V2/Customers/")) max = 512;    // build size: people are drawn ~360 px tall at most
+                if (path.Contains("/V2/Customers/") || path.Contains("/V2/Customers3/")) max = 512;    // build size: people are drawn ~360 px tall at most
                 if (path.Contains("/V2/Board/")) max = 2048;
                 if (ti.maxTextureSize != max) { ti.maxTextureSize = max; dirty = true; }
                 // atlased sprites stay uncompressed at the source; the atlas compresses them (ASTC on mobile)
@@ -159,7 +159,7 @@ namespace GrillSort.EditorTools
         /// <summary>v2.1 waiting customers shown at the left (x in the customers layer, body box size).</summary>
         public const int QueueShown = 2;
         static float[] QueueX => CustomerView.QueueX;
-        public const float QueueBody = 272f;
+        public const float QueueBody = 330f;   // v3 busts: queue faces ~75% of the row (Foodie Fever)
         const float MsgW = 860f, MsgH = 96f, MsgY = BannerH + BoosterRowY + 150f;
         // Final food (2026-11-18): Aaron chose style B and asked for less shine. FoodFinal_v2 = half the shine (STYLE=FINAL2);
         // FoodFinal (v1, shine removed: user found it too matte) is the backup.
@@ -202,6 +202,10 @@ namespace GrillSort.EditorTools
         };
         // 2D painted customers, head to hips (user 2026-12-04: "customers are not good", Foodie Fever style). One drawing
         // per person, no mood faces yet: moods show with emotes. One character was removed at the user's request.
+        // v3 (Aaron 2026-12-04: "the characters lean too much toward a Chinese style ... follow Foodie Fever, which fits US
+        // users better"; "the food looks much bigger than the characters"): Western-cartoon head-and-shoulders busts, one
+        // face size and eye line (Tools/ArtPipeline/cut_people3.py). The v2 set stays on disk.
+        static readonly string[] CustomerNamesV3 = { "beard", "afro", "skater", "granny", "varsity", "ponytail", "courier", "redhead", "kid", "boss", "gramps", "visor" };
         static readonly string[] CustomerNamesV2 = { "rider", "idol", "ajumma", "office", "student", "grandpa", "critic", "builder", "taekwondo", "tourist", "firefighter", "jogger", "gamer", "chef" };
         /// <summary>Old UI file names that have a v2 sprite under another name.</summary>
         static readonly Dictionary<string, string> V2Alias = new Dictionary<string, string>
@@ -211,7 +215,7 @@ namespace GrillSort.EditorTools
 
         static readonly string[] AtlasFolders = { Art + UiDir, Art + CustomerDir, Art + "VFX/", Art + FoodDir, Art + ShadowDir, Art + RawDir, Art + RawShadowDir, Art + MetaDir,
             Art + FoodOverrides[0].food, Art + FoodOverrides[0].shadow, Art + FoodOverrides[1].food, Art + FoodOverrides[1].shadow,
-            Art + V2Ui, Art + V2 + "Food/", Art + V2 + "Shadows/", Art + V2 + "Customers/" };
+            Art + V2Ui, Art + V2 + "Food/", Art + V2 + "Shadows/", Art + V2 + "Customers/", Art + V2 + "Customers3/" };
         static readonly string[] AtlasFiles = { "foil_wrap.png", "lock_chains_v2.png", "badge.png", "disc.png", "rounded.png", BarFill, "bar_track.png", "glow.png", "soft_rect.png", "rays.png", "bar_track_clean.png", "glow_hd.png", "rays_hd.png" };
 
         // Atlased sprites = the ones the last build packed (Data/AtlasedSprites.txt, written by MakeAtlases). Before the
@@ -308,7 +312,7 @@ namespace GrillSort.EditorTools
             }
             a.foods = foods.ToArray();
             // v2 people: one drawing each (moods = emotes), so the happy / impatient arrays point at the same sprites
-            a.customers = CustomerNamesV2.Select(n => Load<Sprite>($"{Art}{V2}Customers/{n}.png"));
+            a.customers = CustomerNamesV3.Select(n => Load<Sprite>($"{Art}{V2}Customers3/{n}.png"));
             a.customersHappy = a.customers; a.customersAngry = a.customers;
             a.emoteHeart = S(MetaDir + "emote_heart.png"); a.emoteSweat = S(MetaDir + "emote_sweat.png");
             a.emoteAngry = S(MetaDir + "emote_angry.png"); a.emoteYummy = S(MetaDir + "emote_yummy.png");
@@ -657,8 +661,8 @@ namespace GrillSort.EditorTools
             {
                 var fig = Rect($"Waiting{q}", queue, new Vector2(10, 10), new Vector2(QueueX[q], 0));
                 ui.queueFigures[q] = fig;
-                ui.queueBodies[q] = Img("Body", fig, _art.customers[q], new Vector2(QueueBody, QueueBody), new Vector2(0, -40 + QueueBody * .5f));
-                var qb = Img("Bubble", fig, V("card_order.png"), new Vector2(88, 64), new Vector2(0, 228));
+                ui.queueBodies[q] = Img("Body", fig, _art.customers[q], new Vector2(QueueBody, QueueBody), new Vector2(0, -24 + QueueBody * .5f));   // v3: chest cut behind the counter
+                var qb = Img("Bubble", fig, V("card_order.png"), new Vector2(88, 64), new Vector2(0, 262));
                 ui.queueBubbles[q] = qb.rectTransform;
                 ui.queueFoods[q] = Img("Food", qb.transform, _art.foods[0].grilled, new Vector2(46, 46), new Vector2(0, 4));
                 fig.gameObject.SetActive(false);

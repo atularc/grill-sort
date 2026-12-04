@@ -22,7 +22,10 @@ namespace GrillSort
         // 74 px behind the counter top like the approved mockup, so the tallest head reaches ~282 px above it
         // v2.1: 400 and standing 70 px lower (even cast at one face size / eye line; the card over the head is gone, so faces
         // stay big and clear; bodies go behind the counter)
-        public const float BodySize = 440f, BodyY = -74f - 64f + BodySize * .5f, BubbleY = 352f;
+        // v3 (2026-12-04, Foodie Fever proportions): head-and-shoulders busts cut at the chest; at 440 the face is ~120 px wide
+        // (11% of the screen, like Foodie Fever) and a head is about one food piece; the chest cut sits 16 px behind the
+        // counter top, eyes ~190 px above it
+        public const float BodySize = 440f, BodyY = -64f + 40f + BodySize * .5f, BubbleY = 352f;
         /// <summary>Order bubble size and the box its skewer fits in (design px).</summary>
         public const float BubbleW = 200f, OrderBoxW = 160f, OrderBoxH = 84f, OrderBoxY = 8f;
         /// <summary>
