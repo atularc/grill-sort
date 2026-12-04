@@ -325,7 +325,7 @@ namespace GrillSort.EditorTools
                 // v2 (2026-12-04): the Korean street stall is the first world (counter 452..553 of 1536, flat and calm)
                 // v4 (user 2026-12-04, 2x3 tray grid): a sunny US park + food trucks behind the counter (Foodie Fever) over a
                 // plain plank play area (Skewer Jam); Tools/ArtPipeline/make_bg_park.py. Counter 400..532 of 1536.
-                ThemeV2("Park", "City Park", 400, 532, 1),
+                PickedLevelTheme(),   // Data/BackgroundOptions.json "active" (default park)
                 ThemeV2("Korean", "Korean Street Stall", 452, 553, 51),
                 Theme("Beach", "Beach Shack", 500, 619, 61),
                 Theme("FoodTruck", "Food Truck", 527, 606, 71),
@@ -419,12 +419,34 @@ namespace GrillSort.EditorTools
             };
         }
 
-        static GameArt.ThemeDef ThemeV2(string folder, string display, float counterTop, float counterBottom, int unlock)
+        /// <summary>
+        /// The first world's background (levels 1-50): the option named "active" in Data/BackgroundOptions.json
+        /// (Tools/ArtPipeline/make_bg_options.py writes the list; 2026-12-04 options for the client). Theme name stays
+        /// "Park" so saves and unlocks don't change.
+        /// </summary>
+        static GameArt.ThemeDef PickedLevelTheme()
+        {
+            const string reg = "Assets/GrillSort/Data/BackgroundOptions.json";
+            if (File.Exists(reg))
+            {
+                string j = File.ReadAllText(reg);
+                var act = System.Text.RegularExpressions.Regex.Match(j, @"""active""\s*:\s*""(\w+)""");
+                if (act.Success && act.Groups[1].Value != "park")
+                {
+                    var o = System.Text.RegularExpressions.Regex.Match(j, "\"" + act.Groups[1].Value + @"""\s*:\s*\{[^}]*""dir""\s*:\s*""Backgrounds/([^""]+)""[^}]*""counterTop""\s*:\s*(\d+)[^}]*""counterBottom""\s*:\s*(\d+)");
+                    if (o.Success) return ThemeV2(o.Groups[1].Value, "City Park", float.Parse(o.Groups[2].Value), float.Parse(o.Groups[3].Value), 1, "Park");
+                    Debug.LogWarning("BackgroundOptions.json: no option " + act.Groups[1].Value + ", using park");
+                }
+            }
+            return ThemeV2("Park", "City Park", 400, 532, 1);
+        }
+
+        static GameArt.ThemeDef ThemeV2(string folder, string display, float counterTop, float counterBottom, int unlock, string name = null)
         {
             string p = $"{Art}{V2}Backgrounds/{folder}/";
             return new GameArt.ThemeDef
             {
-                name = folder, displayName = display,
+                name = name ?? folder, displayName = display,
                 // v2.1 (user 2026-12-04: "the main bg please make it better"): open sunny street behind the stall + cream
                 // tile floor (make_bg_korean_v2.py); falls back to the first v2 stall
                 background = Load<Sprite>(p + First(p, "background_v3.png", "background_v2.png", "background.png")),

@@ -690,3 +690,19 @@ pure white background, no plate, no skewer stick, no text, no shadow."
     (fists up) / tourist (waving), firefighter (helmet under the arm) / jogger (water bottle), gamer girl (cat-ear
     headphones, phone), chef-uncle (OK sign).
   - The middle figure of sheet 4 was removed at the user's request and is not used.
+
+## Level background options (2026-12-04, 10 Figma images, gpt-image-2.5-flare, 1024x1536)
+Same template as `bg_park_grid_v1` ("Portrait mobile casual cooking game level background, cute polished 2D cartoon
+style, ... no text, no people, no food, no UI. Exact layout: 0-27% scene / 27-33% serving counter / 33-100% calm plain
+play area tabletop ... Clean crisp edges, high resolution."), only the three parts change:
+- sakura: Japanese spring alley, cherry blossoms, paper lanterns / cream + light-wood counter, soft pink front / dusty pink-cream tabletop
+- grillhouse: cosy BBQ house, deep red-brown plank wall, pendant lamps, red lanterns / tan wood counter / warm medium-brown planks
+- diner: retro American diner, red-white booths, checkered stripe / mint top, chrome edge, red front / light grey-blue brushed steel
+- sunset: riverside promenade at sunset, suspension bridge, skyline, bulb lights / honey-wood counter / light cream planks
+- beach: tropical beach, palms, turquoise sea, lighthouse / bamboo counter, woven front / sandy light-orange planks
+- restaurant: family restaurant, big windows, mustard booths / orange-brown wood counter / orange-brown planks
+- nightmarket: Korean night market, orange tarp, paper lanterns, blank signboards / wood counter, orange front / light-tan planks
+- garden (calm): garden cafe terrace, sage hedges, white pergola / cream-white counter, sage front / very light sage-cream tabletop
+- seaside (calm): quiet harbour, pale blue sea, sailboats, lighthouse, striped awning / white-washed counter, powder-blue front / light powder-blue planks
+- lavender (calm): countryside patio at sunrise, lavender fields, cottage / cream counter, lilac front / light cream planks with a lilac tint
+The calm ones add "calm, relaxing and soothing, soft pastel shading ... very calm, low contrast".

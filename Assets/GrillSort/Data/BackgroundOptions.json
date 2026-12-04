@@ -1,0 +1,72 @@
+{
+  "active": "park",
+  "note": "set active to an option name, then Grill Sort > Run Full Setup",
+  "options": {
+    "park": {
+      "dir": "Backgrounds/Park",
+      "counterTop": 400,
+      "counterBottom": 532,
+      "ref": "current (city park)"
+    },
+    "sakura": {
+      "dir": "Backgrounds/Options/sakura",
+      "counterTop": 384,
+      "counterBottom": 540,
+      "ref": "Skewer Jam pink world"
+    },
+    "grillhouse": {
+      "dir": "Backgrounds/Options/grillhouse",
+      "counterTop": 394,
+      "counterBottom": 549,
+      "ref": "Skewer Jam brown BBQ house"
+    },
+    "diner": {
+      "dir": "Backgrounds/Options/diner",
+      "counterTop": 337,
+      "counterBottom": 491,
+      "ref": "Food Sort Puzzle diner"
+    },
+    "sunset": {
+      "dir": "Backgrounds/Options/sunset",
+      "counterTop": 454,
+      "counterBottom": 597,
+      "ref": "Foodie Fever sunset promenade"
+    },
+    "beach": {
+      "dir": "Backgrounds/Options/beach",
+      "counterTop": 379,
+      "counterBottom": 547,
+      "ref": "Grill Match / Food Sort beach"
+    },
+    "restaurant": {
+      "dir": "Backgrounds/Options/restaurant",
+      "counterTop": 351,
+      "counterBottom": 492,
+      "ref": "Grill Sort (10M+) restaurant"
+    },
+    "nightmarket": {
+      "dir": "Backgrounds/Options/nightmarket",
+      "counterTop": 443,
+      "counterBottom": 605,
+      "ref": "Korean night market"
+    },
+    "garden": {
+      "dir": "Backgrounds/Options/garden",
+      "counterTop": 435,
+      "counterBottom": 595,
+      "ref": "calm: sage garden cafe"
+    },
+    "seaside": {
+      "dir": "Backgrounds/Options/seaside",
+      "counterTop": 430,
+      "counterBottom": 590,
+      "ref": "calm: pale-blue seaside"
+    },
+    "lavender": {
+      "dir": "Backgrounds/Options/lavender",
+      "counterTop": 395,
+      "counterBottom": 556,
+      "ref": "calm: lavender patio"
+    }
+  }
+}
