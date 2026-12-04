@@ -79,4 +79,5 @@ def main():
         prev.alpha_composite(Image.open(os.path.join(OUT, n + ".png")), (i * 400, 0))
     prev.resize((prev.width // 2, prev.height // 2)).save(os.path.join(ROOT, "Build", "Shots", "trays_bright_preview.png"))
 
-main()
+if __name__ == "__main__":
+    main()
