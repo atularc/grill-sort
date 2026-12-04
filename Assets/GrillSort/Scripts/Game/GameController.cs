@@ -553,8 +553,9 @@ namespace GrillSort
         void SetBadge(GrillView g, int face)
         {
             if (g.badge == null) return;
-            g.badge.gameObject.SetActive(!g.helper);
-            if (!g.helper) g.badgeFace.sprite = art.customers[Mathf.Max(0, face) % art.customers.Length];
+            bool on = !g.helper && !ui.layout.oneRow;   // one row: the customer stands right over the tray, no badge
+            g.badge.gameObject.SetActive(on);
+            if (on) g.badgeFace.sprite = art.customers[Mathf.Max(0, face) % art.customers.Length];
         }
 
         /// <summary>Shows the row mirror on the grills (instant): stacks, steel frame for free trays, layout.</summary>
@@ -1483,7 +1484,7 @@ namespace GrillSort
                 int nj = c.tray > g ? c.tray - 1 : c.tray, rank = 0;
                 for (int t = 0; t < nj && t < _vis.Count; t++) if (_vis[t].target >= 0) rank++;
                 var p0 = c.rect.anchoredPosition;
-                tweens.Add((c.rect, p0, new Vector2(lay.CustomerX(rank, mAfter), p0.y)));
+                tweens.Add((c.rect, p0, new Vector2(lay.oneRow ? lay.CustomerXOverTray(nj, nAfter) : lay.CustomerX(rank, mAfter), p0.y)));
             }
             if (arrived) audioManager.Play(art.whoosh, .25f, .95f);
             yield return Tween.Run(.34f, k =>

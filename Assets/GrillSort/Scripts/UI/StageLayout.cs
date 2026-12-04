@@ -65,7 +65,15 @@ namespace GrillSort
         /// <summary>Least vertical squeeze of a tray (slot spacing; the food keeps its size, pieces may touch).</summary>
         public const float MinSqueeze = .7f;
 
-        float _W = 1080f, _availH = 800f, _cs = 1f, _gs = 1f, _rowStep = 0f;
+        float _W = 1080f, _availH = 800f, _cs = 1f, _gs = 1f, _rowStep = 0f, _colStep = CellW;
+
+        // ---- one row (Aaron 2026-12-04: "only one row, not two") ----
+        [Tooltip("All trays in one row with each customer standing over their own tray (Aaron 2026-12-04). Off = the 2-row grid")]
+        public bool oneRow = true;
+        [Tooltip("Tray scale in the one-row layout. .8 keeps the food the size it had in the 2-row grid (~11% of the screen width)")]
+        public float oneRowScale = .8f;
+        /// <summary>Widest gap between tray centres in one row (screen px), and the side margin.</summary>
+        const float RowStepMax = 250f, RowMargin = 16f;
 
         /// <summary>
         /// The most trays this level has had. Size is fitted to this, not to the current count, so trays keep their size
@@ -75,6 +83,7 @@ namespace GrillSort
         public void ResetFit() { fitTrays = 0; _dirty = true; }
         int FitN(int n) => Mathf.Max(Mathf.Max(1, n), fitTrays);
         public static int RowsFor(int n) => n > GridCols ? 2 : 1;
+        int Rows(int n) => oneRow ? 1 : RowsFor(n);
         /// <summary>Trays in the top row: 2 | 3 | 2+2 | 3+2 | 3+3.</summary>
         public static int TopRowFor(int n) => n > GridCols ? (n + 1) / 2 : n;
 
@@ -82,14 +91,16 @@ namespace GrillSort
         public Vector2 TrayPos(int i, int n)
         {
             n = Mathf.Max(1, n);
-            int rows = RowsFor(n);
+            int rows = Rows(n);
             int top = rows == 1 ? n : TopRowFor(n);
             int r = i < top ? 0 : 1, c = r == 0 ? i : i - top, inRow = r == 0 ? top : n - top;
-            float x = (c - (inRow - 1) * .5f) * CellW / _gs;
+            float x = (c - (inRow - 1) * .5f) * (oneRow ? _colStep : CellW) / _gs;
             float y = rows == 1 ? 0f : (r == 0 ? .5f : -.5f) * _rowStep;
             return new Vector2(x, y);
         }
         /// <summary>X of customer k of m (customers stand in one row at the top), in the Customers container's units.</summary>
+        /// <summary>One-row layout: X of the customer standing over tray i of n, in the Customers container's units.</summary>
+        public float CustomerXOverTray(int i, int n) => TrayPos(i, n).x * _gs / _cs;
         public float CustomerX(int k, int m) => (k - (Mathf.Max(1, m) - 1) * .5f) * CustomerSpacing(m) / _cs;
         float CustomerSpacing(int m) => Mathf.Min(CustomerStep, (_W - 40f) / Mathf.Max(1, m));
         const float CustomerStep = 250f;
@@ -144,14 +155,29 @@ namespace GrillSort
             int n = Mathf.Max(1, activeGrills);
             fitTrays = Mathf.Max(fitTrays, n);
             int fn = FitN(n);
-            int rows = RowsFor(fn);
-            // row height on screen; the tray squeezes vertically first (slot spacing), then shrinks if it must
-            float rowH = (availH - (rows - 1) * GridRowGap) / rows;
-            float gs = Mathf.Min(GridFoodMax, CellW * .62f / GrillView.GrillW);
-            float k = Mathf.Clamp(rowH / (GrillHeight * gs), MinSqueeze, 1f);
-            gs = Mathf.Min(gs, rowH / (GrillHeight * k));
+            int rows = Rows(fn);
+            float gs, k;
+            if (oneRow)
+            {
+                // one row: the tray scale is fixed (food keeps its size) unless the screen is too narrow for the trays;
+                // trays of 6 grow taller instead of shrinking their food (GrillView.Layout: 5-6 slots share 558 px)
+                _colStep = Mathf.Min(RowStepMax, (W - 2f * RowMargin) / fn);
+                gs = Mathf.Min(oneRowScale, _colStep * .94f / GrillView.GrillW);
+                int cap = GrillView.Capacity;
+                float need = cap > 5 ? 138f * (cap - 1) / 558f : 1f;
+                k = need;
+                gs = Mathf.Min(gs, availH / (GrillHeight * k));          // only a very short screen shrinks it
+            }
+            else
+            {
+                // row height on screen; the tray squeezes vertically first (slot spacing), then shrinks if it must
+                float rowH = (availH - (rows - 1) * GridRowGap) / rows;
+                gs = Mathf.Min(GridFoodMax, CellW * .62f / GrillView.GrillW);
+                k = Mathf.Clamp(rowH / (GrillHeight * gs), MinSqueeze, 1f);
+                gs = Mathf.Min(gs, rowH / (GrillHeight * k));
+            }
             _W = W; _availH = availH; _cs = cs; _gs = gs;
-            Spacing = CellW / gs;
+            Spacing = (oneRow ? _colStep : CellW) / gs;
             // the squeeze is applied in Play mode only: in edit mode it would be saved into the scene, and the trays'
             // art would then be squeezed twice (GrillView.ApplyFit captures the authored sizes on first use)
             if (Application.isPlaying && GrillView.SetFit(k, 1f) && grillSlots != null)
@@ -170,12 +196,14 @@ namespace GrillSort
             // customers: one row at the top, evenly spaced, shrunk only when many stand close
             if (customerSlots == null) return;
             int m = Mathf.Max(1, activeCustomers);
-            float fit = CustomerSize * Mathf.Min(1f, CustomerSpacing(m) * 1.18f / (CustomerWidth * cs * CustomerSize));
+            float spacing = oneRow ? _colStep : CustomerSpacing(m);
+            float fit = CustomerSize * Mathf.Min(1f, spacing * 1.18f / (CustomerWidth * cs * CustomerSize));
             for (int i = 0; i < customerSlots.Length; i++)
             {
                 var c = customerSlots[i];
                 if (c == null || i >= activeCustomers) continue;
-                c.anchoredPosition = new Vector2(CustomerX(i, m), 0f);
+                int tray = customerTrays != null && i < customerTrays.Length ? customerTrays[i] : i;
+                c.anchoredPosition = new Vector2(oneRow && tray >= 0 ? CustomerXOverTray(tray, n) : CustomerX(i, m), 0f);
                 c.localScale = new Vector3(fit, fit, 1f);
             }
         }
