@@ -344,9 +344,9 @@ namespace GrillSort.EditorTools
             // beach key art (Loading/keyart_default.png) stays on disk.
             // user 2026-12-04: that busy stall was "too overwhelming" -> calm Skewer Jam-style scene (blurred street, one
             // round grill with a few skewers on a table); keyart_korean.png stays on disk, unused
-            a.loadingKeyArt = Load<Sprite>(Art + V2 + "Loading/keyart_korean_sj.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_calm.png");   // v2.1: Skewer Jam-level picnic grill
+            a.loadingKeyArt = Load<Sprite>(Art + V2 + "Loading/keyart_korean_sj4.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_sj.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_calm.png");   // v2.1: Skewer Jam-level picnic grill
             // "Sizzle Streak Sort" logo (2026-12-01, Tools/ArtPipeline/make_logo_sss.py); the old "Grill Sort" one is Loading/logo.png
-            a.logo = Load<Sprite>(Art + "Loading/logo_sss.png");
+            a.logo = Load<Sprite>(Art + "Loading/logo_sss_v2.png") ?? Load<Sprite>(Art + "Loading/logo_sss.png");   // v2 2026-12-04: warm wordmark + "SORT" ribbon (make_logo_v2.py)
             a.mascot = Load<Sprite>(Art + "Loading/mascot.png");
             // v2.1 bamboo skewer (user 2026-12-04: "this stick can also be better"), same size as skewer_cartoon
             a.skewer = Load<Sprite>(Art + V2 + "Board/skewer_v2.png") ?? Load<Sprite>(Art + "Board/skewer_cartoon.png");
@@ -1014,6 +1014,9 @@ namespace GrillSort.EditorTools
         // The iKame splash is Unity's own startup splash (Project Settings > Player > Splash Image), set up once by hand /
         // by Claude 2026-11-22: logo = iKame Flame Mascot Logo, background = Loading/splash_bg.png (purple + glow, from the
         // client's reference). Run Full Setup does NOT touch it, so changes made there stay.
+        // places on keyart_korean_sj4 (fraction of its height from the top), measured against Skewer Jam's loading screen
+        const float LoadingLogoY = .245f, LoadingBarY = .865f;
+
         static void BuildLoading(GameUi ui, Transform croot)
         {
             var root = Stretch("Loading", croot);
@@ -1024,7 +1027,8 @@ namespace GrillSort.EditorTools
             ui.loadingBg = Img("Background", root, _art.loadingKeyArt, new Vector2(1024, 1536), Vector2.zero);
             var fit = ui.loadingBg.gameObject.AddComponent<AspectRatioFitter>();
             fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-            fit.aspectRatio = 1024f / 1536f;
+            var ka = _art.loadingKeyArt;
+            fit.aspectRatio = ka != null ? ka.rect.width / ka.rect.height : 1024f / 1536f;
             var bg = ui.loadingBg.rectTransform;
             // steam + embers over the painted grill (normalised art coords, from the bottom-left)
             var steam = S("VFX/fx_steam.png");
@@ -1033,6 +1037,7 @@ namespace GrillSort.EditorTools
             {
                 ui.loadingSteam[i] = ImgH($"Steam{i}", bg, steam, 200, Vector2.zero, new Vector2(.38f + i * .08f, .34f));
                 ui.loadingSteam[i].color = new Color(1, 1, 1, 0);
+                ui.loadingSteam[i].enabled = false;   // user 2026-12-04: match Skewer Jam's still, calm screen
             }
             var ember = S("Generated/glow.png");
             ui.loadingEmbers = new Image[12];
@@ -1053,7 +1058,10 @@ namespace GrillSort.EditorTools
             // logo_sss.png is 1509x970 (grill-lid topper over a two-line name); clear of the grill. The mascot stands in the
             // empty corner right of "Sort", under "Streak".
             // v2 (Skewer Jam): the logo alone, centred over the calm sky; no mascot
-            ui.loadingLogo = Img("Logo", content, _art.logo, new Vector2(640, 412), new Vector2(0, -330), top).rectTransform;
+            // user 2026-12-04: "the proportion of each element should be the same as Skewer Jam": the logo and the bar are
+            // anchored to the key art (normalised coords), so they keep Skewer Jam's places on every screen shape: logo
+            // centred at 24.5% from the top (~66% of a phone's width), bar ON the table's front edge (86.5%), version under it
+            ui.loadingLogo = Img("Logo", bg, _art.logo, _art.logo != null ? new Vector2(740, 740 * _art.logo.rect.height / _art.logo.rect.width) : new Vector2(700, 450), Vector2.zero, new Vector2(.5f, 1f - LoadingLogoY)).rectTransform;
             var mascotImg = Img("Mascot", content, _art.mascot, new Vector2(210, 346), new Vector2(370, -660), top);
             mascotImg.enabled = false;
             ui.loadingMascot = mascotImg.rectTransform;
@@ -1071,7 +1079,7 @@ namespace GrillSort.EditorTools
             // v2 loading bar (Skewer Jam): a long rounded bar near the bottom, blue fill, the % inside, version under it
             // Skewer Jam's bar: thick orange frame, dark track, glossy blue fill, white % inside
             const float barW = 660f, barH = 76f;
-            var bar = Sliced("Bar", content, V("loading_frame.png"), new Vector2(barW, barH), new Vector2(0, 160), bottom);
+            var bar = Sliced("Bar", bg, V("loading_frame.png"), new Vector2(barW, barH), Vector2.zero, new Vector2(.5f, 1f - LoadingBarY));
             var fill = Sliced("Fill", bar.transform, V("bar_fill_blue.png"), new Vector2(60, barH - 28), Vector2.zero);
             var frt = fill.rectTransform;
             frt.anchorMin = frt.anchorMax = new Vector2(0, .5f); frt.pivot = new Vector2(0, .5f);
@@ -1080,7 +1088,7 @@ namespace GrillSort.EditorTools
             ui.loadingBarMax = barW - 28f;
             ui.loadingText = Text("Text", bar.transform, "0%", 38, Color.white, new Vector2(300, barH), new Vector2(0, 2), _matNavyOutline);
             ui.loadingText.textWrappingMode = TextWrappingModes.NoWrap;
-            var ver = Text("Version", content, "Version: " + PlayerSettings.bundleVersion, 32, Color.white, new Vector2(600, 50), new Vector2(0, 92), _matBrownOutline, bottom);
+            var ver = Text("Version", bg, "Version: " + PlayerSettings.bundleVersion, 32, Color.white, new Vector2(600, 50), new Vector2(0, -86), _matBrownOutline, new Vector2(.5f, 1f - LoadingBarY));
             ver.textWrappingMode = TextWrappingModes.NoWrap;
         }
 

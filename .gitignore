@@ -170,3 +170,7 @@ __pycache__/
 /Research/ArtRef/
 /Assets/Resources/
 /Assets/Resources.meta
+
+# logo research downloads (2026-12-04): keep only the end-card contact sheets
+Research/Logos/*
+!Research/Logos/ends_*.jpg

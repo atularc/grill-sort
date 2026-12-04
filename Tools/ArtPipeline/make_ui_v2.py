@@ -493,7 +493,8 @@ def loading_frame(w, h):
     im = canvas(w, h); S = SS; W, H = w * S, h * S
     paint(im, (0, 0, W, H), H / 2, (120, 52, 16))
     paint(im, (3 * S, 3 * S, W - 3 * S, H - 3 * S), H / 2 - 3 * S, [(0, (255, 178, 70)), (1, (214, 108, 28))])
-    paint(im, (12 * S, 4 * S, W - 12 * S, 10 * S), 3 * S, (255, 226, 160, 160))
+    # light top edge, kept inside the straight part (user 2026-12-04: the old one ran past the rounded ends = a line)
+    paint(im, (H * .55, 4 * S, W - H * .55, 9 * S), 2.5 * S, (255, 226, 160, 150))
     paint(im, (11 * S, 11 * S, W - 11 * S, H - 11 * S), H / 2 - 11 * S, (88, 36, 12))
     paint(im, (13 * S, 13 * S, W - 13 * S, H - 13 * S), H / 2 - 13 * S, [(0, (62, 24, 8)), (1, (104, 50, 22))])
     return finish(im, w, h)

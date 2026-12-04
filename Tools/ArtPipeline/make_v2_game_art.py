@@ -57,6 +57,22 @@ def shadow(food512):
                               a.point(lambda v: int(v * 0.95))))
     return sh.resize((256, 256), Image.LANCZOS)
 
+def keyart_sj4(sheets):
+    """User 2026-12-04, on sj2 next to Skewer Jam's loading screen: "the grill is too big, the items too glossy ...
+    the proportion of each element should be the same ... the loading bar sits on the edge of the table". sj4 (Figma,
+    864x1536) has Skewer Jam's layout: soft blurred park, a modest round grill centred at 46-70% of the height, simple
+    matte food. Its table top ends at 80.5% (Skewer Jam: ~88%), so the part above is stretched 1.05x (the table front
+    edge lands at 84.5%) and the apron + bench below are squeezed into what is left. GrillSortSetup.BuildLoading anchors
+    the logo and the bar to this image (LoadingArt* constants), so the bar sits on the table edge on every screen."""
+    im = Image.open(os.path.join(sheets, "loading_keyart_korean_sj4.png")).convert("RGB")
+    W, H = im.size
+    edge = round(H * .805)                       # last row of the plank top
+    new_edge = round(H * .845)
+    top = im.crop((0, 0, W, edge)).resize((W, new_edge), Image.LANCZOS)
+    low = im.crop((0, edge, W, H)).resize((W, H - new_edge), Image.LANCZOS)
+    out = Image.new("RGB", (W, H)); out.paste(top, (0, 0)); out.paste(low, (0, new_edge))
+    out.save(d("Loading", "keyart_korean_sj4.png"), optimize=True)
+
 def main():
     # trays
     for src, dst in (("tray_grill", "tray_grill"), ("tray_helper", "tray_helper")):
@@ -115,6 +131,7 @@ def main():
     Image.open(os.path.join(sheets, "loading_keyart_korean_calm.png")).convert("RGB").save(d("Loading", "keyart_korean_calm.png"), optimize=True)
     # user 2026-12-04: "match Skewer Jam very close": crisp park picnic, big Korean grill loaded with skewers
     Image.open(os.path.join(sheets, "loading_keyart_korean_sj2.png")).convert("RGB").save(d("Loading", "keyart_korean_sj.png"), optimize=True)
+    keyart_sj4(sheets)
     icon = Image.open(os.path.join(sheets, "app_icon_korean.png")).convert("RGB")
     icon_dir = os.path.join(ROOT, "Assets", "GrillSort", "Icon")
     icon.save(os.path.join(icon_dir, "app_icon_v2.png"), optimize=True)
