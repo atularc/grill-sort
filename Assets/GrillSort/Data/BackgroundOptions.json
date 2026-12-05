@@ -1,5 +1,5 @@
 {
-  "active": "park",
+  "active": "grillhouse_window",
   "note": "set active to an option name, then Grill Sort > Run Full Setup",
   "options": {
     "park": {
@@ -67,6 +67,12 @@
       "counterTop": 395,
       "counterBottom": 556,
       "ref": "calm: lavender patio"
+    },
+    "grillhouse_window": {
+      "dir": "Backgrounds/Options/grillhouse_window",
+      "counterTop": 394,
+      "counterBottom": 549,
+      "ref": "user pick 2026-12-05: Grill House + the restaurant window scene on top"
     }
   }
 }

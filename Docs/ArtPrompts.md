@@ -706,3 +706,15 @@ play area tabletop ... Clean crisp edges, high resolution."), only the three par
 - seaside (calm): quiet harbour, pale blue sea, sailboats, lighthouse, striped awning / white-washed counter, powder-blue front / light powder-blue planks
 - lavender (calm): countryside patio at sunrise, lavender fields, cottage / cream counter, lilac front / light cream planks with a lilac tint
 The calm ones add "calm, relaxing and soothing, soft pastel shading ... very calm, low contrast".
+
+## Calm icon concepts (2026-12-05, user: "our icons feel too overwhelming")
+Diagnosis: the in-use icon (`icon_sss_16`) is a wall of fire, red-on-red-on-orange, sparkles everywhere; every direct
+grill-sort competitor looks the same. The calmest top-chart icons use one hero object, a clean single-colour background
+(often cool against warm food) and 2-3 hues. 6 Figma images (gpt-image-2.5-flare), shared tail: "Premium mobile game app
+icon, square, full-bleed, no text ... smooth cel shading, bold darker same-hue outline, gentle highlights only. Generous
+space, maximum three main colours ... No fire, no flames, no sparkles, no clutter."
+1 `icon_sss_calm_1_hero_sausage_sky` one diagonal sausage skewer, steam curl, sky-blue.  2 `..._2_three_sorted_mint` three
+upright sorted skewers (sausage / corn / pepper), mint-teal.  3 `..._3_mascot_butter` sausage chef mascot holding a skewer,
+butter-yellow.  4 `..._4_plate_coral` chicken skewer on a white plate, coral.  5 `..._5_shrimp_drop_teal` a shrimp piece
+dropping onto its matching skewer, teal.  6 `..._6_grill_indigo` small red grill with two sorted skewers, indigo.
+Review sheet with a 96 px shelf test between 5 real competitors: `Research/Icons/calm_options.png`.

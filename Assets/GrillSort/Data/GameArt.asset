@@ -185,16 +185,16 @@ MonoBehaviour:
   themes:
   - name: Park
     displayName: City Park
-    background: {fileID: 21300000, guid: 055f989d4b32a5549bc6d9e5b0231955, type: 3}
+    background: {fileID: 21300000, guid: 4fa5e3aefc963fa42a0e09c4e1528b9d, type: 3}
     backgroundCalm: {fileID: 0}
-    front: {fileID: 21300000, guid: 053f54e053971eb4a965602d7333c46a, type: 3}
-    counterTop: 400
-    counterBottom: 532
+    front: {fileID: 21300000, guid: b6af12a635abe3f4e8140d6fd1b66341, type: 3}
+    counterTop: 394
+    counterBottom: 549
     unlockLevel: 1
     loadingArt: {fileID: 0}
-    tray: {fileID: 21300000, guid: 0dbf5a96cf4831c40b8ffbcec7b74e95, type: 3}
-    trayLit: {fileID: 21300000, guid: fd13cce886d103c43bc910f1d380618b, type: 3}
-    trayHelper: {fileID: 21300000, guid: 395c792e5ab5d194e90c2b447e1cd87f, type: 3}
+    tray: {fileID: 21300000, guid: bb384691fff24fd4991e2123d19f1859, type: 3}
+    trayLit: {fileID: 21300000, guid: 2098ce37aec14c24aaf226eb96d63c19, type: 3}
+    trayHelper: {fileID: 21300000, guid: 5d5d78f968995ed408b45c7c9a54fbb1, type: 3}
   - name: Korean
     displayName: Korean Street Stall
     background: {fileID: 21300000, guid: 7e353649bda5ee04babcb44c5e3238b3, type: 3}
@@ -204,9 +204,9 @@ MonoBehaviour:
     counterBottom: 553
     unlockLevel: 51
     loadingArt: {fileID: 0}
-    tray: {fileID: 21300000, guid: 0dbf5a96cf4831c40b8ffbcec7b74e95, type: 3}
-    trayLit: {fileID: 21300000, guid: fd13cce886d103c43bc910f1d380618b, type: 3}
-    trayHelper: {fileID: 21300000, guid: 395c792e5ab5d194e90c2b447e1cd87f, type: 3}
+    tray: {fileID: 21300000, guid: bb384691fff24fd4991e2123d19f1859, type: 3}
+    trayLit: {fileID: 21300000, guid: 2098ce37aec14c24aaf226eb96d63c19, type: 3}
+    trayHelper: {fileID: 21300000, guid: 5d5d78f968995ed408b45c7c9a54fbb1, type: 3}
   - name: Beach
     displayName: Beach Shack
     background: {fileID: 21300000, guid: f7034531f26d2da4d8f596ac886d43d8, type: 3}
@@ -267,21 +267,21 @@ MonoBehaviour:
     tray: {fileID: 0}
     trayLit: {fileID: 0}
     trayHelper: {fileID: 0}
-  grill: {fileID: 21300000, guid: fd13cce886d103c43bc910f1d380618b, type: 3}
-  grillDark: {fileID: 21300000, guid: 0dbf5a96cf4831c40b8ffbcec7b74e95, type: 3}
-  grillGlow: {fileID: 0}
-  grillDarkGlow: {fileID: 0}
-  grillHotA: {fileID: 0}
-  grillHotB: {fileID: 0}
-  grillDarkHotA: {fileID: 0}
-  grillDarkHotB: {fileID: 0}
+  grill: {fileID: 21300000, guid: 2098ce37aec14c24aaf226eb96d63c19, type: 3}
+  grillDark: {fileID: 21300000, guid: bb384691fff24fd4991e2123d19f1859, type: 3}
+  grillGlow: {fileID: 21300000, guid: b8486e12a6336da46ad3ce69aec0866b, type: 3}
+  grillDarkGlow: {fileID: 21300000, guid: b8486e12a6336da46ad3ce69aec0866b, type: 3}
+  grillHotA: {fileID: 21300000, guid: f5c200780b881bd49b905c88ebb03e7e, type: 3}
+  grillHotB: {fileID: 21300000, guid: 58dc310234db2b64d935f95de18e263f, type: 3}
+  grillDarkHotA: {fileID: 21300000, guid: f5c200780b881bd49b905c88ebb03e7e, type: 3}
+  grillDarkHotB: {fileID: 21300000, guid: 58dc310234db2b64d935f95de18e263f, type: 3}
   loadingKeyArt: {fileID: 21300000, guid: eca450fc5a09de4428654b85fec304c9, type: 3}
   logo: {fileID: 21300000, guid: 5dfca4cac11b6c94bb41cb9b27e2fec2, type: 3}
   mascot: {fileID: 21300000, guid: d1e8af3b11357b340bf848fc7a3bee2b, type: 3}
   grillHelper: {fileID: 21300000, guid: fb18b8024b331b6469138b94ed1f7de6, type: 3}
   skewer: {fileID: 21300000, guid: 9b38484c52a75ea4b8b128e7cca4cbcc, type: 3}
   foilWrap: {fileID: 21300000, guid: ecc5b6bfac8d5864cb7ec982e29f8f3e, type: 3}
-  lockChains: {fileID: 21300000, guid: 4894553dda3104347a6d7bde4db63047, type: 3}
+  lockChains: {fileID: 21300000, guid: 8a63f41e4e797224eb880994fd7f08fd, type: 3}
   iconLock: {fileID: 21300000, guid: 031ef5aa604eae64dae94721abe1214c, type: 3}
   iconAddTray: {fileID: 21300000, guid: 4e0fd304c0d39c34f982a1551d4499ce, type: 3}
   iconShuffle: {fileID: 21300000, guid: c69fc85bf6f8cc9448f949ec6a688488, type: 3}
@@ -296,7 +296,7 @@ MonoBehaviour:
   drop: {fileID: 8300000, guid: 12d812ad63d3f5949a87f7eb5adac00b, type: 3}
   invalid: {fileID: 8300000, guid: 40c4bbfb27f8456409c403113d9ae380, type: 3}
   sizzle: {fileID: 8300000, guid: 6764a1c9fc587df4abe46ad0b04ba634, type: 3}
-  serve: {fileID: 8300000, guid: 211d040cfb8fd2546868b8c79936157a, type: 3}
+  serve: {fileID: 8300000, guid: c44463dead378554a9b2605fe72fa725, type: 3}
   coin: {fileID: 8300000, guid: e88633ec58224be45acd14d0acae0b63, type: 3}
   win: {fileID: 8300000, guid: 89fbfab2bf8ecc643b20f8c3d6716558, type: 3}
   click: {fileID: 8300000, guid: 12f3aedf4f89c14469bb77ede7e629fb, type: 3}
@@ -309,9 +309,27 @@ MonoBehaviour:
   pop: {fileID: 8300000, guid: 2c25811fc09613c41bb2afbe77e0994b, type: 3}
   fail: {fileID: 8300000, guid: 5d85e7d73f8ea41459033d919942b3e7, type: 3}
   sizzleLoop: {fileID: 8300000, guid: 9b56022160e7bfe4992ae9c7d20b52a8, type: 3}
-  music: {fileID: 8300000, guid: a1c541614819b504490ba7b92548ea9d, type: 3}
+  music: {fileID: 8300000, guid: 080e275df1572414fa74a53c590faf44, type: 3}
   popup: {fileID: 8300000, guid: cdb1c9f939f6a6548bd1ea9df177cca1, type: 3}
+  praiseVoice:
+  - {fileID: 8300000, guid: 35f2ce4f5c7bcc44eb18553b4090a87a, type: 3}
+  - {fileID: 8300000, guid: dc6807ce9c625c34281f7f2f601207d1, type: 3}
+  - {fileID: 8300000, guid: 05b50c4a69c9bc34e990fe2fedac6518, type: 3}
+  - {fileID: 8300000, guid: c10376a7b36b99f45b5fce969976ccda, type: 3}
+  - {fileID: 8300000, guid: 0365fa90cb3ca404f8bcc9c5ad2eebfb, type: 3}
+  - {fileID: 8300000, guid: 901978aee62189c429aefcb2f5f08791, type: 3}
+  - {fileID: 8300000, guid: 31f78b225164a2848b5a1593926b51a9, type: 3}
+  - {fileID: 8300000, guid: e461feb76d04b3849b9844ad106a16a1, type: 3}
+  - {fileID: 8300000, guid: b51118b94440aa247a2143e1c56a8df5, type: 3}
+  - {fileID: 8300000, guid: 3e17cef9409f9ce429e22b9369aed7a4, type: 3}
+  - {fileID: 8300000, guid: 0524aa92202fb354ba58c97990b48a58, type: 3}
+  - {fileID: 8300000, guid: b85107896022c33429310f2ebae0d57a, type: 3}
+  - {fileID: 8300000, guid: 4a629d9400d175845b716433278f6142, type: 3}
+  - {fileID: 8300000, guid: 88fd8e23679830a4980b6d01c1b7d690, type: 3}
+  - {fileID: 8300000, guid: 73ed9771e1d49b2458380bb91f507265, type: 3}
+  - {fileID: 8300000, guid: fa32d82a1abeb434c9f2224e4fa5a6c1, type: 3}
+  goodLuckVoice: {fileID: 8300000, guid: b98c3fed080d97840b189da1a0febdbc, type: 3}
   musicTracks:
-  - {fileID: 8300000, guid: a1c541614819b504490ba7b92548ea9d, type: 3}
+  - {fileID: 8300000, guid: 080e275df1572414fa74a53c590faf44, type: 3}
   musicNames:
   - On

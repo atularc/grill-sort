@@ -25,6 +25,25 @@ Button click (`SFX/click.ogg`, since 2026-12-05): cut from the user's own game, 
 | Use in game | File | Source | Notes |
 |---|---|---|---|
 | Win jingle (`SFX/win.ogg`) | `iKameRef/win_raw.wav` | Skewer Jam (iKame), level complete, from the client's screen recording | music-free moment |
-| Order served (`SFX/serve.ogg`) | `iKameRef/serve_raw.wav` | Screwdom 3D (iKame), "Well Done" reward chime (first 0.75 s) | faint music removed |
+| Order served (`SFX/serve_soft.ogg`, in use since 2026-12-05; old `SFX/serve.ogg` kept) | `iKameRef/serve_raw.wav` | Screwdom 3D (iKame), "Well Done" reward chime (first 0.75 s) | faint music removed; soft version pitched an octave down, top rolled off, ~12 dB quieter (`soften_serve.py`) |
 
 These belong to iKame and are used in iKame's own game with the client's references. Replace them with iKame's original sound files before release (they are re-recordings from phone captures). Built by `Tools/ArtPipeline/extract_ref_sfx.py`. The earlier synthesized versions are `SFX/serve_synth.ogg` and `SFX/win_synth.ogg`.
+
+## Serve sound options (2026-12-05; the old serve chime was removed, user: "frustrating")
+Six soft candidates in `Assets/GrillSort/Audio/SFX/ServeOptions/` (mono, low-passed at 6.5 kHz, matched loudness), sources in
+`OpenGameArt/`. All **CC0** (checked on each page). E is cut from our own `win_soft.ogg`.
+
+| Option | Source | Page |
+|---|---|---|
+| A bell low / B bell mid | `bell-dingschimes/bell_ding3.wav`, `bell_ding4.wav` | https://opengameart.org/content/bell-dingschimes |
+| C kalimba | `kalimba-two-notes/kalimba.wav` | https://opengameart.org/content/kalimba-two-notes |
+| D soft swell | `achievement/achievement.wav` | https://opengameart.org/content/achievement |
+| E marimba | first 0.75 s of `SFX/win_soft.ogg` (ours) | - |
+| F pling | `plingy-coin/coin.wav` | https://opengameart.org/content/plingy-coin |
+
+## Music in use from 2026-12-05 (user's pick)
+`Music/alexguz-soul-kitchens-food-299232.mp3`: "Soul Kitchens" by alexguz, from Pixabay (the user downloaded it; Pixabay Content
+License: free for commercial use, no attribution required, can't be resold as a standalone track). Built into
+`Assets/GrillSort/Audio/Music/bgm_soul_kitchens.ogg`: cut at 173.22 s (48 x 3.609 s, on a bar line just before the
+ending fade), the first 0.6 s cross-faded with what follows the cut so it loops without a seam, gain -8.7 dB to the
+old track's loudness (-19.7 LUFS). The old track `bgm_main.ogg` stays on disk, unused.

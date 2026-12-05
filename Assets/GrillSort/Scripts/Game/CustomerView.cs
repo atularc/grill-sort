@@ -44,7 +44,10 @@ namespace GrillSort
         public static readonly Vector2 EmotePos = new Vector2(112f, 262f);
         /// <summary>v2 plate on the counter (counter-overlay px from the counter top): plate width / centre, where the
         /// served skewer lands, and the NICE! sticker under it.</summary>
-        public const float PlateW = 176f, PlateY = -34f, PraiseY = -112f, PlateSkewerLen = 168f;
+        public const float PlateW = 176f, PlateY = -34f, PraiseY = -118f, PlateSkewerLen = 168f;
+        /// <summary>Praise word font size (plate px) and the sparkles around it (x, y, width).</summary>
+        public const float PraiseFont = 76f;
+        public static readonly Vector3[] PraiseSparkles = { new Vector3(-150, 38, 40), new Vector3(156, 30, 34), new Vector3(-118, -36, 26), new Vector3(132, -40, 30), new Vector3(10, 62, 24) };
         public RectTransform plate, praise;
         public SkewerStack plateFood;
         /// <summary>v2.1 waiting customers at the left of the row (x in the customers layer).</summary>
@@ -54,7 +57,7 @@ namespace GrillSort
         public CanvasGroup plateFoodGroup;
         [System.NonSerialized] public bool plateServed;
         public TMPro.TextMeshProUGUI praiseText, plus;
-        public Image[] praiseStars;
+        public Image[] praiseStars;   // the sparkles around the praise word (name kept so the scene keeps its references)
 
         [System.NonSerialized] public int food = -1;
         [System.NonSerialized] public bool busy;

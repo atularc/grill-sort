@@ -174,3 +174,6 @@ __pycache__/
 # logo research downloads (2026-12-04): keep only the end-card contact sheets
 Research/Logos/*
 !Research/Logos/ends_*.jpg
+
+# Sort Streak audio taken from YouTube for voice analysis (2026-12-05): research only, never committed
+Research/SortStreak/audio/

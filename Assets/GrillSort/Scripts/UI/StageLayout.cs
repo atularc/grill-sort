@@ -62,6 +62,15 @@ namespace GrillSort
         public const float GridFoodMax = 1.05f;
         /// <summary>Customer size in the grid layout: heads ~16% of the screen width like Foodie Fever.</summary>
         public const float CustomerSize = .86f;
+        /// <summary>Visible width of a customer bust at scale 1 (customers-layer px: 512 px art, ~275 px opaque, drawn 440).</summary>
+        public const float BustW = 236f;
+        /// <summary>Share of its column a bust may fill (the rest is open space between people).</summary>
+        public const float BustShare = .8f;
+        /// <summary>Largest customer scale: the head stays about one food piece wide (Foodie Fever: head ~0.85-1x the food).</summary>
+        public const float CustomerMax = .64f;
+        /// <summary>Largest plate scale, and the plate scale in use (plates follow their customer's x, not their size).</summary>
+        public const float PlateMax = .86f;
+        public static float PlateScale { get; private set; } = .8f;
         /// <summary>Least vertical squeeze of a tray (slot spacing; the food keeps its size, pieces may touch).</summary>
         public const float MinSqueeze = .7f;
 
@@ -197,7 +206,12 @@ namespace GrillSort
             if (customerSlots == null) return;
             int m = Mathf.Max(1, activeCustomers);
             float spacing = oneRow ? _colStep : CustomerSpacing(m);
-            float fit = CustomerSize * Mathf.Min(1f, spacing * 1.18f / (CustomerWidth * cs * CustomerSize));
+            // user 2026-12-05 (Foodie Fever proportions): people never touch. A bust is BustW wide at scale 1 and may use
+            // BustShare of its column, so ~20% of every column stays open between neighbours; a head is never bigger than
+            // about one food piece (CustomerMax). The plates keep their own, larger scale so the orders stay readable.
+            float step = spacing / Mathf.Max(.01f, cs);
+            float fit = Mathf.Min(CustomerMax, BustShare * step / BustW);
+            PlateScale = Mathf.Min(PlateMax, .9f * step / CustomerView.PlateW);
             for (int i = 0; i < customerSlots.Length; i++)
             {
                 var c = customerSlots[i];

@@ -120,7 +120,7 @@ namespace GrillSort
             v.cookFan.gameObject.SetActive(true);
             v.cookFan.rectTransform.anchoredPosition = new Vector2(112f, (topY + bottom) * .5f - 60f);
             v.cookBottle.gameObject.SetActive(false);
-            audioManager.Play(art.sizzle, .7f, 1.1f);
+            audioManager.Play(art.sizzle, .35f, 1.1f);   // softer (user 2026-12-05)
             Haptics.Light();
             const float dur = 1.05f;
             bool[] glazed = new bool[pieces];
@@ -210,7 +210,7 @@ namespace GrillSort
                 // in the free space left of the first customer: the next in line 150 left of them, then 62 apart (smaller
                 // faces since 2026-12-05); a figure shows only if its face and bubble are fully on screen (x >= -480 in
                 // the 1080-wide customers layer)
-                float x = (minX == float.MaxValue ? -200f : minX) - 150f - 62f * k;
+                float x = (minX == float.MaxValue ? -200f : minX) - 165f - 62f * k;
                 bool on = k < foods.Count && x >= -480f;
                 fig.gameObject.SetActive(on);
                 if (!on) continue;
@@ -238,7 +238,7 @@ namespace GrillSort
                 if (c.plate.gameObject.activeSelf != on) c.plate.gameObject.SetActive(on);
                 if (!on) continue;
                 c.plate.anchoredPosition = new Vector2(c.rect.anchoredPosition.x, 0f);
-                c.plate.localScale = c.rect.localScale;
+                float ps = StageLayout.PlateScale; c.plate.localScale = new Vector3(ps, ps, 1f);
             }
         }
 
@@ -290,24 +290,94 @@ namespace GrillSort
                 float sq = Mathf.Sin(u * Mathf.PI) * .14f;
                 pf.rect.localScale = new Vector3(k * (1f + sq), k * (1f - sq), 1f);
             }));
-            // praise: sticker pops, stars stamp one by one; "+10" floats up beside the plate
-            string[] words = { "NICE!", "GREAT!", "YUMMY!", "PERFECT!" };
-            c.praiseText.text = words[Mathf.Clamp(_served % words.Length, 0, words.Length - 1)];
-            c.praise.gameObject.SetActive(true);
-            c.praise.localScale = Vector3.zero;
-            foreach (var s in c.praiseStars) s.rectTransform.localScale = Vector3.zero;
-            StartCoroutine(Tween.Scale(c.praise, Vector3.one, .3f, u => Ease.OutBack(u, 2f)));
-            for (int i = 0; i < c.praiseStars.Length; i++)
-            {
-                var srt = c.praiseStars[i].rectTransform;
-                StartCoroutine(Tween.Delay(.18f + i * .1f, () => { StartCoroutine(Tween.Scale(srt, Vector3.one, .25f, u => Ease.OutBack(u, 2.4f))); audioManager.Play(art.star, .3f, 1.1f + .08f * srt.GetSiblingIndex()); }));
-            }
-            c.plus.text = "+" + ServeCoins;
-            c.plus.gameObject.SetActive(true);
-            c.plus.alpha = 1f;
-            var prt = c.plus.rectTransform; var home = new Vector2(70f, 40f);
-            StartCoroutine(Tween.Run(.9f, u => { prt.anchoredPosition = home + new Vector2(0f, u * 60f); c.plus.alpha = u < .6f ? 1f : (1f - u) / .4f; prt.localScale = Vector3.one * Ease.OutBack(Mathf.Clamp01(u / .25f)); }));
+            Praise(c);
             yield return null;
+        }
+
+        // ------------------------------------------------------------------ praise
+        /// <summary>
+        /// Praise ladder (user 2026-12-05: "like Sort Streak, but not a copy"). A serve within <see cref="ComboWindow"/> s of
+        /// the last one climbs a step; a slow serve starts again at Yummy! / Tasty!. Each word has its own warm gradient and is
+        /// spoken by a calm voice (GameArt.praiseVoice, same order).
+        /// </summary>
+        /// <summary>Our own words (user 2026-12-05: not Sort Streak's): two per ladder step, used in turn, index = step * 2 + alt.</summary>
+        public static readonly string[] PraiseWords =
+        {
+            "Yummy!", "Tasty!", "Juicy!", "So Good!", "Delicious!", "Finger Licking!", "Sizzling!", "Hot Stuff!",
+            "Smokin'!", "Sensational!", "Five Stars!", "Spectacular!", "On Fire!", "Red Hot!", "Grill Master!", "Top Chef!",
+        };
+        const int PraiseSteps = 8;
+        readonly int[] _praiseAlt = new int[PraiseSteps];
+        static readonly Color32[] PraiseTop =
+        {
+            new Color32(255, 240, 130, 255), new Color32(255, 222, 120, 255), new Color32(255, 190, 210, 255), new Color32(255, 226, 96, 255),
+            new Color32(248, 176, 255, 255), new Color32(255, 200, 160, 255), new Color32(170, 218, 255, 255), new Color32(255, 244, 150, 255),
+        };
+        static readonly Color32[] PraiseBottom =
+        {
+            new Color32(255, 168, 30, 255), new Color32(255, 118, 36, 255), new Color32(236, 64, 112, 255), new Color32(240, 78, 28, 255),
+            new Color32(186, 66, 222, 255), new Color32(234, 88, 58, 255), new Color32(78, 112, 238, 255), new Color32(232, 62, 40, 255),
+        };
+        /// <summary>Spoken praise / "Good luck!". OFF (user 2026-12-05: the synthetic voice "is so bad"): back on only with a
+        /// real voice (actor or a top TTS), dropped into GameArt.praiseVoice.</summary>
+        [Tooltip("Speak the praise words and 'Good luck!'. Off until a real voice recording exists.")]
+        public bool praiseVoiceOn = false;
+        const float ComboWindow = 8f;
+        int _praiseLevel = -1, _combo, _servesThisLevel; float _lastServeAt;
+
+        void Praise(CustomerView c)
+        {
+            if (c.praise == null || c.praiseText == null) return;
+            if (_praiseLevel != _levelNumber) { _praiseLevel = _levelNumber; _combo = 0; _servesThisLevel = 0; _lastServeAt = -99f; }
+            bool quick = Time.time - _lastServeAt < ComboWindow;
+            _lastServeAt = Time.time;
+            _combo = quick ? _combo + 1 : 0;
+            int tier = quick ? Mathf.Min(_combo, PraiseSteps - 1) : 0;   // a slow serve starts the ladder again
+            _servesThisLevel++;
+            int word = tier * 2 + (_praiseAlt[tier]++ & 1);               // the two words of a step take turns
+
+            var t = c.praiseText;
+            t.text = PraiseWords[word];
+            t.colorGradient = new TMPro.VertexGradient(PraiseTop[tier], PraiseTop[tier], PraiseBottom[tier], PraiseBottom[tier]);
+            // keep the whole word on screen (edge columns): shift it toward the middle
+            float k = Mathf.Max(.01f, c.plate.localScale.x);
+            float half = t.GetPreferredValues(t.text).x * .5f * k + 24f;
+            float px = c.plate.anchoredPosition.x, limit = 540f - half;
+            float dx = Mathf.Clamp(px, -limit, limit) - px;
+            c.plate.SetAsLastSibling();
+            c.praise.gameObject.SetActive(true);
+            StartCoroutine(PraiseAnim(c, new Vector2(dx / k, CustomerView.PraiseY)));
+            if (praiseVoiceOn && art.praiseVoice != null && word < art.praiseVoice.Length && art.praiseVoice[word] != null)
+                audioManager.Play(art.praiseVoice[word], .95f, 1f);
+            if (c.plus != null) c.plus.gameObject.SetActive(false);   // no "+10": those coins were never paid (the level reward is)
+        }
+
+        /// <summary>The word pops up over the plate, drifts up and fades; sparkles twinkle out from it.</summary>
+        IEnumerator PraiseAnim(CustomerView c, Vector2 home)
+        {
+            var rt = c.praise; var cg = c.praiseText;
+            var sp = c.praiseStars ?? new UnityEngine.UI.Image[0];
+            for (int i = 0; i < sp.Length; i++) sp[i].rectTransform.localScale = Vector3.zero;
+            const float dur = 1.35f;
+            yield return Tween.Run(dur, u =>
+            {
+                float pop = u < .22f ? Ease.OutBack(u / .22f, 2.2f) : 1f;
+                rt.localScale = new Vector3(pop, pop, 1f);
+                rt.anchoredPosition = home + new Vector2(0f, Ease.OutCubic(u) * 40f);
+                cg.alpha = u < .72f ? 1f : 1f - (u - .72f) / .28f;
+                for (int i = 0; i < sp.Length; i++)
+                {
+                    var p = CustomerView.PraiseSparkles[i];
+                    float st = .08f + i * .05f, v = Mathf.Clamp01((u - st) / .6f);
+                    float s = Mathf.Sin(v * Mathf.PI);
+                    var srt = sp[i].rectTransform;
+                    srt.localScale = new Vector3(s, s, 1f);
+                    srt.anchoredPosition = new Vector2(p.x, p.y) * (1f + v * .35f);
+                    srt.localEulerAngles = new Vector3(0f, 0f, v * 90f);
+                }
+            });
+            rt.gameObject.SetActive(false);
+            cg.alpha = 1f;
         }
 
         /// <summary>Coins shown on the plate per served order (the level reward is still paid on the win screen).</summary>

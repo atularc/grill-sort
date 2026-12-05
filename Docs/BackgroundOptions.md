@@ -28,3 +28,8 @@ Skewer Jam / Food Sort Frenzy 5M+, Grill Match / SkewerTime / Food Sort Puzzle 1
 Files: sources `ArtSource/V2/sheets/bg_opt_<name>.png` (Figma, 10 images), game files
 `Assets/GrillSort/Art/V2/Backgrounds/Options/<name>/`, built by `Tools/ArtPipeline/make_bg_options.py` (counter lines
 in `COUNTERS`). Prompts: end of `Docs/ArtPrompts.md`.
+
+## In use (user pick 2026-12-05): `grillhouse_window`
+Grill House (counter, floor, trays) with the `restaurant` window scene above the counter (cover-scaled into the
+394 px band). Files: `Art/V2/Backgrounds/Options/grillhouse_window/`. Pause button = booster-style cream disc
+(`Art/V2/UI/btn_pause_disc.png`, `Tools/ArtPipeline/make_pause_v2.py`).

@@ -272,7 +272,7 @@ namespace GrillSort
             if (code == -1) return;
             lockRoot.localScale = Vector3.one;
             lockRoot.anchoredPosition = Vector2.zero;
-            foreach (var g in new Graphic[] { lockChains, lockDim, lockSign, lockFood, lockIcon, lockCount }) if (g != null) { var c = g.color; c.a = g == lockDim ? .55f : 1f; g.color = c; }
+            foreach (var g in new Graphic[] { lockChains, lockDim, lockSign, lockFood, lockIcon, lockCount }) if (g != null) { var c = g.color; c.a = 1f; g.color = c; }   // the v3 glass carries its own alpha
             bool countdown = code <= -2;
             if (lockFood != null) { lockFood.gameObject.SetActive(!countdown); if (!countdown) lockFood.sprite = art.foods[code].grilled; }
             if (lockCount != null) { lockCount.gameObject.SetActive(countdown); if (countdown) lockCount.text = Board.CountdownOf(code).ToString(); }

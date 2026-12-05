@@ -59,6 +59,10 @@ namespace GrillSort
         public Button unlockClaim;
 
         [Header("Tips / toast")]
+        [Header("Hard start card")]
+        public CanvasGroup hardCard;
+        public RectTransform hardBand, hardBadge, hardPanel;
+        public TMP_Text hardTitle, hardLine, hardGoodLuck;
         public CanvasGroup tip;
         public TMP_Text tipText;
         public CanvasGroup toast;

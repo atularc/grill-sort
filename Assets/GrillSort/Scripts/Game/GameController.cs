@@ -439,6 +439,7 @@ namespace GrillSort
             UpdateOrders(false);
             RefreshBoosters();
             ShowTip();
+            ShowHardCard();
             StartCoroutine(IntroAnim());
             StartCoroutine(UnlockCard(_levelNumber));
         }
@@ -706,7 +707,7 @@ namespace GrillSort
                     // the bed stays opaque (the sand would show through the coal gaps): it breathes in brightness, and
                     // two shimmer layers (different patches of the bed) pulse out of step on top, so the embers come
                     // alive patch by patch (user 2026-11-21: the first version only dimmed the whole bed)
-                    float k = .56f + heat * .3f;
+                    float k = .8f + heat * .2f;   // brighter (user 2026-12-05: the fire must be visible all the time)
                     gv.coalGlow.color = new Color(k, k * (.9f + heat * .1f), k * (.84f + heat * .16f), 1f);
                     float a = Mathf.Clamp01(Mathf.PerlinNoise(t * 1.3f, i * 2.1f + 40f) * 1.6f - .35f);
                     float b = Mathf.Clamp01(Mathf.PerlinNoise(t * 1.1f + 9f, i * 1.7f + 70f) * 1.6f - .35f);
@@ -822,7 +823,7 @@ namespace GrillSort
                 _selectGlowCo = StartCoroutine(Tween.Fade(v.glow, .5f, .18f));
             }
             if (selectStyle == SelectStyle.Spotlight) Spotlight(g, true);
-            audioManager.Play(art.pick, .8f, 1f + Random.Range(-.05f, .05f));
+            audioManager.Play(art.pick, PickVol, 1f + Random.Range(-.05f, .05f));
             Haptics.Light();
         }
 
@@ -956,7 +957,7 @@ namespace GrillSort
             _dragGrab.y -= 30f; // the grabbed piece sits just above the finger, the rest hangs below it
             v.SetLit(true, art);
             StartCoroutine(Tween.Fade(v.glow, .5f, .18f));
-            audioManager.Play(art.pick, .8f, 1f + Random.Range(-.05f, .05f));
+            audioManager.Play(art.pick, PickVol, 1f + Random.Range(-.05f, .05f));
             Haptics.Light();
             OnDragMove(screen);
         }
@@ -1032,11 +1033,11 @@ namespace GrillSort
             int s0 = _board.MoveStart(moveRule, from, start);
             int group = _board.Count(from) - s0;
             bool matches = _board.IsEmpty(to) || _board.Top(to) == _board.Get(from, s0);
-            if (!matches) return "Match the bottom food to drop here!";
+            if (!matches) return "Drop it on the same food!";
             if (_board.IsLocked(to)) return BlockedMsg(to);
-            if (_board.Capacity - _board.Count(to) < group) return "This tray can't hold that many!";
-            if (!_board.IsEmpty(to) && _board.HasHidden(from, s0, group)) return "Wrapped food can only go on an empty tray!";
-            return "Can't drop there!";
+            if (_board.Capacity - _board.Count(to) < group) return "Not enough room on this tray!";
+            if (!_board.IsEmpty(to) && _board.HasHidden(from, s0, group)) return "Wrapped food needs an empty tray!";
+            return "Not here. Try another tray!";
         }
 
         /// <summary>Invalid drop: the block flies back to where it came from.</summary>
@@ -1159,13 +1160,15 @@ namespace GrillSort
             CheckStuck();
         }
 
+        /// <summary>Food pick / drop tap volumes (user 2026-12-05: with the quieter music the taps were "too high": .8/.85 -> -6 dB).</summary>
+        const float PickVol = .4f, DropVol = .42f;
         float _lastDropSound = -1f, _nextDropSound;
         int _dropStep;
 
         IEnumerator DropSound(float delay, float pitch)
         {
             if (delay > 0f) yield return new WaitForSeconds(delay);
-            audioManager.PlayVariant(art.drops, .85f, pitch);
+            audioManager.PlayVariant(art.drops, DropVol, pitch);
         }
 
         IEnumerator FlyPiece(int flyer, GrillView src, int si, GrillView dst, int ti, int food, float delay, System.Action done)
@@ -1380,7 +1383,7 @@ namespace GrillSort
             if (ui.tip.alpha > 0f) ui.tip.alpha = 0f;
             if (ui.toast.alpha > 0f) ui.toast.alpha = 0f;
             int pieces = _board.Pieces;
-            audioManager.Play(art.sizzle, .55f);   // softer: the serve chime is the star
+            audioManager.Play(art.sizzle, .3f);   // softer (user 2026-12-05: serve sounds were too loud)
             Haptics.Medium();
             // bring the finished tray to the front so its glow, sparkles, steam and "Perfect!" are not hidden behind the
             // trays to its right (user 2026-11-21); the fly layer stays on top of everything
@@ -1609,12 +1612,12 @@ namespace GrillSort
             });
             Morph(1f);
             var p1 = new Vector2((pOut.x + p2.x) * .5f, Mathf.Max(pOut.y, p2.y) + 90f);
-            audioManager.Play(art.whoosh, .35f, 1.05f);
+            audioManager.Play(art.whoosh, .2f, 1.05f);
             yield return Tween.Run(.36f, k => Place(Bez(pOut, p1, p2, k), Mathf.Lerp(sMid, s2, k), tilt2), Ease.InOutCubic);
             Place(p2, s2, tilt2);
             if (serveSlowMotion > 0f) Time.timeScale = oldTimeScale;
             sk.gameObject.SetActive(false);
-            audioManager.Play(art.serve, .65f);   // THE order-served sound (one clean chime; softer, user 2026-12-05)
+            audioManager.Play(art.serve, .6f);   // soft low swell (user pick 2026-12-05, option D pitched down); the old chime was hated
             if (toPlate) StartCoroutine(PlateLanded(c, fa, pieces, sk.PieceWidth));
             else StartCoroutine(Tween.Bounce(c.bubble, .14f, .22f, c.bubbleScale));
         }
@@ -2158,7 +2161,7 @@ namespace GrillSort
                 _hintCo = StartCoroutine(HintAnim(m.Value));
             }
             else if (dead) ShowStuck();
-            else Toast("No hint found here. Try Undo!");
+            else Toast("No good move from here. Try Undo!");
         }
 
         // Shuffle (fixed 2026-12-01, user: "the bottom buttons are stucking the game"): it used to try up to 40 boards with a
@@ -2224,9 +2227,9 @@ namespace GrillSort
             if (level != _levelNumber) yield break;   // LoadLevel already reset everything
             _busy = false;
             if (_won) yield break;
-            if (task.IsFaulted) { Debug.LogException(task.Exception); Toast("Couldn't shuffle. Try Undo!"); yield break; }
+            if (task.IsFaulted) { Debug.LogException(task.Exception); Toast("Shuffle can't help here. Try Undo!"); yield break; }
             var best = task.Result;
-            if (best == null) { Toast("Couldn't shuffle. Try Undo!"); yield break; }
+            if (best == null) { Toast("Shuffle can't help here. Try Undo!"); yield break; }
             _board = best;
             _history.Clear();
             SyncVisFromBoard();
@@ -2297,7 +2300,7 @@ namespace GrillSort
         /// <summary>Food can still move, but the orders can't all be filled any more: say so and point at Undo.</summary>
         void WarnDead(bool first)
         {
-            Toast(first ? "These orders can't all be filled now. Try Undo!" : "Still stuck. Tap Undo to go back!", 3.5f);
+            Toast(first ? "Tricky spot! Undo a move to find a better way." : "Still tricky. Tap Undo to step back!", 3.5f);
             audioManager.Play(art.invalid, .5f, .9f);
             if (ui.boosters.Length > 0) StartCoroutine(PulseUndo());
         }
@@ -2322,8 +2325,8 @@ namespace GrillSort
             ui.stuckPrice.text = StuckPriceFor.ToString();
             if (ui.stuckReason != null)
                 ui.stuckReason.text = _board.HasAnyMove(moveRule)
-                    ? "You can still move food, but these orders can't all be filled anymore."
-                    : "No food can be moved anywhere.";
+                    ? "These orders can't all be served from here."
+                    : "No food can move right now.";
             ShowStuckPage(true);
             AllWorried();
             audioManager.Play(art.fail, .8f);
@@ -2334,7 +2337,7 @@ namespace GrillSort
         {
             ui.stuckOffer.gameObject.SetActive(offer);
             ui.stuckGiveUp.gameObject.SetActive(!offer);
-            ui.stuckTitle.text = offer ? "You're Stuck!" : "Give Up?";
+            ui.stuckTitle.text = offer ? "So Close!" : "Give Up?";
             if (ui.stuckReason != null) ui.stuckReason.gameObject.SetActive(offer);
             var rt = offer ? ui.stuckOffer : ui.stuckGiveUp;
             rt.localScale = Vector3.one * .9f;
@@ -2387,7 +2390,7 @@ namespace GrillSort
                     StartCoroutine(Tween.Scale(v.slots[s], Vector3.one, .3f + s * .03f, t => Ease.OutBack(t)));
                 }
             }
-            audioManager.Play(art.pick, .6f, .9f);
+            audioManager.Play(art.pick, PickVol * .75f, .9f);
         }
 
         // ------------------------------------------------------------------ hints & tips
@@ -2553,34 +2556,17 @@ namespace GrillSort
         /// <summary>The tier (demo) or "HARD" tag under the level pill: red on Hard levels, green otherwise (Sort Streak: Hard every 5th level).</summary>
         void ShowTierTag()
         {
-            if (ui.tierTag == null) return;
-            // demo: every tier; the 50 levels (iKame curve): only HARD / VERY HARD
-            string tag = !string.IsNullOrEmpty(_level.tier) && DemoOn ? _level.tier
-                : _level.hard ? (_level.tier == "Very Hard" ? "Very Hard" : "Hard") : "";
-            ui.tierTag.gameObject.SetActive(!string.IsNullOrEmpty(tag));
-            if (string.IsNullOrEmpty(tag)) return;
-            ui.tierTagText.text = tag.ToUpperInvariant();
-            ui.tierTag.color = _level.hard ? new Color32(215, 38, 61, 255) : new Color32(46, 160, 87, 255);
-            float w = Mathf.Max(120f, ui.tierTagText.GetPreferredValues(ui.tierTagText.text).x + 40f);
-            ui.tierTag.rectTransform.sizeDelta = new Vector2(w, ui.tierTag.rectTransform.sizeDelta.y);
-            ui.tierTagText.rectTransform.sizeDelta = new Vector2(w, ui.tierTagText.rectTransform.sizeDelta.y);
+            // user 2026-12-05: no "HARD" / "VERY HARD" label anywhere; a Hard level opens with the start card instead
+            if (ui.tierTag != null) ui.tierTag.gameObject.SetActive(false);
         }
 
         /// <summary>Opening line for a demo tier / a Hard level (honest wording, no made-up player stats).</summary>
         string SpecialTip()
         {
-            if (DemoOn)
-                switch (_level.tier)
-                {
-                    case "Easy": return "Easy: drag food to fill each customer's tray!";
-                    case "Medium": return "Wrapped food shows what it is when it reaches the bottom!";
-                    case "Hard": return "Hard level! Think before every move. Coins x2!";
-                    case "Very Hard": return "Very Hard! The locked tray opens when you serve the food on its sign. Coins x2!";
-                    case "Super Hard": return "Super Hard! Trays of 6 and look-alike food. Good luck! Coins x2!";
-                }
+            if (DemoOn && _level.tier == "Easy") return "Drag food to fill each customer's tray!";
+            if (DemoOn && _level.tier == "Medium") return "Wrapped food shows what it is when it reaches the bottom!";
             if (!string.IsNullOrEmpty(_level.intro)) return _level.intro;   // a level that teaches something new
-            if (_level.hard && _level.tier == "Very Hard") return "Very Hard level! Plan every move. Coins x2!";
-            return _level.hard ? "Hard level! Think before every move. Coins x2!" : null;
+            return null;   // Hard levels: ShowHardCard (user 2026-12-05: never a "Very Hard, plan every move" warning)
         }
 
         void ShowTip()

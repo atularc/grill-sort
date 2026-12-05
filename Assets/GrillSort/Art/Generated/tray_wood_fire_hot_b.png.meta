@@ -1,0 +1,2831 @@
+fileFormatVersion: 2
+guid: 58dc310234db2b64d935f95de18e263f
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 7387931090453679862
+    second: tray_wood_fire_hot_b_0
+  - first:
+      213: -4071602882663112262
+    second: tray_wood_fire_hot_b_1
+  - first:
+      213: 3014600290885479340
+    second: tray_wood_fire_hot_b_2
+  - first:
+      213: 4829231776091812610
+    second: tray_wood_fire_hot_b_3
+  - first:
+      213: 8958900624722133905
+    second: tray_wood_fire_hot_b_4
+  - first:
+      213: -3454225577059654747
+    second: tray_wood_fire_hot_b_5
+  - first:
+      213: 8108214942730576928
+    second: tray_wood_fire_hot_b_6
+  - first:
+      213: -6488399826039750130
+    second: tray_wood_fire_hot_b_7
+  - first:
+      213: -8123507779906544604
+    second: tray_wood_fire_hot_b_8
+  - first:
+      213: 881292339886524721
+    second: tray_wood_fire_hot_b_9
+  - first:
+      213: -5806503640669180522
+    second: tray_wood_fire_hot_b_10
+  - first:
+      213: 411688180879183946
+    second: tray_wood_fire_hot_b_11
+  - first:
+      213: -261879752831491975
+    second: tray_wood_fire_hot_b_12
+  - first:
+      213: 5714589663773049775
+    second: tray_wood_fire_hot_b_13
+  - first:
+      213: -878832198974478378
+    second: tray_wood_fire_hot_b_14
+  - first:
+      213: -1130048940881789900
+    second: tray_wood_fire_hot_b_15
+  - first:
+      213: 1966460746436425896
+    second: tray_wood_fire_hot_b_16
+  - first:
+      213: -1613913815350804641
+    second: tray_wood_fire_hot_b_17
+  - first:
+      213: -4758276697110636916
+    second: tray_wood_fire_hot_b_18
+  - first:
+      213: -1811610675759254179
+    second: tray_wood_fire_hot_b_19
+  - first:
+      213: -5125498887765771238
+    second: tray_wood_fire_hot_b_20
+  - first:
+      213: 8229014732928521157
+    second: tray_wood_fire_hot_b_21
+  - first:
+      213: 5358138337258422137
+    second: tray_wood_fire_hot_b_22
+  - first:
+      213: -594603142782564233
+    second: tray_wood_fire_hot_b_23
+  - first:
+      213: -3490710380741821254
+    second: tray_wood_fire_hot_b_24
+  - first:
+      213: -6100625419985821626
+    second: tray_wood_fire_hot_b_25
+  - first:
+      213: -704706745763580686
+    second: tray_wood_fire_hot_b_26
+  - first:
+      213: -6319689630103484274
+    second: tray_wood_fire_hot_b_27
+  - first:
+      213: 6096631789645166000
+    second: tray_wood_fire_hot_b_28
+  - first:
+      213: -2135901727670231629
+    second: tray_wood_fire_hot_b_29
+  - first:
+      213: 2878986268391077469
+    second: tray_wood_fire_hot_b_30
+  - first:
+      213: 3238633183641194247
+    second: tray_wood_fire_hot_b_31
+  - first:
+      213: -5698129224739456292
+    second: tray_wood_fire_hot_b_32
+  - first:
+      213: -1757743485534273120
+    second: tray_wood_fire_hot_b_33
+  - first:
+      213: 7851057161638127541
+    second: tray_wood_fire_hot_b_34
+  - first:
+      213: -8188599537685463907
+    second: tray_wood_fire_hot_b_35
+  - first:
+      213: -6392669170615138633
+    second: tray_wood_fire_hot_b_36
+  - first:
+      213: -1295618926991149280
+    second: tray_wood_fire_hot_b_37
+  - first:
+      213: -1095071173523719599
+    second: tray_wood_fire_hot_b_38
+  - first:
+      213: 4232973028738242734
+    second: tray_wood_fire_hot_b_39
+  - first:
+      213: -1456993405816714251
+    second: tray_wood_fire_hot_b_40
+  - first:
+      213: -8211358595598298147
+    second: tray_wood_fire_hot_b_41
+  - first:
+      213: -6385433085601544148
+    second: tray_wood_fire_hot_b_42
+  - first:
+      213: 1800901742540193490
+    second: tray_wood_fire_hot_b_43
+  - first:
+      213: -963528641950140266
+    second: tray_wood_fire_hot_b_44
+  - first:
+      213: 1257571182515923417
+    second: tray_wood_fire_hot_b_45
+  - first:
+      213: 1483861776348233408
+    second: tray_wood_fire_hot_b_46
+  - first:
+      213: -6673978530287780352
+    second: tray_wood_fire_hot_b_47
+  - first:
+      213: -687621840961130424
+    second: tray_wood_fire_hot_b_48
+  - first:
+      213: 8924680783206118770
+    second: tray_wood_fire_hot_b_49
+  - first:
+      213: -2861043751631547123
+    second: tray_wood_fire_hot_b_50
+  - first:
+      213: 3843234292901245218
+    second: tray_wood_fire_hot_b_51
+  - first:
+      213: 6325598351926975721
+    second: tray_wood_fire_hot_b_52
+  - first:
+      213: -4920977692211246138
+    second: tray_wood_fire_hot_b_53
+  - first:
+      213: 4482747075623935374
+    second: tray_wood_fire_hot_b_54
+  - first:
+      213: 3526877362224839816
+    second: tray_wood_fire_hot_b_55
+  - first:
+      213: 6699300426188933787
+    second: tray_wood_fire_hot_b_56
+  - first:
+      213: -4917369013122620257
+    second: tray_wood_fire_hot_b_57
+  - first:
+      213: -4870058290260764476
+    second: tray_wood_fire_hot_b_58
+  - first:
+      213: -7951112083115645866
+    second: tray_wood_fire_hot_b_59
+  - first:
+      213: -242831654889210568
+    second: tray_wood_fire_hot_b_60
+  - first:
+      213: 5925536578836930994
+    second: tray_wood_fire_hot_b_61
+  - first:
+      213: 5443316742651605973
+    second: tray_wood_fire_hot_b_62
+  - first:
+      213: 4694702519022306009
+    second: tray_wood_fire_hot_b_63
+  - first:
+      213: 8175048090731020770
+    second: tray_wood_fire_hot_b_64
+  - first:
+      213: 84411107495412474
+    second: tray_wood_fire_hot_b_65
+  - first:
+      213: -2044937726151229783
+    second: tray_wood_fire_hot_b_66
+  - first:
+      213: 1105294663370362561
+    second: tray_wood_fire_hot_b_67
+  - first:
+      213: -7965886281913312394
+    second: tray_wood_fire_hot_b_68
+  - first:
+      213: 7133207978543496622
+    second: tray_wood_fire_hot_b_69
+  - first:
+      213: -2809790785054273254
+    second: tray_wood_fire_hot_b_70
+  - first:
+      213: -7825409804265944066
+    second: tray_wood_fire_hot_b_71
+  - first:
+      213: 7447877445308150464
+    second: tray_wood_fire_hot_b_72
+  - first:
+      213: -7826730011770099732
+    second: tray_wood_fire_hot_b_73
+  - first:
+      213: -2772562570514457167
+    second: tray_wood_fire_hot_b_74
+  - first:
+      213: 6410960289356422817
+    second: tray_wood_fire_hot_b_75
+  - first:
+      213: 1207756035091828287
+    second: tray_wood_fire_hot_b_76
+  - first:
+      213: 6953348300088146411
+    second: tray_wood_fire_hot_b_77
+  - first:
+      213: 8375802005945209447
+    second: tray_wood_fire_hot_b_78
+  - first:
+      213: -6298656071782914519
+    second: tray_wood_fire_hot_b_79
+  - first:
+      213: -1546451808110856267
+    second: tray_wood_fire_hot_b_80
+  - first:
+      213: 9010276240651901615
+    second: tray_wood_fire_hot_b_81
+  - first:
+      213: -4226617734258191691
+    second: tray_wood_fire_hot_b_82
+  - first:
+      213: 8469087613878218828
+    second: tray_wood_fire_hot_b_83
+  - first:
+      213: -2910537609040427455
+    second: tray_wood_fire_hot_b_84
+  - first:
+      213: -2122027830265508363
+    second: tray_wood_fire_hot_b_85
+  - first:
+      213: 8155693558654527209
+    second: tray_wood_fire_hot_b_86
+  - first:
+      213: 2293970144253409851
+    second: tray_wood_fire_hot_b_87
+  - first:
+      213: -7773289096431386247
+    second: tray_wood_fire_hot_b_88
+  - first:
+      213: -2684048206138256208
+    second: tray_wood_fire_hot_b_89
+  - first:
+      213: 1942908494852271177
+    second: tray_wood_fire_hot_b_90
+  - first:
+      213: 2302616250204504409
+    second: tray_wood_fire_hot_b_91
+  - first:
+      213: -1837162456062101216
+    second: tray_wood_fire_hot_b_92
+  - first:
+      213: 2447913953155323904
+    second: tray_wood_fire_hot_b_93
+  - first:
+      213: -9034028012401017495
+    second: tray_wood_fire_hot_b_94
+  - first:
+      213: -7614449903583680394
+    second: tray_wood_fire_hot_b_95
+  - first:
+      213: 8027564976756140537
+    second: tray_wood_fire_hot_b_96
+  - first:
+      213: -3339384645357092497
+    second: tray_wood_fire_hot_b_97
+  - first:
+      213: -7821292674653187774
+    second: tray_wood_fire_hot_b_98
+  - first:
+      213: 5344357556898358762
+    second: tray_wood_fire_hot_b_99
+  - first:
+      213: -8531939784719029726
+    second: tray_wood_fire_hot_b_100
+  - first:
+      213: -3984097122499575494
+    second: tray_wood_fire_hot_b_101
+  - first:
+      213: -4069513079459155398
+    second: tray_wood_fire_hot_b_102
+  - first:
+      213: 7411348683795528455
+    second: tray_wood_fire_hot_b_103
+  - first:
+      213: 5519892591770964464
+    second: tray_wood_fire_hot_b_104
+  - first:
+      213: 309981358612744806
+    second: tray_wood_fire_hot_b_105
+  - first:
+      213: 3103320785017352922
+    second: tray_wood_fire_hot_b_106
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: 50
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: 50
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_0
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 1420
+        width: 158
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6fe4e8f0f24378660800000000000000
+      internalID: 7387931090453679862
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_1
+      rect:
+        serializedVersion: 2
+        x: 71
+        y: 1418
+        width: 18
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab1a86020c2ce77c0800000000000000
+      internalID: -4071602882663112262
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_2
+      rect:
+        serializedVersion: 2
+        x: 123
+        y: 1418
+        width: 39
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: caba4061ef206d920800000000000000
+      internalID: 3014600290885479340
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_3
+      rect:
+        serializedVersion: 2
+        x: 209
+        y: 1418
+        width: 105
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2033bf7c6b0e40340800000000000000
+      internalID: 4829231776091812610
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_4
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 1340
+        width: 143
+        height: 67
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1938692e6a8645c70800000000000000
+      internalID: 8958900624722133905
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_5
+      rect:
+        serializedVersion: 2
+        x: 213
+        y: 1374
+        width: 101
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a36a4193202010d0800000000000000
+      internalID: -3454225577059654747
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_6
+      rect:
+        serializedVersion: 2
+        x: 215
+        y: 1357
+        width: 31
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 02468fff78a268070800000000000000
+      internalID: 8108214942730576928
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_7
+      rect:
+        serializedVersion: 2
+        x: 113
+        y: 1333
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e02c1383cb294f5a0800000000000000
+      internalID: -6488399826039750130
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_8
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 1326
+        width: 45
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 42c5c80e6b0834f80800000000000000
+      internalID: -8123507779906544604
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_9
+      rect:
+        serializedVersion: 2
+        x: 147
+        y: 1297
+        width: 167
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 139853eb6bafa3c00800000000000000
+      internalID: 881292339886524721
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_10
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 1278
+        width: 23
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 69da6e6f3b72b6fa0800000000000000
+      internalID: -5806503640669180522
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_11
+      rect:
+        serializedVersion: 2
+        x: 87
+        y: 1237
+        width: 117
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a40d783283c96b500800000000000000
+      internalID: 411688180879183946
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_12
+      rect:
+        serializedVersion: 2
+        x: 90
+        y: 1297
+        width: 26
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 970ac9690cd9d5cf0800000000000000
+      internalID: -261879752831491975
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_13
+      rect:
+        serializedVersion: 2
+        x: 294
+        y: 1279
+        width: 20
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa3cf42a50d4e4f40800000000000000
+      internalID: 5714589663773049775
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_14
+      rect:
+        serializedVersion: 2
+        x: 297
+        y: 1240
+        width: 17
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6d763f275c2cdc3f0800000000000000
+      internalID: -878832198974478378
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_15
+      rect:
+        serializedVersion: 2
+        x: 52
+        y: 1239
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 43c3febb9724150f0800000000000000
+      internalID: -1130048940881789900
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_16
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 1237
+        width: 48
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a8b71051a54a4b10800000000000000
+      internalID: 1966460746436425896
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_17
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 1176
+        width: 74
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f5f7be19fe93a99e0800000000000000
+      internalID: -1613913815350804641
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_18
+      rect:
+        serializedVersion: 2
+        x: 167
+        y: 1220
+        width: 106
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c8693bded8437fdb0800000000000000
+      internalID: -4758276697110636916
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_19
+      rect:
+        serializedVersion: 2
+        x: 171
+        y: 1177
+        width: 103
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d55701050bddbd6e0800000000000000
+      internalID: -1811610675759254179
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_20
+      rect:
+        serializedVersion: 2
+        x: 255
+        y: 1213
+        width: 21
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a1cbf0aeae19ed8b0800000000000000
+      internalID: -5125498887765771238
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_21
+      rect:
+        serializedVersion: 2
+        x: 289
+        y: 1218
+        width: 23
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5c319a7ec45533270800000000000000
+      internalID: 8229014732928521157
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_22
+      rect:
+        serializedVersion: 2
+        x: 299
+        y: 1181
+        width: 13
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97fb0b9dd6eeb5a40800000000000000
+      internalID: 5358138337258422137
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_23
+      rect:
+        serializedVersion: 2
+        x: 52
+        y: 1197
+        width: 8
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7784d1c879b8fb7f0800000000000000
+      internalID: -594603142782564233
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_24
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 1159
+        width: 21
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: abc7d1e37618e8fc0800000000000000
+      internalID: -3490710380741821254
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_25
+      rect:
+        serializedVersion: 2
+        x: 52
+        y: 1142
+        width: 13
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 640e606c089365ba0800000000000000
+      internalID: -6100625419985821626
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_26
+      rect:
+        serializedVersion: 2
+        x: 107
+        y: 1114
+        width: 113
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2f4b0fbc2f06836f0800000000000000
+      internalID: -704706745763580686
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_27
+      rect:
+        serializedVersion: 2
+        x: 289
+        y: 1114
+        width: 25
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e8846fab3c3fb48a0800000000000000
+      internalID: -6319689630103484274
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_28
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 1116
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0b57724bf469b9450800000000000000
+      internalID: 6096631789645166000
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_29
+      rect:
+        serializedVersion: 2
+        x: 236
+        y: 1114
+        width: 41
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3bd9217f1b0cb52e0800000000000000
+      internalID: -2135901727670231629
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_30
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 1033
+        width: 84
+        height: 71
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d567da0f1c634f720800000000000000
+      internalID: 2878986268391077469
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_31
+      rect:
+        serializedVersion: 2
+        x: 190
+        y: 1052
+        width: 84
+        height: 49
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 70fc9b4b8bfe1fc20800000000000000
+      internalID: 3238633183641194247
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_32
+      rect:
+        serializedVersion: 2
+        x: 290
+        y: 1090
+        width: 24
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cdaf12bf8ad2ce0b0800000000000000
+      internalID: -5698129224739456292
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_33
+      rect:
+        serializedVersion: 2
+        x: 151
+        y: 1054
+        width: 14
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0a10972ec9d3b97e0800000000000000
+      internalID: -1757743485534273120
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_34
+      rect:
+        serializedVersion: 2
+        x: 179
+        y: 1054
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5b72abe44ee84fc60800000000000000
+      internalID: 7851057161638127541
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_35
+      rect:
+        serializedVersion: 2
+        x: 244
+        y: 990
+        width: 70
+        height: 73
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9c74540b104c5e80800000000000000
+      internalID: -8188599537685463907
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_36
+      rect:
+        serializedVersion: 2
+        x: 105
+        y: 990
+        width: 111
+        height: 52
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b6c4e6524da847a0800000000000000
+      internalID: -6392669170615138633
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_37
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 932
+        width: 22
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0277b6c4379050ee0800000000000000
+      internalID: -1295618926991149280
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_38
+      rect:
+        serializedVersion: 2
+        x: 113
+        y: 966
+        width: 14
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 15a3952d1968dc0f0800000000000000
+      internalID: -1095071173523719599
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_39
+      rect:
+        serializedVersion: 2
+        x: 159
+        y: 930
+        width: 155
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ea890c9da8a8eba30800000000000000
+      internalID: 4232973028738242734
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_40
+      rect:
+        serializedVersion: 2
+        x: 93
+        y: 930
+        width: 31
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5fb45368738b7cbe0800000000000000
+      internalID: -1456993405816714251
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_41
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 902
+        width: 20
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd3530aecd46b0e80800000000000000
+      internalID: -8211358595598298147
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_42
+      rect:
+        serializedVersion: 2
+        x: 78
+        y: 892
+        width: 27
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c2881bba0726267a0800000000000000
+      internalID: -6385433085601544148
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_43
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 870
+        width: 162
+        height: 49
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2de7d7fd7961ef810800000000000000
+      internalID: 1800901742540193490
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_44
+      rect:
+        serializedVersion: 2
+        x: 296
+        y: 898
+        width: 18
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 698b5ad1ecbd0a2f0800000000000000
+      internalID: -963528641950140266
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_45
+      rect:
+        serializedVersion: 2
+        x: 52
+        y: 808
+        width: 151
+        height: 52
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9d921add35ac37110800000000000000
+      internalID: 1257571182515923417
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_46
+      rect:
+        serializedVersion: 2
+        x: 292
+        y: 853
+        width: 20
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0ce340b7c6cb79410800000000000000
+      internalID: 1483861776348233408
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_47
+      rect:
+        serializedVersion: 2
+        x: 234
+        y: 808
+        width: 80
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00efc9f03e34163a0800000000000000
+      internalID: -6673978530287780352
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_48
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 791
+        width: 20
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 84036bd24931576f0800000000000000
+      internalID: -687621840961130424
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_49
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 773
+        width: 17
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 27571c823e5dadb70800000000000000
+      internalID: 8924680783206118770
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_50
+      rect:
+        serializedVersion: 2
+        x: 62
+        y: 778
+        width: 14
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d059629cdd78b48d0800000000000000
+      internalID: -2861043751631547123
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_51
+      rect:
+        serializedVersion: 2
+        x: 88
+        y: 758
+        width: 31
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2217af02a39e55530800000000000000
+      internalID: 3843234292901245218
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_52
+      rect:
+        serializedVersion: 2
+        x: 155
+        y: 746
+        width: 107
+        height: 52
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ec5766cf2a09c750800000000000000
+      internalID: 6325598351926975721
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_53
+      rect:
+        serializedVersion: 2
+        x: 293
+        y: 781
+        width: 21
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6cb80248cdc25bbb0800000000000000
+      internalID: -4920977692211246138
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_54
+      rect:
+        serializedVersion: 2
+        x: 302
+        y: 748
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e8d5c74f6bae53e30800000000000000
+      internalID: 4482747075623935374
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_55
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 695
+        width: 20
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 88c37c5564cf1f030800000000000000
+      internalID: 3526877362224839816
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_56
+      rect:
+        serializedVersion: 2
+        x: 95
+        y: 685
+        width: 102
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b9a4d924e32b8fc50800000000000000
+      internalID: 6699300426188933787
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_57
+      rect:
+        serializedVersion: 2
+        x: 229
+        y: 685
+        width: 50
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f9420579feef1cbb0800000000000000
+      internalID: -4917369013122620257
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_58
+      rect:
+        serializedVersion: 2
+        x: 291
+        y: 689
+        width: 23
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4c89f85a9c31a6cb0800000000000000
+      internalID: -4870058290260764476
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_59
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 665
+        width: 20
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 654639cefa9f7a190800000000000000
+      internalID: -7951112083115645866
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_60
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 661
+        width: 11
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 83dbb1e75e941acf0800000000000000
+      internalID: -242831654889210568
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_61
+      rect:
+        serializedVersion: 2
+        x: 162
+        y: 623
+        width: 152
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2b1a825af1cbb3250800000000000000
+      internalID: 5925536578836930994
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_62
+      rect:
+        serializedVersion: 2
+        x: 169
+        y: 668
+        width: 77
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d37fadccbb8a8b40800000000000000
+      internalID: 5443316742651605973
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_63
+      rect:
+        serializedVersion: 2
+        x: 295
+        y: 667
+        width: 17
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9d2c474411fe62140800000000000000
+      internalID: 4694702519022306009
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_64
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 623
+        width: 19
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e102cddcea937170800000000000000
+      internalID: 8175048090731020770
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_65
+      rect:
+        serializedVersion: 2
+        x: 83
+        y: 623
+        width: 38
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: af28c5d7473eb2100800000000000000
+      internalID: 84411107495412474
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_66
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 585
+        width: 24
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9aef5fcf8fbee93e0800000000000000
+      internalID: -2044937726151229783
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_67
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 542
+        width: 161
+        height: 68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ce4356e3abc65f00800000000000000
+      internalID: 1105294663370362561
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_68
+      rect:
+        serializedVersion: 2
+        x: 249
+        y: 600
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 67b5665b1ac737190800000000000000
+      internalID: -7965886281913312394
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_69
+      rect:
+        serializedVersion: 2
+        x: 296
+        y: 598
+        width: 18
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ead3116fcde3ef260800000000000000
+      internalID: 7133207978543496622
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_70
+      rect:
+        serializedVersion: 2
+        x: 90
+        y: 531
+        width: 14
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a119cabfa2e9109d0800000000000000
+      internalID: -2809790785054273254
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_71
+      rect:
+        serializedVersion: 2
+        x: 142
+        y: 499
+        width: 124
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: efb8eda6e3f866390800000000000000
+      internalID: -7825409804265944066
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_72
+      rect:
+        serializedVersion: 2
+        x: 241
+        y: 563
+        width: 28
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c27c32731d2c5760800000000000000
+      internalID: 7447877445308150464
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_73
+      rect:
+        serializedVersion: 2
+        x: 290
+        y: 532
+        width: 24
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ce7ed87a58ed16390800000000000000
+      internalID: -7826730011770099732
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_74
+      rect:
+        serializedVersion: 2
+        x: 76
+        y: 499
+        width: 65
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1bd11f22801e589d0800000000000000
+      internalID: -2772562570514457167
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_75
+      rect:
+        serializedVersion: 2
+        x: 304
+        y: 502
+        width: 10
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ae993c9a6e48f850800000000000000
+      internalID: 6410960289356422817
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_76
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 461
+        width: 26
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f3e8bf607bfc2c010800000000000000
+      internalID: 1207756035091828287
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_77
+      rect:
+        serializedVersion: 2
+        x: 84
+        y: 411
+        width: 228
+        height: 78
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: be9f15240714f7060800000000000000
+      internalID: 6953348300088146411
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_78
+      rect:
+        serializedVersion: 2
+        x: 286
+        y: 474
+        width: 23
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7625e592c83dc3470800000000000000
+      internalID: 8375802005945209447
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_79
+      rect:
+        serializedVersion: 2
+        x: 297
+        y: 459
+        width: 17
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 926a507acada698a0800000000000000
+      internalID: -6298656071782914519
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_80
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 418
+        width: 24
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5b7ba432646e98ae0800000000000000
+      internalID: -1546451808110856267
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_81
+      rect:
+        serializedVersion: 2
+        x: 123
+        y: 377
+        width: 111
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: faad23c908eea0d70800000000000000
+      internalID: 9010276240651901615
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_82
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 377
+        width: 9
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5b29c2470990855c0800000000000000
+      internalID: -4226617734258191691
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_83
+      rect:
+        serializedVersion: 2
+        x: 66
+        y: 377
+        width: 31
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c403fdc405e388570800000000000000
+      internalID: 8469087613878218828
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_84
+      rect:
+        serializedVersion: 2
+        x: 247
+        y: 379
+        width: 20
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1460bbb1771bb97d0800000000000000
+      internalID: -2910537609040427455
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_85
+      rect:
+        serializedVersion: 2
+        x: 294
+        y: 377
+        width: 20
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5fd088d6eea0d82e0800000000000000
+      internalID: -2122027830265508363
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_86
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 357
+        width: 26
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e66b84b418de2170800000000000000
+      internalID: 8155693558654527209
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_87
+      rect:
+        serializedVersion: 2
+        x: 65
+        y: 325
+        width: 89
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b3a739531b1d5df10800000000000000
+      internalID: 2293970144253409851
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_88
+      rect:
+        serializedVersion: 2
+        x: 203
+        y: 316
+        width: 88
+        height: 45
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9714ace50cabf1490800000000000000
+      internalID: -7773289096431386247
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_89
+      rect:
+        serializedVersion: 2
+        x: 215
+        y: 359
+        width: 99
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0b4da11906850cad0800000000000000
+      internalID: -2684048206138256208
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_90
+      rect:
+        serializedVersion: 2
+        x: 291
+        y: 337
+        width: 23
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 94c22ca6bf896fa10800000000000000
+      internalID: 1942908494852271177
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_91
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 337
+        width: 13
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9514b7f974984ff10800000000000000
+      internalID: 2302616250204504409
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_92
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 296
+        width: 21
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 029fbbbda761186e0800000000000000
+      internalID: -1837162456062101216
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_93
+      rect:
+        serializedVersion: 2
+        x: 113
+        y: 254
+        width: 123
+        height: 52
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0089b8255ccb8f120800000000000000
+      internalID: 2447913953155323904
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_94
+      rect:
+        serializedVersion: 2
+        x: 293
+        y: 296
+        width: 21
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 96db8e5136fa0a280800000000000000
+      internalID: -9034028012401017495
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_95
+      rect:
+        serializedVersion: 2
+        x: 66
+        y: 256
+        width: 9
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 67823e0e72a045690800000000000000
+      internalID: -7614449903583680394
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_96
+      rect:
+        serializedVersion: 2
+        x: 268
+        y: 254
+        width: 46
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f9aae280d3a76f60800000000000000
+      internalID: 8027564976756140537
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_97
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 192
+        width: 215
+        height: 52
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f61c81d9b5f18a1d0800000000000000
+      internalID: -3339384645357092497
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_98
+      rect:
+        serializedVersion: 2
+        x: 217
+        y: 220
+        width: 27
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2419eea50cf257390800000000000000
+      internalID: -7821292674653187774
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_99
+      rect:
+        serializedVersion: 2
+        x: 265
+        y: 193
+        width: 49
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ae5e993e1e8fa2a40800000000000000
+      internalID: 5344357556898358762
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_100
+      rect:
+        serializedVersion: 2
+        x: 52
+        y: 206
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 22aacce48f5789980800000000000000
+      internalID: -8531939784719029726
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_101
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 138
+        width: 24
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a31c1c696c4a5b8c0800000000000000
+      internalID: -3984097122499575494
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_102
+      rect:
+        serializedVersion: 2
+        x: 139
+        y: 138
+        width: 76
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a32f70a5a6f2687c0800000000000000
+      internalID: -4069513079459155398
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_103
+      rect:
+        serializedVersion: 2
+        x: 242
+        y: 151
+        width: 41
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 70bf0346c566ad660800000000000000
+      internalID: 7411348683795528455
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_104
+      rect:
+        serializedVersion: 2
+        x: 280
+        y: 174
+        width: 34
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0f191da01199a9c40800000000000000
+      internalID: 5519892591770964464
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_105
+      rect:
+        serializedVersion: 2
+        x: 296
+        y: 138
+        width: 18
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 66a0b1f37664d4400800000000000000
+      internalID: 309981358612744806
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tray_wood_fire_hot_b_106
+      rect:
+        serializedVersion: 2
+        x: 261
+        y: 138
+        width: 7
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ad2bb07dfc5311b20800000000000000
+      internalID: 3103320785017352922
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable: {}
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
