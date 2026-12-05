@@ -6,7 +6,7 @@ from the lip, a soft inner light at the top and a soft inner shade at the bottom
 Design only, nothing in the game changes.
 Out: Docs/Mockups/V2-Popups-Ref.png (+ Build/Shots/popup2_<palette>_<kind>.png)
 Run: python -I Tools/ArtPipeline/make_popup_mockups_v2.py"""
-import os, math
+import os, math, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageChops
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -83,6 +83,9 @@ def label(base, xy, s, size, fill, stroke=None, sw=0, drop=0):
     d.text((x, y), s, font=f, fill=fill, anchor="mm", stroke_width=sw * K, stroke_fill=stroke)
 
 def glyph(base, name, cx, cy, size, shade):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import toggle_icons
+    g = toggle_icons.render(name, size * K, tuple(shade))
+    base.alpha_composite(g, S(cx - size / 2, cy - size / 2)); return
     g = Image.open(os.path.join(UI, f"glyph_{name}.png")).convert("RGBA").resize((size * K, size * K), Image.LANCZOS)
     sh = Image.new("RGBA", g.size, shade + (0,)); sh.putalpha(g.getchannel("A").point(lambda v: v * .5))
     base.alpha_composite(sh, S(cx - size / 2, cy - size / 2 + 4)); base.alpha_composite(g, S(cx - size / 2, cy - size / 2))
@@ -145,7 +148,7 @@ def settings(p, bg):
     well(im, (200, 900, 880, 1215))
     for x, g, l in ((320, "sound", "Sound"), (540, "music", "Music"), (760, "vibrate", "Haptic")):
         pillow(im, (x - 82, 930, x + 82, 1090), 36, p["tile"], lip=14, ow=4)
-        glyph(im, g, x, 1002, 92, p["tile"][3])
+        glyph(im, g, x, 1004, 118, p["tile"][3])
         label(im, (x, 1150), l, 44, p["label"])
     button(im, 362, 1340, 310, 140, BTN_GREEN, "Home")
     button(im, 718, 1340, 310, 140, BTN_YELLOW, "Retry")
