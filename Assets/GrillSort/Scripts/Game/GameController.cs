@@ -2669,7 +2669,6 @@ namespace GrillSort
         {
             p.gameObject.SetActive(true);
             p.alpha = 0f; p.blocksRaycasts = true; p.interactable = true;
-            if (art.popup != null) audioManager.Play(art.popup, .8f);
             ui.StartCoroutine(Tween.Fade(p, 1f, .2f));
             panel.localScale = Vector3.one * .6f;
             ui.StartCoroutine(Tween.Scale(panel, Vector3.one, .35f, t => Ease.OutBack(t)));

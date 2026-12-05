@@ -68,7 +68,7 @@ namespace GrillSort
             ui.unlockDesc.text = BoosterDesc[b];
             ui.unlockIcon.sprite = art.boosterIcons[b];
             OpenPopup(ui.unlockPopup, ui.unlockPanel);
-            audioManager.Play(art.star, .35f, 1.1f);   // the popup bloop already plays; a soft sparkle on top
+            audioManager.Play(art.win, .5f, 1.1f);
         }
 
         [Tooltip("Win screen \"Up next\" booster track. Off: the user asked to remove it (2026-12-05).")]
