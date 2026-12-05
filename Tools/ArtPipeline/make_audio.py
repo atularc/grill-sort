@@ -269,8 +269,8 @@ def main():
     encode(tock(470, .09, click=.6, seed=1) * 10 ** (-11 / 20), os.path.join(SFX, "pick.ogg"))
     for i, f in enumerate([415, 405, 428]):
         encode(tock(f, .12, click=.55, seed=10 + i) * 10 ** (-10 / 20), os.path.join(SFX, f"drop_{i}.ogg"))
-    encode(ikame_click() * 10 ** (-7 / 20), os.path.join(SFX, "click_tok.ogg"))     # the old FishUp!-style tap (backup)
-    encode(user_click() * 10 ** (-11 / 20), os.path.join(SFX, "click.ogg"))       # the user's game's tap, quieter
+    encode(ikame_click() * 10 ** (-7 / 20), os.path.join(SFX, "click.ogg"))   # the game's click (user 2026-12-05: keep this one)
+    encode(user_click() * 10 ** (-11 / 20), os.path.join(SFX, "click_video.ogg"))   # tap cut from the user's other game (not used)
     encode(popup_bloop() * 10 ** (-14 / 20), os.path.join(SFX, "popup.ogg"))
     encode(win_marimba() * 10 ** (-9 / 20), os.path.join(SFX, "win_soft.ogg"))
     # synthesized serve/win kept as backups; the game's serve.ogg / win.ogg come from the client's games
