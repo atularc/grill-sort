@@ -245,7 +245,7 @@ namespace GrillSort
 
             // in: the logo drops in with a squash, the mascot pops up next to it
             yield return new WaitForSeconds(.15f / speed);
-            audioManager.Play(art.pop, .8f, .85f);
+            // silent loading screen (user 2026-12-05): audioManager.Play(art.pop, .8f, .85f);
             StartCoroutine(Tween.Run(.5f / speed, k => GrillView.SetAlpha(ui.loadingRays, k * .22f)));
             StartCoroutine(Tween.Run(.55f / speed, k =>
             {
@@ -254,7 +254,7 @@ namespace GrillSort
                 logo.localScale = new Vector3(s * (1f + sq), s * (1f - sq), 1f);
             }));
             yield return new WaitForSeconds(.45f / speed);
-            audioManager.Play(art.pop, .7f, 1.25f);
+            // silent loading screen (user 2026-12-05): audioManager.Play(art.pop, .7f, 1.25f);
             StartCoroutine(Tween.Run(.4f / speed, k => { float s = Ease.OutBack(k, 2.5f); mascot.localScale = new Vector3(s, s, 1f); }));
             yield return new WaitForSeconds(.4f / speed);
             var idle = StartCoroutine(LoadingIdle(logo, mascot, mascotHome));
@@ -276,7 +276,7 @@ namespace GrillSort
             StopCoroutine(idle);
 
             // out: the mascot hops off screen, the logo pops away, then fade into the game
-            audioManager.Play(art.whoosh, .8f, .9f);
+            // silent loading screen (user 2026-12-05): audioManager.Play(art.whoosh, .8f, .9f);
             StartCoroutine(MascotOff(mascot, mascotHome));
             StartCoroutine(Tween.Delay(.2f / speed, () => StartCoroutine(Tween.Run(.3f / speed, k =>
             {
