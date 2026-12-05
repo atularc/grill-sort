@@ -706,3 +706,13 @@ play area tabletop ... Clean crisp edges, high resolution."), only the three par
 - seaside (calm): quiet harbour, pale blue sea, sailboats, lighthouse, striped awning / white-washed counter, powder-blue front / light powder-blue planks
 - lavender (calm): countryside patio at sunrise, lavender fields, cottage / cream counter, lilac front / light cream planks with a lilac tint
 The calm ones add "calm, relaxing and soothing, soft pastel shading ... very calm, low contrast".
+
+## Food style test v6 (2026-12-05, 10 Figma images, gpt-image-2.5-flare, 1024x1024) -> ArtSource/V2/food_v6/
+Template: "Premium mobile puzzle game food icon in a polished soft-3D cartoon style like top grill sorting games: one
+single <food>. Chunky, juicy and appetizing, rich warm saturated colours, smooth soft volume shading with gentle
+highlights, [a few soft grill marks], a thin darker outline in the food's own colour (never black), slight top-down
+three-quarter view, a clear readable silhouette. Centered, filling most of the image, fully visible, isolated on a plain
+solid pure white background, no plate, no text, no shadow."
+Foods: hot dog with a mustard zigzag | lobster tail, puffed white meat | honey-glazed chicken drumstick | thick steak,
+criss-cross marks | short kebab (meat, red pepper, red onion, green pepper) | red bell pepper half | corn cob piece
+with butter | pineapple ring | curled octopus tentacle | Korean tteokkochi, gochujang glaze, sesame.
