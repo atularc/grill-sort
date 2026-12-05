@@ -262,7 +262,7 @@ namespace GrillSort.EditorTools
             UiKit.Font = font;
             _matPlain = font.material;
             _matBrownOutline = FontMat("Fredoka Outline Brown", font, new Color32(78, 38, 16, 255), .22f);
-            _matTitleOutline = FontMat("Fredoka Outline Title", font, new Color32(126, 42, 18, 255), .3f);     // popup titles: thick red-brown, like the reference
+            _matTitleOutline = FontMat("Fredoka Outline Title", font, new Color32(126, 42, 18, 255), .4f);     // popup titles: thick red-brown, like the reference
             _matGreenOutline = FontMat("Fredoka Outline Green", font, new Color32(40, 70, 20, 255), .2f);
             _matPurpleOutline = FontMat("Fredoka Outline Purple", font, new Color32(70, 30, 120, 255), .2f);   // v2 praise sticker
             _matRedOutline = FontMat("Fredoka Outline Red", font, new Color32(150, 30, 20, 255), .22f);         // v2 "Glazed!"
@@ -386,7 +386,7 @@ namespace GrillSort.EditorTools
             a.star = Load<AudioClip>(au + "star.ogg"); a.whoosh = Load<AudioClip>(au + "whoosh.ogg");
             a.pop = Load<AudioClip>(au + "pop.ogg"); a.fail = Load<AudioClip>(au + "fail.ogg");
             a.sizzleLoop = Load<AudioClip>(au + "sizzle_loop.ogg");
-            a.music = Load<AudioClip>(Root + "Audio/Music/bgm_cozy.ogg");   // "Cozy Puzzle In-Game 3" (CC0); bgm_main.ogg = the old mustard track
+            a.music = Load<AudioClip>(Root + "Audio/Music/bgm_main.ogg");   // "Which Brand of Mustard Shall I Buy?" (user 2026-12-05: the cozy track was rejected, reverted)
             // one track, looped seamlessly by make_audio.py
             a.musicTracks = new[] { a.music }; a.musicNames = new[] { "On" };
             EditorUtility.SetDirty(a);
@@ -1212,13 +1212,13 @@ namespace GrillSort.EditorTools
             pimg.type = Image.Type.Sliced; pimg.pixelsPerUnitMultiplier = 1f;
             // reference style: the tab is ~60% of the panel, half over its top edge; the title is white with a dark outline
             var tab = V("header_tab.png");
-            float tabW = Mathf.Min(640f, width * .62f), tabH = 157f;
-            var tabImg = Sliced("Header", panel, tab, new Vector2(tabW, tabH), new Vector2(0, h / 2 + 10f));
+            float tabW = Mathf.Min(660f, width * .66f), tabH = 178f;
+            var tabImg = Sliced("Header", panel, tab, new Vector2(tabW, tabH), new Vector2(0, h / 2 + 14f));
             tabImg.pixelsPerUnitMultiplier = 1f;
-            titleText = Text("Title", panel, title, 66, Color.white, new Vector2(tabW - 90, 110), new Vector2(0, h / 2 + 18f), _matTitleOutline);   // centred on the tab face
+            titleText = Text("Title", panel, title, 88, Color.white, new Vector2(tabW - 80, 130), new Vector2(0, h / 2 + 26f), _matTitleOutline);   // big like the reference, centred on the tab face
             float need = titleText.GetPreferredValues(title, 4000f, 200f).x + 150f;                          // long titles widen the tab
             if (need > tabW) { tabW = Mathf.Min(need, width * .88f); tabImg.rectTransform.sizeDelta = new Vector2(tabW, tabH); titleText.rectTransform.sizeDelta = new Vector2(tabW - 90, 110); }
-            titleText.enableAutoSizing = true; titleText.fontSizeMin = 40; titleText.fontSizeMax = 66;          // runtime titles never spill out
+            titleText.enableAutoSizing = true; titleText.fontSizeMin = 50; titleText.fontSizeMax = 88;          // runtime titles never spill out
             titleText.textWrappingMode = TextWrappingModes.NoWrap;
             root.gameObject.SetActive(false);
             return (cg, panel);
@@ -1226,7 +1226,7 @@ namespace GrillSort.EditorTools
 
         /// <summary>The red round close button on a v2 popup's header (top-right corner).</summary>
         static UnityEngine.UI.Button CloseBtn(RectTransform panel) =>
-            Button(ImgW("Close", panel, V("close_red.png"), 124, new Vector2(panel.sizeDelta.x / 2 - 6, panel.sizeDelta.y / 2 + 20), null, true));
+            Button(ImgW("Close", panel, V("close_red.png"), 136, new Vector2(panel.sizeDelta.x / 2 - 2, panel.sizeDelta.y / 2 + 24), null, true));
 
         /// <summary>
         /// The cream area content can use, in the panel's local units: under the header tab and inside the outline.
@@ -1234,7 +1234,7 @@ namespace GrillSort.EditorTools
         static (float top, float bottom, float half) PopupInner(RectTransform panel)
         {
             float w = panel.sizeDelta.x, h = panel.sizeDelta.y;
-            return (h / 2 - 96f, -h / 2 + 40f, w / 2 - 44f);
+            return (h / 2 - 104f, -h / 2 + 50f, w / 2 - 54f);
         }
 
         static UnityEngine.UI.Button WideButton(string name, Transform parent, string sprite, string label, Vector2 size, Vector2 pos, out TextMeshProUGUI text)
@@ -1242,8 +1242,10 @@ namespace GrillSort.EditorTools
             var img = Sliced(name, parent, PB(sprite), size, pos, null, true);
             var mat = sprite.StartsWith("btn_green") ? _matGreenOutline : sprite.StartsWith("btn_red") ? _matRedOutline
                     : sprite.StartsWith("btn_blue") ? _matBlueOutline : _matBrownOutline;
-            text = Text("Label", img.transform, label, size.y * .4f, Color.white, size - new Vector2(40, 10), new Vector2(0, 5), mat);
+            // big bold labels like the reference (Home / Retry fill ~half the button height); long ones shrink to fit
+            text = Text("Label", img.transform, label, size.y * .5f, Color.white, size - new Vector2(56, 14), new Vector2(0, 6), mat);
             text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.enableAutoSizing = true; text.fontSizeMin = size.y * .3f; text.fontSizeMax = size.y * .5f;
             return Button(img);
         }
 
@@ -1471,7 +1473,7 @@ namespace GrillSort.EditorTools
         // red slash = off), then Restore Purchases (blue, full width), then Restart (red) + Continue (green), version line.
         static void BuildPausePopup(GameUi ui, Transform parent)
         {
-            const float W = 900f, H = 860f, colW = 640f;
+            const float W = 900f, H = 920f, colW = 660f;
             var (cg, panel) = Popup("PausePopup", parent, W, "Settings", out _, H);
             ui.pausePopup = cg; ui.pausePanel = panel;
             ui.pauseClose = CloseBtn(panel);
@@ -1495,7 +1497,7 @@ namespace GrillSort.EditorTools
             ui.pauseMusic = Tile("Music", "music", 0f, out ui.pauseMusicImage, out ui.pauseMusicOff);
             ui.pauseHaptics = Tile("Vibration", "vibrate", 200f, out ui.pauseHapticsImage, out ui.pauseHapticsOff);
 
-            float bh = 124f, y1 = wellY - wellH / 2f - 40f - bh / 2f;
+            float bh = 140f, y1 = wellY - wellH / 2f - 36f - bh / 2f;
             ui.pauseRestore = WideButton("Restore", panel, "btn_gold", "Restore Purchases", new Vector2(colW, bh), new Vector2(0, y1), out _);
             float bw = (colW - 24f) / 2f, y2 = y1 - bh - 22f;
             ui.pauseRestart = WideButton("Restart", panel, "btn_red", "Restart", new Vector2(bw, bh), new Vector2(-bw / 2 - 12, y2), out _);
@@ -1768,7 +1770,7 @@ namespace GrillSort.EditorTools
 
         static (CanvasGroup, RectTransform) MetaPopup(string name, string title, float content, Transform parent)
         {
-            var (cg, panel) = Popup(name, parent, MetaPopupW, title, out _, content + 2 * MetaPad + 136f + 24f);   // 136 = PopupInner top + bottom
+            var (cg, panel) = Popup(name, parent, MetaPopupW, title, out _, content + 2 * MetaPad + 154f + 24f);   // 154 = PopupInner top + bottom
             return (cg, panel);
         }
 

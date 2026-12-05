@@ -37,10 +37,9 @@ EFFECTS = {
 # so it is cut at LOOP_END (123.15 s: the point where the music repeats its opening, found by matching the spectrum
 # against the first 4 s, 0.93 correlation) and the seam is crossfaded, so it loops with no dip or pause.
 # The other candidates (buy_something, apple_cider, two_left_socks, chill_lofi, funked_up) stay in ArtSource/Audio/Music.
-# 2026-12-05 (user: "background music which can make feel good, not overwhelming, not too loud"): "Cozy Puzzle In-Game 3"
-# by MintoDog (CC0, mallets + acoustic guitar, 108 bpm, made to loop), quieter. The mustard track stays as bgm_main.ogg.
-MUSIC_SRC, MUSIC_OUT, LOOP_END, LOOP_XFADE = os.path.join("candidates_calm", "cozy_puzzle_in-game_3_bpm108.ogg"), "bgm_cozy.ogg", None, .08
-MUSIC_LUFS = -23
+# Music = "Which Brand of Mustard Shall I Buy?" (user 2026-12-05: the calm "Cozy Puzzle" replacement was rejected, reverted).
+MUSIC_SRC, MUSIC_OUT, LOOP_END, LOOP_XFADE = "mustard_bossa.ogg", "bgm_main.ogg", 123.15, .05
+MUSIC_LUFS = -20
 
 
 def decode(path):

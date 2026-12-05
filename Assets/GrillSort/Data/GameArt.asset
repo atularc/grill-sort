@@ -309,9 +309,9 @@ MonoBehaviour:
   pop: {fileID: 8300000, guid: 2c25811fc09613c41bb2afbe77e0994b, type: 3}
   fail: {fileID: 8300000, guid: 5d85e7d73f8ea41459033d919942b3e7, type: 3}
   sizzleLoop: {fileID: 8300000, guid: 9b56022160e7bfe4992ae9c7d20b52a8, type: 3}
-  music: {fileID: 8300000, guid: a8b02c7658c82be44a5e63f7aa34e575, type: 3}
+  music: {fileID: 8300000, guid: a1c541614819b504490ba7b92548ea9d, type: 3}
   popup: {fileID: 8300000, guid: cdb1c9f939f6a6548bd1ea9df177cca1, type: 3}
   musicTracks:
-  - {fileID: 8300000, guid: a8b02c7658c82be44a5e63f7aa34e575, type: 3}
+  - {fileID: 8300000, guid: a1c541614819b504490ba7b92548ea9d, type: 3}
   musicNames:
   - On
