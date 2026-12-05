@@ -203,10 +203,11 @@ namespace GrillSort
             for (int k = 0; k < ui.queueFigures.Length; k++)
             {
                 var fig = ui.queueFigures[k];
-                // in the free space left of the first customer: the next in line 165 left of them, then 75 apart; a figure
-                // shows only if its face and bubble are fully on screen (x >= -470 in the 1080-wide customers layer)
-                float x = (minX == float.MaxValue ? -200f : minX) - 165f - 75f * k;
-                bool on = k < foods.Count && x >= -470f;
+                // in the free space left of the first customer: the next in line 150 left of them, then 62 apart (smaller
+                // faces since 2026-12-05); a figure shows only if its face and bubble are fully on screen (x >= -480 in
+                // the 1080-wide customers layer)
+                float x = (minX == float.MaxValue ? -200f : minX) - 150f - 62f * k;
+                bool on = k < foods.Count && x >= -480f;
                 fig.gameObject.SetActive(on);
                 if (!on) continue;
                 ui.queueBodies[k].sprite = art.customers[(_nextAnimal + k) % art.customers.Length];

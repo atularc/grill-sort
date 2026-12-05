@@ -30,7 +30,7 @@ namespace GrillSort.EditorTools
         static readonly Color Cream = new Color32(255, 246, 225, 255);
         static readonly Color Navy = new Color32(28, 46, 104, 255);   // tutorial banner text (like the reference)
 
-        static Material _matPlain, _matBrownOutline, _matGreenOutline, _matPurpleOutline, _matRedOutline, _matBlueOutline, _matNavyOutline, _matHudOutline;
+        static Material _matPlain, _matTitleOutline, _matBrownOutline, _matGreenOutline, _matPurpleOutline, _matRedOutline, _matBlueOutline, _matNavyOutline, _matHudOutline;
         static GameArt _art;
 
         [MenuItem("Grill Sort/Run Full Setup", priority = 0)]
@@ -162,7 +162,9 @@ namespace GrillSort.EditorTools
         /// <summary>v2.1 waiting customers shown at the left (x in the customers layer, body box size).</summary>
         public const int QueueShown = 2;
         static float[] QueueX => CustomerView.QueueX;
-        public const float QueueBody = 330f;   // v3 busts: queue faces ~75% of the row (Foodie Fever)
+        public const float QueueBody = 270f;   // queue faces ~60% of the row, a step lower and dimmed (Foodie Fever; user 2026-12-05)
+        public const float QueueSink = 30f;
+        static readonly Color QueueTint = new Color(.74f, .76f, .84f, 1f);   // waiting people read as "behind", not as orders
         const float MsgW = 860f, MsgH = 96f, MsgY = BannerH + BoosterRowY + 150f;
         // Final food (2026-11-18): Aaron chose style B and asked for less shine. FoodFinal_v2 = half the shine (STYLE=FINAL2);
         // FoodFinal (v1, shine removed: user found it too matte) is the backup.
@@ -260,6 +262,7 @@ namespace GrillSort.EditorTools
             UiKit.Font = font;
             _matPlain = font.material;
             _matBrownOutline = FontMat("Fredoka Outline Brown", font, new Color32(78, 38, 16, 255), .22f);
+            _matTitleOutline = FontMat("Fredoka Outline Title", font, new Color32(126, 42, 18, 255), .3f);     // popup titles: thick red-brown, like the reference
             _matGreenOutline = FontMat("Fredoka Outline Green", font, new Color32(40, 70, 20, 255), .2f);
             _matPurpleOutline = FontMat("Fredoka Outline Purple", font, new Color32(70, 30, 120, 255), .2f);   // v2 praise sticker
             _matRedOutline = FontMat("Fredoka Outline Red", font, new Color32(150, 30, 20, 255), .22f);         // v2 "Glazed!"
@@ -702,8 +705,9 @@ namespace GrillSort.EditorTools
             {
                 var fig = Rect($"Waiting{q}", queue, new Vector2(10, 10), new Vector2(QueueX[q], 0));
                 ui.queueFigures[q] = fig;
-                ui.queueBodies[q] = Img("Body", fig, _art.customers[q], new Vector2(QueueBody, QueueBody), new Vector2(0, -24 + QueueBody * .5f));   // v3: chest cut behind the counter
-                var qb = Img("Bubble", fig, V("card_order.png"), new Vector2(88, 64), new Vector2(0, 262));
+                ui.queueBodies[q] = Img("Body", fig, _art.customers[q], new Vector2(QueueBody, QueueBody), new Vector2(0, -24 - QueueSink + QueueBody * .5f));   // v3: chest cut behind the counter
+                ui.queueBodies[q].color = QueueTint;
+                var qb = Img("Bubble", fig, V("card_order.png"), new Vector2(80, 58), new Vector2(0, 208));
                 ui.queueBubbles[q] = qb.rectTransform;
                 ui.queueFoods[q] = Img("Food", qb.transform, _art.foods[0].grilled, new Vector2(46, 46), new Vector2(0, 4));
                 fig.gameObject.SetActive(false);
@@ -1210,7 +1214,7 @@ namespace GrillSort.EditorTools
             float tabW = Mathf.Min(640f, width * .62f), tabH = 157f;
             var tabImg = Sliced("Header", panel, tab, new Vector2(tabW, tabH), new Vector2(0, h / 2 + 10f));
             tabImg.pixelsPerUnitMultiplier = 1f;
-            titleText = Text("Title", panel, title, 66, Color.white, new Vector2(tabW - 90, 110), new Vector2(0, h / 2 + 24f), _matBrownOutline);   // centred on the tab face (above its lip)
+            titleText = Text("Title", panel, title, 66, Color.white, new Vector2(tabW - 90, 110), new Vector2(0, h / 2 + 18f), _matTitleOutline);   // centred on the tab face
             float need = titleText.GetPreferredValues(title, 4000f, 200f).x + 150f;                          // long titles widen the tab
             if (need > tabW) { tabW = Mathf.Min(need, width * .88f); tabImg.rectTransform.sizeDelta = new Vector2(tabW, tabH); titleText.rectTransform.sizeDelta = new Vector2(tabW - 90, 110); }
             titleText.enableAutoSizing = true; titleText.fontSizeMin = 40; titleText.fontSizeMax = 66;          // runtime titles never spill out

@@ -6,7 +6,7 @@ import os, sys, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_popup_mockups_v2 as m
 import toggle_icons
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter, ImageChops
 
 K, S, hx = m.K, m.S, m.hx
 OUT = os.path.join(m.ROOT, "Assets", "GrillSort", "Art", "V2", "UI_Ref")
@@ -20,6 +20,13 @@ def save(im, name, w, h, borders=None):
     if borders: BORDERS[name] = list(borders)
     print(name, im.size)
 
+def soft_ring(im, box, r, col, alpha, width, blur):
+    """A soft inner ring in one colour: only its alpha is blurred (blurring RGBA would pull in black)."""
+    a = Image.new("L", im.size, 0)
+    ImageDraw.Draw(a).rounded_rectangle(S(*box), radius=r * K, outline=alpha, width=width * K)
+    a = ImageChops.multiply(a.filter(ImageFilter.GaussianBlur(blur * K)), m.rr_mask(im.size, box, r))
+    layer = Image.new("RGBA", im.size, col + (255,)); layer.putalpha(a); im.alpha_composite(layer)
+
 def panel():
     w, h = 960, 900; im = canvas(w, h); d = ImageDraw.Draw(im)
     d.rounded_rectangle(S(4, 4, w - 4, h - 4), radius=84 * K, fill=m.RIM_LINE)          # tan outline
@@ -31,8 +38,17 @@ def panel():
     save(im, "panel.png", w, h, (110, 110, 110, 110))
 
 def header_tab():
-    w, h = 830, 190; im = canvas(w, h)
-    m.pillow(im, (14, 12, w - 14, 160), 40, m.TAB, lip=16, ow=6)
+    """Reference tab (2026-12-05, user: "these lines feel too much"): one smooth yellow -> orange gradient, a thin
+    orange-brown outline, a soft shadow; no white shine band, no hard lip line."""
+    w, h = 830, 190; im = canvas(w, h); x0, y0, x1, y1 = 14, 12, w - 14, 162; r = 44
+    sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ImageDraw.Draw(sh).rounded_rectangle(S(x0, y0 + 8, x1, y1 + 10), radius=r * K, fill=(60, 30, 10, 90))
+    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(6 * K)))
+    ImageDraw.Draw(im).rounded_rectangle(S(x0 - 4, y0 - 4, x1 + 4, y1 + 4), radius=(r + 4) * K, fill=hx("D2771C"))
+    mk = m.rr_mask(im.size, (x0, y0, x1, y1), r)
+    top, mid = m.vgrad(im.size, (x0, y0, x1, (y0 + y1) // 2), hx("FFE24E"), hx("FFC63A")), m.vgrad(im.size, (x0, (y0 + y1) // 2, x1, y1), hx("FFC63A"), hx("FFA62A"))
+    top.alpha_composite(mid); m.put(im, top, mk)
+    soft_ring(im, (x0, y0, x1, y1), r, hx("F39020"), 150, 6, 3)                          # soft darker rim inside the outline
     save(im, "header_tab.png", w, h, (70, 50, 70, 50))
 
 def clip():
@@ -44,7 +60,12 @@ def close_red():
     im = canvas(124, 124); m.close(im, 62, 58); save(im, "close_red.png", 124, 124)
 
 def well():
-    w, h = 820, 220; im = canvas(w, h); m.well(im, (8, 8, w - 8, h - 8))
+    """Reference well: flat cream with a thin tan edge and a faint soft ring inside; no dark band on top."""
+    w, h = 820, 220; im = canvas(w, h); x0, y0, x1, y1 = 8, 8, w - 8, h - 8; r = 42
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle(S(x0 - 4, y0 - 4, x1 + 4, y1 + 4), radius=(r + 4) * K, fill=hx("E2D1B6"))
+    d.rounded_rectangle(S(x0, y0, x1, y1), radius=r * K, fill=hx("F8F1E2"))
+    soft_ring(im, (x0, y0, x1, y1), r, hx("EADCC2"), 220, 7, 4)
     save(im, "well.png", w, h, (56, 56, 56, 56))
 
 GREY = (hx("E4E8EE"), hx("B4BCC7"), hx("848D99"), hx("5E6670"))
