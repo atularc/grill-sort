@@ -36,7 +36,12 @@ PALETTES = {
 }
 RIM, RIM_LINE, WELL, WELL_EDGE = hx("FBF1E0"), hx("D9B48F"), hx("F7EEDD"), hx("E3D3BA")
 
-def font(px): return ImageFont.truetype(FB, round(px * K))
+FONTVAR = None  # e.g. b"ExtraBold" for a variable font
+
+def font(px):
+    f = ImageFont.truetype(FB, round(px * K))
+    if FONTVAR: f.set_variation_by_name(FONTVAR)
+    return f
 def S(*v): return [round(x * K) for x in v]
 
 def rr_mask(size, box, r):
