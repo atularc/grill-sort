@@ -122,7 +122,6 @@ Assets/GrillSort/Art/V2/UI_Ref/btn_green.png
 Assets/GrillSort/Art/V2/UI_Ref/btn_green_small.png
 Assets/GrillSort/Art/V2/UI_Ref/btn_orange.png
 Assets/GrillSort/Art/V2/UI_Ref/btn_red.png
-Assets/GrillSort/Art/V2/UI_Ref/clip.png
 Assets/GrillSort/Art/V2/UI_Ref/close_red.png
 Assets/GrillSort/Art/V2/UI_Ref/glyph_music.png
 Assets/GrillSort/Art/V2/UI_Ref/glyph_sound.png

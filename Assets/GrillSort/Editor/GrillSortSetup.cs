@@ -197,7 +197,7 @@ namespace GrillSort.EditorTools
         // Game-ready sprites from Tools/ArtPipeline/make_v2_game_art.py (+ make_ui_v2.py). The old sets stay on disk.
         const string V2 = "V2/", V2Ui = V2 + "UI/";
         // Popup kit in the user's reference style, "Reference Blue" (user 2026-12-05: "implement 1 for all popups"):
-        // blue panel + cream rim, yellow-orange header tab with a paper clip, red round close, blue toggle tiles, chunky
+        // blue panel + cream rim, yellow-orange header tab, red round close (paper clip removed, user 2026-12-05), blue toggle tiles, chunky
         // buttons. Same file names as the v2 kit; popups read it first. Made by Tools/ArtPipeline/make_ui_ref.py.
         const string V2UiRef = V2 + "UI_Ref/";
         // Korean skewer foods drawn over existing food ids (same colour family / look-alike group), so the 50 baked levels,
@@ -1214,7 +1214,6 @@ namespace GrillSort.EditorTools
             float need = titleText.GetPreferredValues(title, 4000f, 200f).x + 150f;                          // long titles widen the tab
             if (need > tabW) { tabW = Mathf.Min(need, width * .88f); tabImg.rectTransform.sizeDelta = new Vector2(tabW, tabH); titleText.rectTransform.sizeDelta = new Vector2(tabW - 90, 110); }
             titleText.enableAutoSizing = true; titleText.fontSizeMin = 40; titleText.fontSizeMax = 66;          // runtime titles never spill out
-            Img("Clip", panel, V("clip.png"), new Vector2(78, 111), new Vector2(-tabW / 2 + 8f, h / 2 + 58f));
             titleText.textWrappingMode = TextWrappingModes.NoWrap;
             root.gameObject.SetActive(false);
             return (cg, panel);
