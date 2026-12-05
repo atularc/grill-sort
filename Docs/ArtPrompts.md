@@ -716,3 +716,12 @@ solid pure white background, no plate, no text, no shadow."
 Foods: hot dog with a mustard zigzag | lobster tail, puffed white meat | honey-glazed chicken drumstick | thick steak,
 criss-cross marks | short kebab (meat, red pepper, red onion, green pepper) | red bell pepper half | corn cob piece
 with butter | pineapple ring | curled octopus tentacle | Korean tteokkochi, gochujang glaze, sesame.
+
+## Food style test v7 (2026-12-05, 10 Figma images) -> ArtSource/V2/food_v7/
+User on v6: "too glossy, too many lines, too overwhelming". Template: "Simple clean casual mobile game food icon, minimal
+and friendly like Foodie Fever and Skewer Jam: one single <food>. Smooth simple rounded shapes, soft matte surface,
+gentle soft gradient shading in 2 or 3 tones, at most one small soft highlight, no texture, no fine lines, no grill
+marks, no glaze, no drips, a thin soft darker outline in the food's own colour. Clean and readable at small size,
+slight three-quarter view. Centered, filling most of the image, isolated on a plain solid pure white background, no
+plate, no text, no shadow." Foods: hot dog, drumstick, steak, corn, pineapple ring, red bell pepper, mushroom, shrimp,
+tteokkochi, broccoli. Mockup: SET=food_v7 python -I Tools/ArtPipeline/make_food_v6_mockup.py

@@ -9,12 +9,14 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-SRC = os.path.join(ROOT, "ArtSource", "V2", "food_v6")
+# SET=food_v7 (2026-12-05, user: v6 "too glossy, too many lines, too overwhelming"): simple matte Foodie Fever-style redo
+SET = os.environ.get("SET", "food_v6")
+SRC = os.path.join(ROOT, "ArtSource", "V2", SET)
 CUT = os.path.join(SRC, "cut")
 ART = os.path.join(ROOT, "Assets", "GrillSort", "Art")
 FB = os.path.join(ROOT, "Assets", "GrillSort", "Fonts", "Fredoka-Bold.ttf")
 FS = os.path.join(ROOT, "Assets", "GrillSort", "Fonts", "Fredoka-SemiBold.ttf")
-NEW = ["hotdog", "lobster", "drumstick", "steak", "kebab", "bellpepper", "corn", "pineapple", "octopus", "tteok"]
+NEW = sorted(f[:-4] for f in os.listdir(SRC) if f.endswith(".png"))
 OLD = "bacon beef broccoli chicken corn halloumi meatball mushroom onion pepper pineapple potato salmon sausage shrimp squid tomato zucchini".split()
 KOREAN = {"chicken": "dakkochi", "bacon": "samgyeopsal", "sausage": "sotteok", "beef": "galbi", "mushroom": "king_oyster",
           "pepper": "green_chili", "halloumi": "eomuk", "tomato": "tteok"}
@@ -94,15 +96,15 @@ def main():
         x = 30 + i * 122; im = old[n].resize((110, 110), Image.LANCZOS); sheet.paste(im, (x, 80), im)
         d.text((x + 55, 80 + 128), KOREAN.get(n, n), font=ImageFont.truetype(FS, 17), fill=(110, 90, 80), anchor="mm")
     y = 80 + cell + 60
-    d.text((40, y), "New style test (10 Figma images): rounder, juicier, more shape variety", font=F, fill=(70, 50, 40))
+    d.text((40, y), "New style test (10 Figma images): " + ("simple, matte, Foodie Fever-like" if SET != "food_v6" else "rounder, juicier, more shape variety"), font=F, fill=(70, 50, 40))
     for i, n in enumerate(NEW):
         x = 40 + i * (cell + 50); im = new[n].resize((cell + 20, cell + 20), Image.LANCZOS); sheet.paste(im, (x, y + 56), im)
         d.text((x + (cell + 20) // 2, y + 56 + cell + 34), n, font=f2, fill=(110, 90, 80), anchor="mm")
     y += cell + 140
     a = board([old[n] for n in ("corn", "pineapple", "potato", "halloumi", "squid", "chicken", "bacon", "beef")], "Today's food")
-    b = board([new[n] for n in ("hotdog", "lobster", "drumstick", "steak", "bellpepper", "corn", "octopus", "tteok")], "New food style")
+    b = board([new[n] for n in NEW[:8]], "New food style")
     sheet.paste(a.convert("RGB"), (40, y + 20)); sheet.paste(b.convert("RGB"), (40 + 1080 + 40, y + 20))
-    sheet.save(os.path.join(ROOT, "Docs", "Mockups", "V2-Food-v6.png"), optimize=True)
+    sheet.save(os.path.join(ROOT, "Docs", "Mockups", "V2-Food-" + SET.split("_")[1] + ".png"), optimize=True)
     print(sheet.size)
 
 if __name__ == "__main__":
