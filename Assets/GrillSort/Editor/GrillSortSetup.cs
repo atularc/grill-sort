@@ -635,10 +635,11 @@ namespace GrillSort.EditorTools
                 }
                 return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
             }
-            // v3 icon (user pick 2026-12-05): three sorted skewers on mint (ArtSource/Icon/icon_sss_calm_2_three_sorted_mint.png).
+            // In use (user, 2026-12-05): app_icon.png = ArtSource/Icon/icon_sss_16_rich_sausage_cartoon.png (big sausage skewer + corn
+            // and pepper on a red grill). Tried the same day and replaced: app_icon_v3.png (three sorted skewers on mint).
             // v2 (2026-12-04): app_icon_v2.png, three sorted Korean skewers over a flaming grill (ArtSource/V2/sheets/app_icon_korean.png,
             // make_v2_game_art.py). The previous icon is app_icon.png.
-            var icon = Tex("app_icon_v3.png");
+            var icon = Tex("app_icon.png");
             if (icon == null) { Debug.LogWarning("[Grill Sort] No app icon at " + IconDir); return; }
             // default icon: iOS and every size Unity derives from it
             PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
@@ -650,7 +651,7 @@ namespace GrillSort.EditorTools
                 foreach (var ic in icons) ic.SetTexture(icon);
                 PlayerSettings.SetPlatformIcons(android, kind, icons);
             }
-            var bg = Tex("app_icon_v3_adaptive_bg.png"); var fg = Tex("app_icon_adaptive_fg.png");
+            var bg = Tex("app_icon_adaptive_bg.png"); var fg = Tex("app_icon_adaptive_fg.png");
             if (bg != null && fg != null)
             {
                 var kind = UnityEditor.Android.AndroidPlatformIconKind.Adaptive;
