@@ -77,11 +77,14 @@ namespace GrillSort.EditorTools
                 { Art + "Generated/card_cream.png", new Vector4(72, 72, 72, 72) },
             };
             // v2 kit borders (left, bottom, right, top), written by Tools/ArtPipeline/make_ui_v2.py
-            string bj = Art + V2Ui + "borders.json";
-            if (File.Exists(bj))
-                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(bj),
-                    "\"([^\"]+)\"\\s*:\\s*\\[\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\]"))
-                    borders[Art + V2Ui + m.Groups[1].Value] = new Vector4(int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value), int.Parse(m.Groups[4].Value), int.Parse(m.Groups[5].Value));
+            foreach (var kit in new[] { V2Ui, V2UiRef })
+            {
+                string bj = Art + kit + "borders.json";
+                if (File.Exists(bj))
+                    foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(bj),
+                        "\"([^\"]+)\"\\s*:\\s*\\[\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\]"))
+                        borders[Art + kit + m.Groups[1].Value] = new Vector4(int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value), int.Parse(m.Groups[4].Value), int.Parse(m.Groups[5].Value));
+            }
             foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { Root + "Art" }))
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
@@ -193,6 +196,10 @@ namespace GrillSort.EditorTools
         // ---- Art direction v2 (2026-12-04, Aaron: art + GUI to Skewer Jam's level, Korean BBQ; Docs/ArtDirection-v2.md).
         // Game-ready sprites from Tools/ArtPipeline/make_v2_game_art.py (+ make_ui_v2.py). The old sets stay on disk.
         const string V2 = "V2/", V2Ui = V2 + "UI/";
+        // Popup kit in the user's reference style, "Reference Blue" (user 2026-12-05: "implement 1 for all popups"):
+        // blue panel + cream rim, yellow-orange header tab with a paper clip, red round close, blue toggle tiles, chunky
+        // buttons. Same file names as the v2 kit; popups read it first. Made by Tools/ArtPipeline/make_ui_ref.py.
+        const string V2UiRef = V2 + "UI_Ref/";
         // Korean skewer foods drawn over existing food ids (same colour family / look-alike group), so the 50 baked levels,
         // the solver and the level curve stay exactly as they are; the other ids keep their FoodFinal art.
         static readonly Dictionary<string, string> KoreanSkin = new Dictionary<string, string>
@@ -215,7 +222,7 @@ namespace GrillSort.EditorTools
 
         static readonly string[] AtlasFolders = { Art + UiDir, Art + CustomerDir, Art + "VFX/", Art + FoodDir, Art + ShadowDir, Art + RawDir, Art + RawShadowDir, Art + MetaDir,
             Art + FoodOverrides[0].food, Art + FoodOverrides[0].shadow, Art + FoodOverrides[1].food, Art + FoodOverrides[1].shadow,
-            Art + V2Ui, Art + V2 + "Food/", Art + V2 + "Shadows/", Art + V2 + "Customers/", Art + V2 + "Customers3/" };
+            Art + V2Ui, Art + V2UiRef, Art + V2 + "Food/", Art + V2 + "Shadows/", Art + V2 + "Customers/", Art + V2 + "Customers3/" };
         static readonly string[] AtlasFiles = { "foil_wrap.png", "lock_chains_v2.png", "badge.png", "disc.png", "rounded.png", BarFill, "bar_track.png", "glow.png", "soft_rect.png", "rays.png", "bar_track_clean.png", "glow_hd.png", "rays_hd.png" };
 
         // Atlased sprites = the ones the last build packed (Data/AtlasedSprites.txt, written by MakeAtlases). Before the
@@ -624,7 +631,9 @@ namespace GrillSort.EditorTools
             return Load<Sprite>(Art + rel);
         }
         /// <summary>A v2 kit sprite by file name.</summary>
-        static Sprite V(string file) => Load<Sprite>(Art + V2Ui + file);
+        static Sprite V(string file) => File.Exists(Art + V2UiRef + file) ? Load<Sprite>(Art + V2UiRef + file) : Load<Sprite>(Art + V2Ui + file);
+        /// <summary>A popup button sprite ("btn_green" ...): the reference-style kit first.</summary>
+        static Sprite PB(string sprite) => File.Exists(Art + V2UiRef + sprite + ".png") ? Load<Sprite>(Art + V2UiRef + sprite + ".png") : S("UI/Buttons/" + sprite + ".png");
 
         static void BuildScene(LevelBank bank)
         {
@@ -1196,11 +1205,16 @@ namespace GrillSort.EditorTools
             var panel = Rect("Panel", root, new Vector2(width, h), new Vector2(0, BannerH * .5f - 10f));
             var pimg = panel.gameObject.AddComponent<Image>(); pimg.sprite = V("panel.png"); pimg.raycastTarget = true;
             pimg.type = Image.Type.Sliced; pimg.pixelsPerUnitMultiplier = 1f;
+            // reference style: the tab is ~60% of the panel, half over its top edge; the title is white with a dark outline
             var tab = V("header_tab.png");
-            float tabW = Mathf.Min(830f, width * .86f), tabH = 190f * tabW / 830f;
-            var tabImg = Sliced("Header", panel, tab, new Vector2(tabW, tabH), new Vector2(0, h / 2 + tabH * .5f - 52f));
+            float tabW = Mathf.Min(640f, width * .62f), tabH = 157f;
+            var tabImg = Sliced("Header", panel, tab, new Vector2(tabW, tabH), new Vector2(0, h / 2 + 10f));
             tabImg.pixelsPerUnitMultiplier = 1f;
-            titleText = Text("Title", panel, title, 62, new Color32(168, 78, 36, 255), new Vector2(tabW - 140, 110), new Vector2(0, h / 2 + tabH * .5f - 52f - tabH * .07f), _matPlain);   // centred on the bar face (below the bump, above the lip)
+            titleText = Text("Title", panel, title, 66, Color.white, new Vector2(tabW - 90, 110), new Vector2(0, h / 2 + 24f), _matBrownOutline);   // centred on the tab face (above its lip)
+            float need = titleText.GetPreferredValues(title, 4000f, 200f).x + 150f;                          // long titles widen the tab
+            if (need > tabW) { tabW = Mathf.Min(need, width * .88f); tabImg.rectTransform.sizeDelta = new Vector2(tabW, tabH); titleText.rectTransform.sizeDelta = new Vector2(tabW - 90, 110); }
+            titleText.enableAutoSizing = true; titleText.fontSizeMin = 40; titleText.fontSizeMax = 66;          // runtime titles never spill out
+            Img("Clip", panel, V("clip.png"), new Vector2(78, 111), new Vector2(-tabW / 2 + 8f, h / 2 + 58f));
             titleText.textWrappingMode = TextWrappingModes.NoWrap;
             root.gameObject.SetActive(false);
             return (cg, panel);
@@ -1208,7 +1222,7 @@ namespace GrillSort.EditorTools
 
         /// <summary>The red round close button on a v2 popup's header (top-right corner).</summary>
         static UnityEngine.UI.Button CloseBtn(RectTransform panel) =>
-            Button(ImgW("Close", panel, V("close_red.png"), 96, new Vector2(panel.sizeDelta.x / 2 - 40, panel.sizeDelta.y / 2 + 54), null, true));
+            Button(ImgW("Close", panel, V("close_red.png"), 124, new Vector2(panel.sizeDelta.x / 2 - 6, panel.sizeDelta.y / 2 + 20), null, true));
 
         /// <summary>
         /// The cream area content can use, in the panel's local units: under the header tab and inside the outline.
@@ -1221,7 +1235,7 @@ namespace GrillSort.EditorTools
 
         static UnityEngine.UI.Button WideButton(string name, Transform parent, string sprite, string label, Vector2 size, Vector2 pos, out TextMeshProUGUI text)
         {
-            var img = Sliced(name, parent, S("UI/Buttons/" + sprite + ".png"), size, pos, null, true);
+            var img = Sliced(name, parent, PB(sprite), size, pos, null, true);
             var mat = sprite.StartsWith("btn_green") ? _matGreenOutline : sprite.StartsWith("btn_red") ? _matRedOutline
                     : sprite.StartsWith("btn_blue") ? _matBlueOutline : _matBrownOutline;
             text = Text("Label", img.transform, label, size.y * .4f, Color.white, size - new Vector2(40, 10), new Vector2(0, 5), mat);
@@ -1453,18 +1467,20 @@ namespace GrillSort.EditorTools
         // red slash = off), then Restore Purchases (blue, full width), then Restart (red) + Continue (green), version line.
         static void BuildPausePopup(GameUi ui, Transform parent)
         {
-            const float W = 900f, H = 800f, colW = 640f;
+            const float W = 900f, H = 860f, colW = 640f;
             var (cg, panel) = Popup("PausePopup", parent, W, "Settings", out _, H);
             ui.pausePopup = cg; ui.pausePanel = panel;
             ui.pauseClose = CloseBtn(panel);
             var (top, bottom, _) = PopupInner(panel);
 
-            float wellH = 220f, wellY = top - 34f - wellH / 2f;
+            float wellH = 280f, wellY = top - 34f - wellH / 2f;
             var well = Sliced("Toggles", panel, V("well.png"), new Vector2(colW + 60f, wellH), new Vector2(0, wellY));
             ui.toggleOnSprite = V("toggle_on.png"); ui.toggleOffSprite = V("toggle_off.png");
             UnityEngine.UI.Button Tile(string n, string glyph, float x, out Image img, out GameObject slash)
             {
-                img = Img(n, well.transform, ui.toggleOnSprite, new Vector2(150, 150), new Vector2(x, 2), null, true);
+                img = Img(n, well.transform, ui.toggleOnSprite, new Vector2(150, 150), new Vector2(x, 30), null, true);
+                var lab = Text("Label", well.transform, n == "Vibration" ? "Haptic" : n, 42, new Color32(46, 53, 96, 255), new Vector2(190, 56), new Vector2(x, -94), _matPlain);
+                lab.textWrappingMode = TextWrappingModes.NoWrap;
                 Img("Glyph", img.transform, V("glyph_" + glyph + ".png"), new Vector2(110, 110), new Vector2(0, 6));
                 slash = Img("Off", img.transform, V("toggle_slash.png"), new Vector2(150, 150), new Vector2(0, 4)).gameObject;
                 slash.SetActive(false);
@@ -1476,11 +1492,11 @@ namespace GrillSort.EditorTools
             ui.pauseHaptics = Tile("Vibration", "vibrate", 200f, out ui.pauseHapticsImage, out ui.pauseHapticsOff);
 
             float bh = 124f, y1 = wellY - wellH / 2f - 40f - bh / 2f;
-            ui.pauseRestore = WideButton("Restore", panel, "btn_blue", "Restore Purchases", new Vector2(colW, bh), new Vector2(0, y1), out _);
+            ui.pauseRestore = WideButton("Restore", panel, "btn_gold", "Restore Purchases", new Vector2(colW, bh), new Vector2(0, y1), out _);
             float bw = (colW - 24f) / 2f, y2 = y1 - bh - 22f;
             ui.pauseRestart = WideButton("Restart", panel, "btn_red", "Restart", new Vector2(bw, bh), new Vector2(-bw / 2 - 12, y2), out _);
             ui.pauseResume = WideButton("Continue", panel, "btn_green", "Continue", new Vector2(bw, bh), new Vector2(bw / 2 + 12, y2), out _);
-            var ver = Text("Version", panel, "v" + PlayerSettings.bundleVersion, 34, new Color32(196, 100, 50, 255), new Vector2(300, 50),
+            var ver = Text("Version", panel, "v" + PlayerSettings.bundleVersion, 34, new Color32(14, 50, 120, 255), new Vector2(300, 50),
                 new Vector2(0, y2 - bh / 2f - 46f), _matPlain);
             ver.fontStyle = FontStyles.Underline;
         }
@@ -1529,19 +1545,19 @@ namespace GrillSort.EditorTools
         {
             // "You're Stuck!" (was "Out of Moves!": the game has no move counter, user 2026-11-23) + a line saying WHY.
             // The panel is 9-sliced 110 taller than the art to make room for that line; the pages sit 80 lower.
-            var (cg, panel) = Popup("StuckPopup", parent, 860, "You're Stuck!", out var title, 860f * 1027f / 946f + 110f);
+            var (cg, panel) = Popup("StuckPopup", parent, 860, "You're Stuck!", out var title, 850f);
             ui.stuckPopup = cg; ui.stuckPanel = panel; ui.stuckTitle = title;
             float h = panel.sizeDelta.y;
             ui.stuckClose = CloseBtn(panel);
-            const float cx = -1.5f, cw = 572f, pageY = -80f;
+            const float cx = -1.5f, cw = 572f, pageY = -65f;
             var (innerTop, _, _) = PopupInner(panel);
-            ui.stuckReason = Text("Reason", panel, "These orders can't all be filled anymore.", 32, Brown, new Vector2(cw + 60, 90), new Vector2(cx, innerTop - 16 - 45), _matPlain);
+            ui.stuckReason = Text("Reason", panel, "These orders can't all be filled anymore.", 34, Color.white, new Vector2(cw + 60, 90), new Vector2(cx, innerTop - 16 - 45), _matNavyOutline);
 
             // ---- offer page
             var offer = Rect("Offer", panel, new Vector2(860, 700), new Vector2(0, pageY));
             ui.stuckOffer = offer;
             var card = Sliced("Card", offer, S("Generated/rounded.png"), new Vector2(cw, 280), new Vector2(cx, 108));
-            card.color = new Color32(238, 222, 190, 255);
+            card.color = new Color32(247, 238, 221, 255);
             var tile = Sliced("Tile", offer, S("Generated/rounded.png"), new Vector2(190, 160), new Vector2(cx, 150));
             tile.color = new Color32(214, 186, 140, 255);
             ui.stuckIcon = ImgW("Icon", offer, S("UI/Icons/icon_add_skewer.png"), 128, new Vector2(cx, 152));
@@ -1551,12 +1567,12 @@ namespace GrillSort.EditorTools
             ui.stuckCaption.textWrappingMode = TextWrappingModes.NoWrap;
 
             float bw = (cw - 24f) / 2f;
-            var buy = Sliced("Buy", offer, S("UI/Buttons/btn_green.png"), new Vector2(bw, 116), new Vector2(cx - bw / 2 - 12, -112), null, true);
+            var buy = Sliced("Buy", offer, PB("btn_green"), new Vector2(bw, 116), new Vector2(cx - bw / 2 - 12, -112), null, true);
             ImgW("Coin", buy.transform, S("UI/Icons/icon_coin.png"), 62, new Vector2(-62, 4));
             ui.stuckPrice = Text("Price", buy.transform, StuckPrice.ToString(), 54, Color.white, new Vector2(150, 80), new Vector2(34, 4), _matBrownOutline);
             ui.stuckPrice.textWrappingMode = TextWrappingModes.NoWrap;
             ui.stuckBuy = Button(buy);
-            var ad = Sliced("Free", offer, S("UI/Buttons/btn_orange.png"), new Vector2(bw, 116), new Vector2(cx + bw / 2 + 12, -112), null, true);
+            var ad = Sliced("Free", offer, PB("btn_orange"), new Vector2(bw, 116), new Vector2(cx + bw / 2 + 12, -112), null, true);
             var tag = Sliced("AdTag", ad.transform, S("Generated/rounded.png"), new Vector2(70, 42), new Vector2(-66, 4));
             tag.color = new Color32(214, 40, 40, 255);
             Text("Text", tag.transform, "AD", 24, Color.white, new Vector2(70, 42), new Vector2(0, 1), _matPlain);
@@ -1564,7 +1580,7 @@ namespace GrillSort.EditorTools
             ft.textWrappingMode = TextWrappingModes.NoWrap;
             ui.stuckAd = Button(ad);
 
-            var undo = Text("Undo", offer, "<u>Undo last move</u>", 36, new Color32(140, 80, 30, 255), new Vector2(360, 64), new Vector2(cx, -232), _matPlain);
+            var undo = Text("Undo", offer, "<u>Undo last move</u>", 36, Color.white, new Vector2(360, 64), new Vector2(cx, -232), _matNavyOutline);
             undo.raycastTarget = true;
             ui.stuckUndo = undo.gameObject.AddComponent<UnityEngine.UI.Button>();
             ui.stuckUndo.transition = Selectable.Transition.None;
@@ -1573,7 +1589,7 @@ namespace GrillSort.EditorTools
             var quit = Rect("GiveUp", panel, new Vector2(860, 700), new Vector2(0, pageY));
             ui.stuckGiveUp = quit;
             var qcard = Sliced("Card", quit, S("Generated/rounded.png"), new Vector2(cw, 280), new Vector2(cx, 108));
-            qcard.color = new Color32(238, 222, 190, 255);
+            qcard.color = new Color32(247, 238, 221, 255);
             ImgW("Icon", quit, S("UI/Icons/icon_heart.png"), 120, new Vector2(cx, 152));
             var qt = Text("Caption", quit, "You'll restart this level", 38, new Color32(200, 40, 30, 255), new Vector2(cw - 40, 56), new Vector2(cx, 18), _matPlain);
             qt.textWrappingMode = TextWrappingModes.NoWrap;
@@ -1748,8 +1764,7 @@ namespace GrillSort.EditorTools
 
         static (CanvasGroup, RectTransform) MetaPopup(string name, string title, float content, Transform parent)
         {
-            float sc = MetaPopupW / 946f;
-            var (cg, panel) = Popup(name, parent, MetaPopupW, title, out _, content + 2 * MetaPad + (254 + 154) * sc);
+            var (cg, panel) = Popup(name, parent, MetaPopupW, title, out _, content + 2 * MetaPad + 136f + 24f);   // 136 = PopupInner top + bottom
             return (cg, panel);
         }
 
@@ -1805,7 +1820,7 @@ namespace GrillSort.EditorTools
             ui.decorClose = PopupClose(panel);
             var (top, _, half) = PopupInner(panel);
             float rowW = 2 * (half - MetaPad), inset = 16f;
-            ui.decorProgress = Text("Progress", panel, "Stall built: 0 / 6", 34, new Color32(120, 64, 26, 255), new Vector2(rowW, headH), new Vector2(0, top - MetaPad - headH / 2), _matPlain);
+            ui.decorProgress = Text("Progress", panel, "Stall built: 0 / 6", 36, Color.white, new Vector2(rowW, headH), new Vector2(0, top - MetaPad - headH / 2), _matNavyOutline);
             ui.decorProgress.textWrappingMode = TextWrappingModes.NoWrap;
             float rowsTop = top - MetaPad - headH - headGap;
             ui.decorBuy = new UnityEngine.UI.Button[n]; ui.decorPrice = new TMP_Text[n]; ui.decorBuilt = new Image[n];
@@ -1824,7 +1839,7 @@ namespace GrillSort.EditorTools
                 float nameL = plateX + 40 + 22, nameR = buyX - buyW / 2 - 16;
                 var name = Text("Name", row.transform, GameController.DecorNames[i], 38, Brown, new Vector2(nameR - nameL, rowH), new Vector2((nameL + nameR) / 2, 2), _matPlain);
                 name.alignment = TextAlignmentOptions.Left; name.textWrappingMode = TextWrappingModes.NoWrap;
-                var buy = Sliced("Buy", row.transform, S("UI/Buttons/btn_green.png"), new Vector2(buyW, 82), new Vector2(buyX, 0), null, true);
+                var buy = Sliced("Buy", row.transform, PB("btn_green_small"), new Vector2(buyW, 82), new Vector2(buyX, 0), null, true);
                 ImgW("Coin", buy.transform, S("UI/Icons/icon_coin.png"), 50, new Vector2(-52, 3));
                 ui.decorPrice[i] = Text("Price", buy.transform, GameController.DecorCost[i].ToString(), 40, Color.white, new Vector2(110, 60), new Vector2(26, 4), _matBrownOutline);
                 ui.decorPrice[i].textWrappingMode = TextWrappingModes.NoWrap;
@@ -1838,7 +1853,7 @@ namespace GrillSort.EditorTools
         {
             var (cg, panel) = Popup("MessagePopup", parent, 760, "Hello", out var title);
             ui.messagePopup = cg; ui.messagePanel = panel; ui.messageTitle = title;
-            ui.messageBody = Text("Body", panel, "Message", 42, Brown, new Vector2(600, 300), new Vector2(0, 60), _matPlain);
+            ui.messageBody = Text("Body", panel, "Message", 42, Color.white, new Vector2(600, 300), new Vector2(0, 60), _matNavyOutline);
             ui.messageOk = WideButton("Ok", panel, "btn_green", "OK", new Vector2(280, 100), new Vector2(0, -200), out _);
         }
     }

@@ -1,0 +1,104 @@
+{
+ "panel.png": [
+  110,
+  110,
+  110,
+  110
+ ],
+ "header_tab.png": [
+  70,
+  50,
+  70,
+  50
+ ],
+ "well.png": [
+  56,
+  56,
+  56,
+  56
+ ],
+ "btn_green.png": [
+  60,
+  44,
+  60,
+  50
+ ],
+ "btn_green_small.png": [
+  60,
+  44,
+  60,
+  50
+ ],
+ "btn_red.png": [
+  60,
+  44,
+  60,
+  50
+ ],
+ "btn_red_small.png": [
+  60,
+  44,
+  60,
+  50
+ ],
+ "btn_gold.png": [
+  60,
+  44,
+  60,
+  50
+ ],
+ "btn_gold_small.png": [
+  60,
+  44,
+  60,
+  50
+ ],
+ "btn_orange.png": [
+  60,
+  44,
+  60,
+  50
+ ],
+ "btn_orange_small.png": [
+  60,
+  44,
+  60,
+  50
+ ],
+ "btn_blue.png": [
+  60,
+  44,
+  60,
+  50
+ ],
+ "btn_blue_small.png": [
+  60,
+  44,
+  60,
+  50
+ ],
+ "btn_grey.png": [
+  60,
+  44,
+  60,
+  50
+ ],
+ "btn_grey_small.png": [
+  60,
+  44,
+  60,
+  50
+ ],
+ "btn_slate.png": [
+  60,
+  44,
+  60,
+  50
+ ],
+ "btn_slate_small.png": [
+  60,
+  44,
+  60,
+  50
+ ]
+}

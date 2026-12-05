@@ -16,7 +16,7 @@ PlayerSettings:
   productName: Sizzle Streak Sort
   defaultCursor: {fileID: 0}
   cursorHotspot: {x: 0, y: 0}
-  m_SplashScreenBackgroundColor: {r: 0.2, g: 0.06666667, b: 0.54901963, a: 1}
+  m_SplashScreenBackgroundColor: {r: 0, g: 0, b: 0, a: 1}
   m_ShowUnitySplashScreen: 1
   m_ShowUnitySplashLogo: 0
   m_SplashScreenOverlayOpacity: 0
@@ -784,7 +784,7 @@ PlayerSettings:
   ps4attribVROutputEnabled: 0
   monoEnv: 
   splashScreenBackgroundSourceLandscape: {fileID: 21300000, guid: 70b414c427fd6fb4ba5d0c26c93a5868, type: 3}
-  splashScreenBackgroundSourcePortrait: {fileID: 21300000, guid: 70b414c427fd6fb4ba5d0c26c93a5868, type: 3}
+  splashScreenBackgroundSourcePortrait: {fileID: 0}
   blurSplashScreenBackground: 0
   spritePackerPolicy: 
   webGLMemorySize: 32
