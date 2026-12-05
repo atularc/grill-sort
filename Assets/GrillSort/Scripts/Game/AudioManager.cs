@@ -33,7 +33,7 @@ namespace GrillSort
 
         /// <summary>Settings slider values 0..1 (user 2026-11-22). Music slider 1 = <see cref="MusicMax"/>.</summary>
         public float sfxVolume = 1f;
-        public const float MusicMax = .3f;
+        public const float MusicMax = .12f;   // user 2026-12-05: "lower the music, it is still too high" (.3 -> .12 = -8 dB)
 
         public void SetMusicSlider(float v)
         {
