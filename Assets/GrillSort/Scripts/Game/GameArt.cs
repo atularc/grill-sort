@@ -92,6 +92,7 @@ namespace GrillSort
         /// <summary>CC0 sound set (2026-11-21, Tools/ArtPipeline/make_audio.py, licences in ArtSource/Audio/LICENSES.md).</summary>
         public AudioClip[] drops;
         public AudioClip star, whoosh, pop, fail, sizzleLoop, music;
+        public AudioClip popup;   // a popup opens (2026-12-05)
         /// <summary>Background music choices (index 0 = <see cref="music"/>); the pause menu's Music button cycles them.</summary>
         public AudioClip[] musicTracks;
         public string[] musicNames;

@@ -298,7 +298,7 @@ MonoBehaviour:
   sizzle: {fileID: 8300000, guid: 6764a1c9fc587df4abe46ad0b04ba634, type: 3}
   serve: {fileID: 8300000, guid: 211d040cfb8fd2546868b8c79936157a, type: 3}
   coin: {fileID: 8300000, guid: e88633ec58224be45acd14d0acae0b63, type: 3}
-  win: {fileID: 8300000, guid: 1658cfe5acb6c5e4ca7853060c2b8aee, type: 3}
+  win: {fileID: 8300000, guid: 89fbfab2bf8ecc643b20f8c3d6716558, type: 3}
   click: {fileID: 8300000, guid: 12f3aedf4f89c14469bb77ede7e629fb, type: 3}
   drops:
   - {fileID: 8300000, guid: 12d812ad63d3f5949a87f7eb5adac00b, type: 3}
@@ -309,8 +309,9 @@ MonoBehaviour:
   pop: {fileID: 8300000, guid: 2c25811fc09613c41bb2afbe77e0994b, type: 3}
   fail: {fileID: 8300000, guid: 5d85e7d73f8ea41459033d919942b3e7, type: 3}
   sizzleLoop: {fileID: 8300000, guid: 9b56022160e7bfe4992ae9c7d20b52a8, type: 3}
-  music: {fileID: 8300000, guid: a1c541614819b504490ba7b92548ea9d, type: 3}
+  music: {fileID: 8300000, guid: a8b02c7658c82be44a5e63f7aa34e575, type: 3}
+  popup: {fileID: 8300000, guid: cdb1c9f939f6a6548bd1ea9df177cca1, type: 3}
   musicTracks:
-  - {fileID: 8300000, guid: a1c541614819b504490ba7b92548ea9d, type: 3}
+  - {fileID: 8300000, guid: a8b02c7658c82be44a5e63f7aa34e575, type: 3}
   musicNames:
   - On

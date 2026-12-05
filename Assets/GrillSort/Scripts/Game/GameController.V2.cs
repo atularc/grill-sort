@@ -68,13 +68,17 @@ namespace GrillSort
             ui.unlockDesc.text = BoosterDesc[b];
             ui.unlockIcon.sprite = art.boosterIcons[b];
             OpenPopup(ui.unlockPopup, ui.unlockPanel);
-            audioManager.Play(art.win, .5f, 1.1f);
+            audioManager.Play(art.star, .35f, 1.1f);   // the popup bloop already plays; a soft sparkle on top
         }
+
+        [Tooltip("Win screen \"Up next\" booster track. Off: the user asked to remove it (2026-12-05).")]
+        public bool winBoosterTrack = false;
 
         /// <summary>Win screen "Up next": the next booster to open, the wins done toward it, a check on the last one opened.</summary>
         void UpdateWinTrack()
         {
             if (ui.winTrack == null) return;
+            if (!winBoosterTrack) { ui.winTrack.gameObject.SetActive(false); return; }
             int nextLevel = _levelNumber + 1, next = -1, prev = -1;
             foreach (int b in UnlockOrder)
             {

@@ -381,12 +381,13 @@ namespace GrillSort.EditorTools
             a.drops = new[] { a.drop, Load<AudioClip>(au + "drop_1.ogg"), Load<AudioClip>(au + "drop_2.ogg") };
             a.invalid = Load<AudioClip>(au + "invalid.ogg"); a.sizzle = Load<AudioClip>(au + "sizzle.ogg");
             a.serve = Load<AudioClip>(au + "serve.ogg"); a.coin = Load<AudioClip>(au + "coin.ogg");
-            a.win = Load<AudioClip>(au + "win.ogg"); a.click = Load<AudioClip>(au + "click.ogg");
+            // 2026-12-05 (user): click = the tap from the user's own game, a soft marimba win jingle, a popup "bloop", calm music
+            a.win = Load<AudioClip>(au + "win_soft.ogg"); a.click = Load<AudioClip>(au + "click.ogg"); a.popup = Load<AudioClip>(au + "popup.ogg");
             a.star = Load<AudioClip>(au + "star.ogg"); a.whoosh = Load<AudioClip>(au + "whoosh.ogg");
             a.pop = Load<AudioClip>(au + "pop.ogg"); a.fail = Load<AudioClip>(au + "fail.ogg");
             a.sizzleLoop = Load<AudioClip>(au + "sizzle_loop.ogg");
-            a.music = Load<AudioClip>(Root + "Audio/Music/bgm_main.ogg");
-            // one track (user pick: "Which Brand of Mustard Shall I Buy?", looped seamlessly by make_audio.py)
+            a.music = Load<AudioClip>(Root + "Audio/Music/bgm_cozy.ogg");   // "Cozy Puzzle In-Game 3" (CC0); bgm_main.ogg = the old mustard track
+            // one track, looped seamlessly by make_audio.py
             a.musicTracks = new[] { a.music }; a.musicNames = new[] { "On" };
             EditorUtility.SetDirty(a);
             return a;

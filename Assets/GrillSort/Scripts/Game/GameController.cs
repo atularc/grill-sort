@@ -1614,7 +1614,7 @@ namespace GrillSort
             Place(p2, s2, tilt2);
             if (serveSlowMotion > 0f) Time.timeScale = oldTimeScale;
             sk.gameObject.SetActive(false);
-            audioManager.Play(art.serve, 1f);   // THE order-served sound (one clean chime)
+            audioManager.Play(art.serve, .65f);   // THE order-served sound (one clean chime; softer, user 2026-12-05)
             if (toPlate) StartCoroutine(PlateLanded(c, fa, pieces, sk.PieceWidth));
             else StartCoroutine(Tween.Bounce(c.bubble, .14f, .22f, c.bubbleScale));
         }
@@ -2669,6 +2669,7 @@ namespace GrillSort
         {
             p.gameObject.SetActive(true);
             p.alpha = 0f; p.blocksRaycasts = true; p.interactable = true;
+            if (art.popup != null) audioManager.Play(art.popup, .8f);
             ui.StartCoroutine(Tween.Fade(p, 1f, .2f));
             panel.localScale = Vector3.one * .6f;
             ui.StartCoroutine(Tween.Scale(panel, Vector3.one, .35f, t => Ease.OutBack(t)));

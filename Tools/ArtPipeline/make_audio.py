@@ -24,21 +24,23 @@ SR = 44100
 # game name -> (source in ArtSource/Audio/Kenney, peak dBFS). Quieter targets for the frequent sounds.
 EFFECTS = {
     # pick + drop are SYNTHESIZED (see pop_sound): the user found the pluck / soft-thud versions bad on every move
-    "invalid": ("error_004.ogg", -8),         # can't drop there: short soft buzz
+    "invalid": ("error_004.ogg", -12),         # can't drop there: short soft buzz
     # "click" is synthesized (ikame_click): matched to the client's games, see below
-    "star": ("glass_002.ogg", -5),            # win stars (pitched up per star) + sparkle
-    "whoosh": ("maximize_008.ogg", -7),       # skewer flies to the customer, mascot hops off
-    "pop": ("drop_002.ogg", -6),              # bubbles / logo landing
-    "coin": ("handleCoins.ogg", -6),          # reward coins
+    "star": ("glass_002.ogg", -10),            # win stars (pitched up per star) + sparkle
+    "whoosh": ("maximize_008.ogg", -12),       # skewer flies to the customer, mascot hops off
+    "pop": ("drop_002.ogg", -11),              # bubbles / logo landing
+    "coin": ("handleCoins.ogg", -10),          # reward coins
     # "win" and "serve" are synthesized (serve_chime, win_fanfare): user 2026-11-22, the steel-drum jingles weren't great
-    "fail": ("jingles_STEEL07.ogg", -6),      # no moves: steel drums E D# D (gentle "wah-wah")
+    "fail": ("jingles_STEEL07.ogg", -10),      # no moves: steel drums E D# D (gentle "wah-wah")
 }
 # background music (user pick 2026-11-21): "Which Brand of Mustard Shall I Buy?" (CC0). Its file ends in a fade-out,
 # so it is cut at LOOP_END (123.15 s: the point where the music repeats its opening, found by matching the spectrum
 # against the first 4 s, 0.93 correlation) and the seam is crossfaded, so it loops with no dip or pause.
 # The other candidates (buy_something, apple_cider, two_left_socks, chill_lofi, funked_up) stay in ArtSource/Audio/Music.
-MUSIC_SRC, MUSIC_OUT, LOOP_END, LOOP_XFADE = "mustard_bossa.ogg", "bgm_main.ogg", 123.15, .05
-MUSIC_LUFS = -20
+# 2026-12-05 (user: "background music which can make feel good, not overwhelming, not too loud"): "Cozy Puzzle In-Game 3"
+# by MintoDog (CC0, mallets + acoustic guitar, 108 bpm, made to loop), quieter. The mustard track stays as bgm_main.ogg.
+MUSIC_SRC, MUSIC_OUT, LOOP_END, LOOP_XFADE = os.path.join("candidates_calm", "cozy_puzzle_in-game_3_bpm108.ogg"), "bgm_cozy.ogg", None, .08
+MUSIC_LUFS = -23
 
 
 def decode(path):
@@ -197,14 +199,81 @@ def win_fanfare():
     return place_notes(notes, 2.0)
 
 
+# ---- 2026-12-05 (user: "better click sound ... check the video I have added, it's my other game, get that exact one";
+# "when a popup appears I need a good sound, when the winning screen appears I need a good one"; "relaxing, not too
+# loud, ours are too loud").
+CLICK_VIDEO = os.path.join(SRC, "iKameRef", "click_video_full.wav")   # the user's own game (WhatsApp video 2026-12-05)
+CLICK_AT = (.515, .600)   # the tap at 0.519 s; all 10 taps in the video are the same sample
+
+
+def user_click():
+    """The user's own game's button tap, cut straight from their screen recording (silence around it, no music)."""
+    x = decode(CLICK_VIDEO)
+    y = x[int(CLICK_AT[0] * SR):int(CLICK_AT[1] * SR)].copy()
+    fi, fo = int(.001 * SR), int(.006 * SR)
+    y[:fi] *= np.linspace(0, 1, fi); y[-fo:] *= np.linspace(1, 0, fo)
+    return y / np.abs(y).max()
+
+
+def popup_bloop():
+    """Popup opens: a soft round "bloop" that rises a fifth (G5 -> D6-ish), with a quiet octave sparkle. No click."""
+    n = int(.22 * SR); t = np.arange(n) / SR
+    f = 520 * (900 / 520) ** np.minimum(1, t / .07)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    env = np.minimum(1, t / .008) * np.exp(-t / .055)
+    y = (np.sin(ph) + .12 * np.sin(2 * ph)) * env
+    y += .18 * np.sin(2 * np.pi * 1800 * t) * np.minimum(1, np.maximum(0, t - .03) / .006) * np.exp(-np.maximum(0, t - .03) / .05) * (t > .03)
+    fo = int(.02 * SR); y[-fo:] *= np.linspace(1, 0, fo)
+    return y / np.abs(y).max()
+
+
+def marimba(f, dur):
+    """Soft marimba / kalimba note: warm fundamental, a quick 4th partial "knock", gentle attack. Wooden, never shrill."""
+    n = int(dur * SR); t = np.arange(n) / SR
+    tau = .55 * (440 / f) ** .5
+    y = np.sin(2 * np.pi * f * t) * np.minimum(1, t / .003) * np.exp(-t / tau)
+    y += .22 * np.sin(2 * np.pi * f * 3.99 * t) * np.minimum(1, t / .002) * np.exp(-t / .04)
+    y += .05 * np.sin(2 * np.pi * f * 9.9 * t) * np.exp(-t / .012)
+    return y
+
+
+def soft_room(y, seconds=.9, mix=.18, seed=5):
+    """A small warm room: convolve with a decaying, low-passed noise tail."""
+    rng = np.random.default_rng(seed)
+    n = int(seconds * SR); t = np.arange(n) / SR
+    ir = rng.standard_normal(n) * np.exp(-t / (seconds * .28))
+    S = np.fft.rfft(ir); fr = np.fft.rfftfreq(n, 1 / SR); ir = np.fft.irfft(S * np.exp(-(fr / 3500) ** 2), n)
+    ir /= np.sqrt((ir ** 2).sum())
+    wet = np.convolve(y, ir)[:len(y) + n]
+    out = np.zeros(len(wet)); out[:len(y)] += y; out += wet * mix
+    return out
+
+
+def win_marimba():
+    """Win screen: a gentle marimba "ta-da": G4 C5 E5 G5 up, then a soft C major chord that rings out (~2 s)."""
+    G4, C5, E5, G5, C6, E6 = 392.0, 523.3, 659.3, 784.0, 1046.5, 1318.5
+    total = 2.1; y = np.zeros(int(total * SR))
+    notes = [(0, G4, .8, .55), (.11, C5, .8, .6), (.22, E5, .8, .62), (.33, G5, 1.0, .7)]
+    notes += [(.52, f, 1.5, a) for f, a in ((C5, .42), (E5, .38), (G5, .38), (C6, .5))]
+    notes += [(.62, E6, 1.0, .16)]                                     # a light sparkle on top
+    for start, f, dur, amp in notes:
+        b = marimba(f, dur) * amp; i = int(start * SR); j = min(len(y), i + len(b)); y[i:j] += b[:j - i]
+    y = soft_room(y)[:len(y)]
+    fo = int(.25 * SR); y[-fo:] *= np.linspace(1, 0, fo)
+    return y / np.abs(y).max()
+
+
 def main():
     rng = np.random.default_rng(7)
     # pick: a light upward "bloop" (lifting); drop: a round, slightly lower "plop" + soft tick (landing), 3 sizes
     # Skewer Jam-style wooden tocks (the earlier soft "bloop" pops: pop_sound, kept for reference)
-    encode(tock(470, .09, click=.6, seed=1) * 10 ** (-8 / 20), os.path.join(SFX, "pick.ogg"))
+    encode(tock(470, .09, click=.6, seed=1) * 10 ** (-11 / 20), os.path.join(SFX, "pick.ogg"))
     for i, f in enumerate([415, 405, 428]):
-        encode(tock(f, .12, click=.55, seed=10 + i) * 10 ** (-7 / 20), os.path.join(SFX, f"drop_{i}.ogg"))
-    encode(ikame_click() * 10 ** (-7 / 20), os.path.join(SFX, "click.ogg"))
+        encode(tock(f, .12, click=.55, seed=10 + i) * 10 ** (-10 / 20), os.path.join(SFX, f"drop_{i}.ogg"))
+    encode(ikame_click() * 10 ** (-7 / 20), os.path.join(SFX, "click_tok.ogg"))     # the old FishUp!-style tap (backup)
+    encode(user_click() * 10 ** (-11 / 20), os.path.join(SFX, "click.ogg"))       # the user's game's tap, quieter
+    encode(popup_bloop() * 10 ** (-14 / 20), os.path.join(SFX, "popup.ogg"))
+    encode(win_marimba() * 10 ** (-9 / 20), os.path.join(SFX, "win_soft.ogg"))
     # synthesized serve/win kept as backups; the game's serve.ogg / win.ogg come from the client's games
     # (Tools/ArtPipeline/extract_ref_sfx.py, user 2026-11-22)
     encode(serve_chime() * 10 ** (-5 / 20), os.path.join(SFX, "serve_synth.ogg"))
@@ -218,7 +287,8 @@ def main():
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(SRC, "Music", MUSIC_SRC), "-ar", str(SR), "-ac", "2",
                           "-af", f"loudnorm=I={MUSIC_LUFS}:TP=-2:LRA=11", "-f", "f32le", "-"], capture_output=True, check=True).stdout
     st = np.frombuffer(raw, np.float32).reshape(-1, 2).copy()
-    L, c = int(LOOP_END * SR), int(LOOP_XFADE * SR)
+    c = int(LOOP_XFADE * SR)
+    L = int(LOOP_END * SR) if LOOP_END else len(st) - c          # a loopable file: its own tail blends into its start
     loop = st[:L].copy()
     ramp = np.linspace(0, 1, c)[:, None]
     loop[:c] = st[:c] * ramp + st[L:L + c] * (1 - ramp)   # the start blends in from what follows the loop end
