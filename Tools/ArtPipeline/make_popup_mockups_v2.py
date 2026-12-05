@@ -25,7 +25,7 @@ BTN_YELLOW = (hx("FFE43A"), hx("F8B70C"), hx("D9820A"), hx("A05A08"))
 BTN_RED = (hx("FF7A6B"), hx("EE3B2E"), hx("B51F17"), hx("861510"))
 TAB = (hx("FFE04A"), hx("FFB12E"), hx("E07F22"), hx("B45C16"))
 PALETTES = {
-    "Reference Blue": dict(panel=hx("0B6EF0"), panelEdge=hx("0656CC"), tile=(hx("45D2FF"), hx("1584F4"), hx("0558D6"), hx("0A4AA8")),
+    "Reference Blue": dict(panel=hx("0B6EF0"), panelEdge=hx("0656CC"), tile=(hx("4ED6FC"), hx("0A86FD"), hx("0162E4"), hx("1E609C")),
                            label=hx("2E3560"), version=hx("0A3A94")),
     "Ocean Teal":     dict(panel=hx("0FA3C9"), panelEdge=hx("0A80A6"), tile=(hx("6CE8F2"), hx("19B6D8"), hx("0C86AE"), hx("0A6A88")),
                            label=hx("1F4250"), version=hx("064A62")),
@@ -76,6 +76,25 @@ def pillow(base, box, r, cols, lip=14, ow=5, shadow=True):
     shd = Image.new("RGBA", base.size, (0, 0, 0, 0)); sd = ImageDraw.Draw(shd)            # soft shade along the lower edge
     sd.rounded_rectangle(S(x0 - 10, fb[3] - 16, x1 + 10, fb[3] + 20), radius=r * K, fill=lipc + (120,))
     put(base, shd.filter(ImageFilter.GaussianBlur(6 * K)), m)
+
+def ref_tile(base, box, r, cols):
+    """Toggle tile copied from the user's reference: thin rosy-grey outline, dark blue edge, cyan rim on top,
+    gradient face, a short darker bottom edge and a soft shadow on the cream well."""
+    top, mid, lipc, line = cols
+    x0, y0, x1, y1 = box
+    sh = Image.new("RGBA", base.size, (0, 0, 0, 0))
+    ImageDraw.Draw(sh).rounded_rectangle(S(x0, y0 + 8, x1, y1 + 10), radius=r * K, fill=(90, 70, 50, 70))
+    base.alpha_composite(sh.filter(ImageFilter.GaussianBlur(5 * K)))
+    d = ImageDraw.Draw(base)
+    d.rounded_rectangle(S(x0 - 4, y0 - 4, x1 + 4, y1 + 4), radius=(r + 4) * K, fill=hx("C3B6B2"))    # rosy outline
+    d.rounded_rectangle(S(x0, y0, x1, y1), radius=r * K, fill=lipc)                                     # dark edge / bottom
+    m = rr_mask(base.size, (x0 + 3, y0 + 3, x1 - 3, y1 - 9), r - 3)
+    put(base, vgrad(base.size, (x0, y0, x1, y1 - 9), top, mid), m)                                      # cyan rim colour
+    m2 = rr_mask(base.size, (x0 + 9, y0 + 12, x1 - 9, y1 - 13), r - 9)
+    put(base, vgrad(base.size, (x0, y0 + 12, x1, y1 - 13), tuple(round(a * .45 + b * .55) for a, b in zip(top, mid)), mid), m2)
+    hl = Image.new("RGBA", base.size, (0, 0, 0, 0))                                                     # soft light, top
+    ImageDraw.Draw(hl).rounded_rectangle(S(x0 + 14, y0 + 8, x1 - 14, y0 + (y1 - y0) * .35), radius=(r - 12) * K, fill=(255, 255, 255, 46))
+    put(base, hl.filter(ImageFilter.GaussianBlur(12 * K)), m)
 
 def label(base, xy, s, size, fill, stroke=None, sw=0, drop=0):
     d = ImageDraw.Draw(base); f = font(size); x, y = xy[0] * K, xy[1] * K
@@ -147,8 +166,8 @@ def settings(p, bg):
     panel(im, (140, 800, 940, 1560), p, "Settings")
     well(im, (200, 900, 880, 1215))
     for x, g, l in ((320, "sound", "Sound"), (540, "music", "Music"), (760, "vibrate", "Haptic")):
-        pillow(im, (x - 82, 930, x + 82, 1090), 36, p["tile"], lip=14, ow=4)
-        glyph(im, g, x, 1004, 118, p["tile"][3])
+        ref_tile(im, (x - 84, 926, x + 84, 1094), 56, p["tile"])
+        glyph(im, g, x, 1002, 100, p["tile"][3])
         label(im, (x, 1150), l, 44, p["label"])
     button(im, 362, 1340, 310, 140, BTN_GREEN, "Home")
     button(im, 718, 1340, 310, 140, BTN_YELLOW, "Retry")
