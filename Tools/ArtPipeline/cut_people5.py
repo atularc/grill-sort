@@ -36,6 +36,7 @@ KIND = {"blond_guy": "man", "ponytail_girl": "teen", "hoodie_boy": "teen", "curl
 SIZE = {"man": (1.1, -14), "woman": (1.0, 0), "teen": (.95, 6), "kid": (.88, 16)}   # eye-spacing factor, eye-line shift
 BOTTOM_ROW = 714   # a clean row of clothes just above the source's bottom edge, repeated downward
 BOTTOM = {"curly_boy": 697}   # striped shirt: repeat a teal row, not the white stripe
+SLOPE_ROWS, SHOULDER_T = 30, 90   # shoulder slope measured over the last 30 source rows; it eases off over ~90 rows
 
 
 def eyes(idle, shut):
@@ -59,8 +60,34 @@ def place(rgba, k, ox, oy):
 
 
 def extend(a, name):
+    """Continue the bust below the source's bottom edge. A straight repeat of the last row gave every shirt hard vertical
+    sides (user 2026-12-08: "this seems cut"), so each new row is that row with its left and right halves stretched
+    outward: the shoulders keep the slope they had over the last SLOPE_ROWS rows (hair ending at the side gives 0),
+    easing off over SHOULDER_T rows like a real shoulder line."""
     r = BOTTOM.get(name, BOTTOM_ROW)
-    return np.concatenate([a[:r], np.repeat(a[r:r + 1], 420, axis=0)], 0)
+    row = a[r]
+    h, w = a.shape[:2]
+
+    def edges(y):
+        xs = np.nonzero(a[y, :, 3] > 128)[0]
+        return xs.min(), xs.max()
+    l1, r1 = edges(r)
+    l0, r0 = edges(r - SLOPE_ROWS)
+    cx = (l1 + r1) / 2
+    sl = float(np.clip((l0 - l1) / SLOPE_ROWS, 0.15, 0.9))   # px per row each side widens
+    sr = float(np.clip((r1 - r0) / SLOPE_ROWS, 0.15, 0.9))
+    xs = np.arange(w, dtype=float)
+    rows = []
+    for t in range(1, 421):
+        e = SHOULDER_T * (1 - np.exp(-t / SHOULDER_T))         # eased growth
+        dl, dr = sl * e, sr * e
+        # output x -> source x: left half squeezed toward cx by (cx - l1) / (cx - l1 + dl), right likewise
+        src = np.where(xs < cx, cx - (cx - xs) * (cx - l1) / (cx - l1 + dl), cx + (xs - cx) * (r1 - cx) / (r1 - cx + dr))
+        i0 = np.clip(np.floor(src).astype(int), 0, w - 1)
+        i1 = np.clip(i0 + 1, 0, w - 1)
+        f = (src - np.floor(src))[:, None]
+        rows.append((row[i0] * (1 - f) + row[i1] * f).astype(np.uint8))
+    return np.concatenate([a[:r], np.stack(rows)], 0)
 
 
 def main():

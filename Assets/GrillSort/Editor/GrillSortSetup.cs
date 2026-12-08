@@ -672,19 +672,22 @@ namespace GrillSort.EditorTools
             // and pepper on a red grill). Tried the same day and replaced: app_icon_v3.png (three sorted skewers on mint).
             // v2 (2026-12-04): app_icon_v2.png, three sorted Korean skewers over a flaming grill (ArtSource/V2/sheets/app_icon_korean.png,
             // make_v2_game_art.py). The previous icon is app_icon.png.
-            var icon = Tex("app_icon.png");
+            // NOW (user, 2026-12-08: "use this on all icons"): the "Sizzle Streak Sort" wordmark logo_07_v2_final.png on a warm
+            // gradient, composed by Tools/ArtPipeline/compose_icon_logo07.py -> app_icon_v4*.png. The 12-05 sausage icon = app_icon.png.
+            var icon = Tex("app_icon_v4.png");
             if (icon == null) { Debug.LogWarning("[Grill Sort] No app icon at " + IconDir); return; }
+            var round = Tex("app_icon_v4_round.png") ?? icon;
             // default icon: iOS and every size Unity derives from it
             PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
-            // Android: legacy + round use the full icon; adaptive (Android 8+) uses the padded background layer
+            // Android: legacy = full icon, round = smaller logo (circle crop); adaptive (Android 8+) = gradient + logo layers
             var android = UnityEditor.Build.NamedBuildTarget.Android;
             foreach (var kind in new[] { UnityEditor.Android.AndroidPlatformIconKind.Legacy, UnityEditor.Android.AndroidPlatformIconKind.Round })
             {
                 var icons = PlayerSettings.GetPlatformIcons(android, kind);
-                foreach (var ic in icons) ic.SetTexture(icon);
+                foreach (var ic in icons) ic.SetTexture(kind == UnityEditor.Android.AndroidPlatformIconKind.Round ? round : icon);
                 PlayerSettings.SetPlatformIcons(android, kind, icons);
             }
-            var bg = Tex("app_icon_adaptive_bg.png"); var fg = Tex("app_icon_adaptive_fg.png");
+            var bg = Tex("app_icon_v4_adaptive_bg.png"); var fg = Tex("app_icon_v4_adaptive_fg.png");
             if (bg != null && fg != null)
             {
                 var kind = UnityEditor.Android.AndroidPlatformIconKind.Adaptive;

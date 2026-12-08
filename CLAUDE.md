@@ -422,6 +422,9 @@ Goal: a playable portrait prototype that looks like `Docs/Mockups/Grill-Sort-Moc
    `GrillSortSetup.ActiveCustomerNames` / `CustomerFolder` = this set only. In game: `CustomerView.eyes` (child of the head) +
    `GameController.Moods.AnimateBlink`: a blink every 2.2-5.5 s per person (18% double), frames 1-2-3-3-2-1 at 35 ms;
    eyes shut in a happy squint on a heart (.9 s) / yummy (.5 s). Screenshot: `Screenshots/aaron/full/v10_people5.png`.
+   Shoulders (user: curly boy "seems cut"): the bust below the source's bottom edge is no longer a straight repeat
+   (hard vertical shirt sides); `cut_people5.extend` widens each row along the shoulder slope, easing off
+   (`SLOPE_ROWS`, `SHOULDER_T`). All 12 checked in game: `Screenshots/aaron/full/v11_people5_shoulders.png`.
 6. Cleanup (2026-12-08, user: "remove the changes we do not need"): moved OUT of the project (not deleted) to
    `../GrillSort_removed_2026-12-08/`: Customers4 + Customers4Rig + Customers3Rig, ArtSource people4 + blink, the
    rejected painted flames (`CookFx/flame_paint_*`, `flames_sheet_v1.png`), `cut_people4.py`, `cut_blink.py`,
@@ -537,7 +540,10 @@ Not done from the review: per-theme grate variation (tinting the red enamel look
 - **Logo** = option 1, the two-tone design (orange "Grill", turquoise "Sort", navy outline). `logo_v1.png` (yellow/red) is the backup; options 2 and 3 are in `ArtSource/Cartoon/ui/logo_opt*.png`.
 - **Ember shimmer:** `*_hot_a/_hot_b.png` (`split_grill_layers.py`) = brighter patches of the bed, `GrillView.coalHotA/B`, pulsed out of step over the breathing bed.
 - `Generated/bar_track_clean.png`: `bar_track.png` had a flat ghost of the old fill (two-tone inside); used by the Orders bar and the loading bar.
-- **App icon NOW (2026-12-05, user, final for now):** `Icon/app_icon.png` = `ArtSource/Icon/icon_sss_16_rich_sausage_cartoon.png` (below). The calm mint "three sorted skewers" (`app_icon_v3.png`) was set and then replaced the same day.
+- **App icon NOW (2026-12-08, user: "use this on all icons"):** the wordmark `Icon/logo_07_v2_final.png` on a warm
+  yellow-orange gradient, `Tools/ArtPipeline/compose_icon_logo07.py` -> `Icon/app_icon_v4.png` (default/iOS/Android
+  legacy), `app_icon_v4_round.png` (logo 80%), `app_icon_v4_adaptive_bg/_fg.png`. `SetAppIcon` uses these.
+- **App icon (2026-12-05):** `Icon/app_icon.png` = `ArtSource/Icon/icon_sss_16_rich_sausage_cartoon.png` (below). The calm mint "three sorted skewers" (`app_icon_v3.png`) was set and then replaced the same day.
 - **App icon (2026-12-02, user: "please use f everywhere"):** `ArtSource/Icon/icon_sss_16_rich_sausage_cartoon.png` (Skewer Jam style the user picked: big sorted sausage skewer in front, corn + pepper skewers on a red grill, cartoon flames; research `Research/Icons/icon_options_rich.png`, 1,317-icon scan in `Research/Icons/big/`, git-ignored). Previous:
 - **App icon (2026-12-01, user: "use yellow cyan for now"):** `ArtSource/Icon/icon_sss_1f_title_yellow_cyan.png` = three sorted
   skewers on turquoise + the "Sizzle Streak Sort" wordmark (yellow / light blue) in a band at the bottom, made by
