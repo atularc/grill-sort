@@ -106,8 +106,8 @@ namespace GrillSort
         /// <summary>Visible width of a customer bust at scale 1 (customers-layer px: 512 px art, ~275 px opaque, drawn 440).</summary>
         public const float BustW = 228f;
         /// <summary>Share of its column a bust may fill (the rest is open space between people). Aaron 2026-12-07 wanted
-        /// bigger characters: .8 -> .9, still never touching (user 2026-12-05).</summary>
-        public const float BustShare = .9f;
+        /// bigger characters: .8 -> .9; user 2026-12-08 "a little bigger": 1 (shoulders meet on a 6-tray row, heads stay apart).</summary>
+        public const float BustShare = 1f;
         /// <summary>Largest customer scale (was .64 until Aaron 2026-12-07: "the characters can be a bit bigger").</summary>
         public const float CustomerMax = .95f;
         /// <summary>Height a customer needs above the counter line at scale 1 (customer-slot px): head plus the order
@@ -131,10 +131,10 @@ namespace GrillSort
         [Tooltip("Screen px under the top of the safe area kept for the HUD (level, coins, orders, queue pills)")]
         public float hudReserve = 210f;
         [Tooltip("User 2026-12-07 (\"too big and too close\", then on the 6-piece Level 42: \"this is the best I have ever seen\"): every tray uses Level 42's food width (grill px), whatever its piece count")]
-        public float foodWidth = 112f;
+        public float foodWidth = 116f;
         const float BoardMargin = 24f;   // screen px between the tray bottoms and the booster area
         [Tooltip("Tray scale in the one-row layout. .8 keeps the food the size it had in the 2-row grid (~11% of the screen width)")]
-        public float oneRowScale = .8f;
+        public float oneRowScale = .88f;
         /// <summary>Widest gap between tray centres in one row (screen px), and the side margin.</summary>
         const float RowStepMax = 250f, RowMargin = 16f;
 

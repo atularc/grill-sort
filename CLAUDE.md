@@ -377,6 +377,9 @@ Goal: a playable portrait prototype that looks like `Docs/Mockups/Grill-Sort-Moc
    they spread over the 5-piece grill's span, first/last piece as close to the ends as on a 5-piece grill,
    `GrillView.Layout`), and the background / counter / people are framed for the 6-piece grill on EVERY level
    (the per-level zoom made people look a different size). Reference sheet: `Screenshots/aaron/full/v6_sheet.png`.
+   2026-12-08 (user: "counter a bit up, customers / grills / food a little bigger"): `oneRowScale` .8 -> .88,
+   `foodWidth` 112 -> 116, `BustShare` .9 -> 1 (customers .69 -> .77). The taller trays lift the counter by
+   themselves (zoom 1.60 -> 1.47 at 1080x1920). Shots: `Screenshots/check/after_*.png`.
 2. Cut-out rig: `Tools/ArtPipeline/rig_people.py` -> `Art/V2/Customers3Rig/<name>_head/_body.png` + `rig_pivots.json`;
    `CustomerView.head` (child of the body, pivot at the neck), `GameController.Moods.AnimateRig` (sway, nod, lean,
    `KickHead` wiggle on heart/yummy, shake on sweat/anger, settle on arrival). No blinks (needs closed-eye art).
