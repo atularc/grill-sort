@@ -101,70 +101,229 @@ namespace GrillSort
 
         // ------------------------------------------------------------------ cook show (Satay Grill juice)
         /// <summary>
-        /// A finished tray: flames burst up behind every piece and flicker, the bamboo fan waves at the side, the
-        /// gochujang bottle sweeps down the skewer (each piece pops as the glaze hits it, "Glazed!"), then "Sizzling!".
-        /// ~1.05 s; the flames fade as the skewer lifts off.
+        /// Cook show v4, copied beat for beat from the client's Satay Grill video (WhatsApp 2026-12-04, 3.4-5.9 s; user
+        /// 2026-12-07: "the flames should be really great"), turned to our vertical skewer:
+        ///  .00-1.20  FIRE. A small fan waves at the skewer's free end; on every stroke (3 in all) the coals flare: a glowing
+        ///            line along the skewer and ~18 sharp flame tongues (half behind the food, half in front, each its own
+        ///            height, lean and flicker) shoot up, then sink back to a low ragged band. Golden sparks drift up the
+        ///            whole time, a thin white sizzle ring pops on a piece with each flare, and the pieces SEAR: dark
+        ///            grill marks and a caramel rim fade in (FoodArt.sear).
+        ///  1.20-2.00 SAUCE. The bottle flips upside down over the top piece, runs down the skewer with a thin stream falling
+        ///            straight onto each piece, which pops and gets dark glossy sauce blobs (FoodArt.sauce). "Glazed!".
+        ///  1.90      "Sizzling!" as the skewer lifts off (ServeSkewer); the served skewer keeps the sear and sauce.
         /// </summary>
         IEnumerator CookShow(GrillView v, int pieces)
         {
-            if (v.cookFlames == null) { yield return new WaitForSeconds(.55f); yield break; }
-            float bottom = GrillView.SlotY[Mathf.Max(0, pieces - 1)], topY = GrillView.SlotY[0];
-            for (int i = 0; i < pieces && i < v.cookFlames.Length; i++)
+            if (v.cookFlames == null || v.cookBase == null) { yield return new WaitForSeconds(.55f); yield break; }
+            float topY = GrillView.SlotY[0], bottom = GrillView.SlotY[Mathf.Max(0, pieces - 1)];
+            float foodH = GrillView.FoodScale * 120f;
+            const float dur = 2.0f, fireEnd = 1.2f, strokeHz = 2.5f, sauceIn = 1.15f, sauceOut = 1.95f;
+
+            // flames, per piece (the reference: every shrimp has its own fire licking up under it): CookFrontPer tongues
+            // spread across the piece's lower edge, drawn over its lower half, and CookBackPer taller ones behind it,
+            // flaring out at its sides. Each has its own height, lean, burst timing and flicker.
+            int nf = v.cookFlames.Length, nBack = GrillView.MaxSlots * GrillView.CookBackPer;
+            var fx = new float[nf]; var fy = new float[nf]; var fh = new float[nf]; var fl = new float[nf]; var fp = new float[nf];
+            var fOn = new bool[nf];
+            for (int k = 0; k < nf; k++)
             {
-                var f = v.cookFlames[i];
-                f.gameObject.SetActive(true);
-                f.rectTransform.anchoredPosition = new Vector2(0f, GrillView.SlotY[i] - 30f);
+                bool back = k < nBack;
+                int slot = back ? k / GrillView.CookBackPer : (k - nBack) / GrillView.CookFrontPer;
+                int j = back ? k % GrillView.CookBackPer : (k - nBack) % GrillView.CookFrontPer;
+                fOn[k] = slot < pieces;
+                var f = v.cookFlames[k];
+                f.gameObject.SetActive(fOn[k]);
+                if (!fOn[k]) continue;
+                float py = GrillView.SlotY[slot];
+                if (back)
+                {
+                    float side = j == 0 ? -1f : 1f;
+                    fx[k] = side * Random.Range(44f, 60f);
+                    fy[k] = py - foodH * Random.Range(.45f, .6f);
+                    fh[k] = Random.Range(.8f, 1.05f);
+                    fl[k] = side * Random.Range(6f, 16f);              // flaring outward
+                }
+                else
+                {
+                    float u = (j + .5f) / GrillView.CookFrontPer;
+                    fx[k] = Mathf.Lerp(-50f, 50f, u) + Random.Range(-7f, 7f);
+                    fy[k] = py - foodH * Random.Range(.6f, .7f);   // at the piece's bottom edge: the food stays readable
+                    float mid = 1f - Mathf.Abs(u - .5f) * 1.1f;      // taller in the middle, like a real flare
+                    fh[k] = Random.Range(.4f, .56f) * (.75f + .35f * mid);
+                    fl[k] = (u - .5f) * Random.Range(10f, 22f);
+                    f.transform.SetAsLastSibling();
+                }
+                fp[k] = Random.Range(0f, .1f);
+                f.rectTransform.anchoredPosition = new Vector2(fx[k], fy[k]);
                 f.rectTransform.localScale = new Vector3(1f, 0f, 1f);
-                GrillView.SetAlpha(f, 1f);
             }
+            var bse = v.cookBase; var brt = bse.rectTransform;
+            bse.gameObject.SetActive(true);
+            brt.anchoredPosition = new Vector2(0f, (topY + bottom) * .5f - foodH * .2f);
+            brt.sizeDelta = new Vector2(220f, (topY - bottom) + foodH * 2.2f);
+            // sparks
+            var sp = v.cookEmbers ?? new Image[0];
+            var sx = new float[sp.Length]; var sy = new float[sp.Length]; var st = new float[sp.Length]; var sl = new float[sp.Length]; var ss = new float[sp.Length];
+            void Spawn(int k)
+            {
+                sx[k] = Random.Range(-80f, 80f); sy[k] = Mathf.Lerp(bottom - foodH * .6f, topY, Random.value);
+                st[k] = 0f; sl[k] = Random.Range(.6f, 1.1f); ss[k] = Random.Range(.45f, 1.1f);
+            }
+            for (int k = 0; k < sp.Length; k++) { Spawn(k); st[k] = -Random.Range(0f, .6f); sp[k].gameObject.SetActive(true); sp[k].transform.SetAsLastSibling(); sp[k].rectTransform.localScale = Vector3.zero; }
+            var rings = v.cookRings ?? new Image[0];
+            var ringT = new float[rings.Length]; for (int k = 0; k < rings.Length; k++) { ringT[k] = 99f; rings[k].gameObject.SetActive(false); }
+            int nextRing = 0, lastStroke = -1;
+            // fan at the skewer's free (bottom) end, right side
+            var fan = v.cookFan.rectTransform;
             v.cookFan.gameObject.SetActive(true);
-            v.cookFan.rectTransform.anchoredPosition = new Vector2(112f, (topY + bottom) * .5f - 60f);
+            v.cookFan.transform.SetAsLastSibling();
+            fan.sizeDelta = new Vector2(96f, 96f * 236f / 192f);
+            fan.anchoredPosition = new Vector2(84f, bottom - foodH * .75f);
+            var bottle = v.cookBottle.rectTransform;
             v.cookBottle.gameObject.SetActive(false);
+            v.cookSauce.gameObject.SetActive(false);
+            for (int i = 0; i < pieces; i++) v.SetCook(i, 0f, 0f);
             audioManager.Play(art.sizzle, .35f, 1.1f);   // softer (user 2026-12-05)
             Haptics.Light();
-            const float dur = 1.05f;
-            bool[] glazed = new bool[pieces];
+
+            bool[] sauced = new bool[pieces];
             bool glazedWord = false, sizzleWord = false;
             float t = 0f;
             while (t < dur)
             {
-                t += Time.deltaTime;
-                // flames: burst up (back-out), then flicker; fade in the last .2 s
-                float up = Ease.OutBack(Mathf.Clamp01(t / .22f), 1.6f);
-                float fade = Mathf.Clamp01((dur - t) / .2f);
-                for (int i = 0; i < pieces && i < v.cookFlames.Length; i++)
-                {
-                    float fl = 1f + (Mathf.PerlinNoise(t * 9f, i * 2.3f) - .5f) * .35f;
-                    v.cookFlames[i].rectTransform.localScale = new Vector3(1f + (fl - 1f) * .3f, up * fl, 1f);
-                    GrillView.SetAlpha(v.cookFlames[i], fade);
+                float dt = Time.deltaTime;
+                t += dt;
+                // fire envelope and the fan strokes (a flare on each forward stroke)
+                float env = Mathf.Clamp01(t / .1f) * (1f - Ease.InCubic(Mathf.Clamp01((t - (fireEnd - .25f)) / .25f)));
+                float ph = t * strokeHz;
+                float stroke = Mathf.Sin(ph * Mathf.PI * 2f);
+                fan.localRotation = Quaternion.Euler(0f, 0f, 18f + stroke * 30f);
+                GrillView.SetAlpha(v.cookFan, Mathf.Clamp01(t / .1f) * Mathf.Clamp01((fireEnd + .05f - t) / .15f));
+                int strokeIdx = Mathf.FloorToInt(ph + .25f);
+                if (strokeIdx != lastStroke && t < fireEnd - .2f)
+                {   // a flare: sizzle ring on a piece, a little haptic, a soft whoosh of the coals
+                    lastStroke = strokeIdx;
+                    if (rings.Length > 0)
+                    {
+                        int r = nextRing++ % rings.Length; ringT[r] = 0f;
+                        rings[r].gameObject.SetActive(true); rings[r].transform.SetAsLastSibling();
+                        int piece = Random.Range(0, pieces);
+                        rings[r].rectTransform.anchoredPosition = new Vector2(Random.Range(-12f, 12f), GrillView.SlotY[piece]);
+                    }
+                    if (strokeIdx > 0) Haptics.Light();
                 }
-                // fan waves at the side
-                v.cookFan.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 14f + Mathf.Sin(t * 22f) * 18f);
-                GrillView.SetAlpha(v.cookFan, Mathf.Clamp01(t / .12f) * fade);
-                // the bottle sweeps top -> bottom between .22 and .72 s, glazing each piece it passes
-                float sw = Mathf.InverseLerp(.22f, .72f, t);
-                bool bottleOn = t > .18f && t < .82f;
+                for (int k = 0; k < nf; k++)
+                {
+                    if (!fOn[k]) continue;
+                    // each flame bursts on the stroke (sharp rise, slower fall) a little after its neighbours
+                    float sp01 = Mathf.Repeat(ph + .25f - fp[k] * strokeHz, 1f);
+                    float burst = sp01 < .18f ? Ease.OutBack(sp01 / .18f, 1.4f) : Mathf.Exp(-(sp01 - .18f) * 4.2f);
+                    float flick = 1f + (Mathf.PerlinNoise(t * 11f, k * 1.7f) - .5f) * .5f;
+                    float h = env * fh[k] * (.42f + .75f * burst) * flick;
+                    float w = .85f + (Mathf.PerlinNoise(t * 8f + 5f, k) - .5f) * .3f;
+                    var r = v.cookFlames[k].rectTransform;
+                    r.localScale = new Vector3(w * Mathf.Lerp(.6f, 1f, Mathf.Clamp01(h * 1.4f)), Mathf.Max(0f, h), 1f);
+                    r.localRotation = Quaternion.Euler(0f, 0f, fl[k] + (Mathf.PerlinNoise(t * 6f, k * 3f) - .5f) * 8f - stroke * 4f);
+                    GrillView.SetAlpha(v.cookFlames[k], Mathf.Clamp01(h * 3f));
+                }
+                float flare = Mathf.Max(0f, stroke);
+                GrillView.SetAlpha(bse, env * (.38f + .3f * flare));
+                // the pieces sear as the fire works (dark marks + caramel rim)
+                float sear = Ease.InOutCubic(Mathf.Clamp01((t - .15f) / .95f));
+                for (int i = 0; i < pieces; i++) v.SetCook(i, sear, sauced[i] ? 1f : 0f);
+                // sparks drift up and twinkle out, re-spawning while the grill is hot
+                for (int k = 0; k < sp.Length; k++)
+                {
+                    st[k] += dt;
+                    float u = st[k] / sl[k];
+                    if (u >= 1f && t < fireEnd + .3f) { Spawn(k); u = 0f; }
+                    bool on = u > 0f && u < 1f;
+                    float a = on ? Mathf.Sin(u * Mathf.PI) * (.6f + .4f * Mathf.PerlinNoise(t * 20f, k)) : 0f;
+                    var rt = sp[k].rectTransform;
+                    rt.localScale = Vector3.one * (on ? ss[k] * (1f - u * .4f) : 0f);
+                    rt.anchoredPosition = new Vector2(sx[k] + Mathf.Sin((t + k) * 4f) * 10f, sy[k] + u * 170f);
+                    GrillView.SetAlpha(sp[k], a);
+                }
+                for (int k = 0; k < rings.Length; k++)
+                {
+                    if (ringT[k] > 1f) continue;
+                    ringT[k] += dt / .38f;
+                    float u = Mathf.Clamp01(ringT[k]);
+                    rings[k].rectTransform.localScale = Vector3.one * Mathf.Lerp(.35f, 1.15f, Ease.OutCubic(u));
+                    GrillView.SetAlpha(rings[k], (1f - u) * .9f);
+                    if (u >= 1f) rings[k].gameObject.SetActive(false);
+                }
+                // sauce: the bottle flips in over the top piece, runs down the skewer, flips away
+                bool bottleOn = t > sauceIn && t < sauceOut;
                 v.cookBottle.gameObject.SetActive(bottleOn);
                 if (bottleOn)
                 {
-                    float by = Mathf.Lerp(topY + 70f, bottom - 20f, Ease.InOutCubic(sw));
-                    float enter = Mathf.Clamp01((t - .18f) / .1f), leave = Mathf.Clamp01((t - .72f) / .1f);
-                    v.cookBottle.rectTransform.anchoredPosition = new Vector2(76f + 120f * (1f - enter) + 120f * leave, by + 40f);
-                    for (int i = 0; i < pieces; i++)
-                        if (!glazed[i] && by <= GrillView.SlotY[i] + 10f)
-                        {
-                            glazed[i] = true;
-                            StartCoroutine(Puff(v.slots[i]));
-                            audioManager.Play(art.pop, .25f, 1.2f + i * .06f);
-                        }
+                    v.cookBottle.transform.SetAsLastSibling();
+                    float k01 = Mathf.InverseLerp(sauceIn + .15f, sauceOut - .15f, t);
+                    float py = Mathf.Lerp(topY, bottom, Ease.InOutCubic(k01));
+                    float enter = 1f - Ease.OutCubic(Mathf.Clamp01((t - sauceIn) / .15f));
+                    float leave = Ease.InCubic(Mathf.Clamp01((t - (sauceOut - .15f)) / .15f));
+                    var nozzle = new Vector2(26f + 150f * (enter + leave), py + 64f + 50f * enter);
+                    bottle.anchoredPosition = nozzle;
+                    bottle.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(155f, 20f, Mathf.Max(enter, leave)) + Mathf.Sin(t * 34f) * 3f);
+                    bool pouring = enter < .05f && leave < .05f;
+                    v.cookSauce.gameObject.SetActive(pouring);
+                    if (pouring)
+                    {   // a thin stream falling straight down onto the piece
+                        v.cookSauce.transform.SetSiblingIndex(v.cookBottle.transform.GetSiblingIndex());
+                        var srt = v.cookSauce.rectTransform;
+                        srt.anchoredPosition = nozzle;
+                        srt.localRotation = Quaternion.identity;
+                        srt.sizeDelta = new Vector2(9f + Mathf.Sin(t * 45f), 52f);
+                        for (int i = 0; i < pieces; i++)
+                            if (!sauced[i] && py <= GrillView.SlotY[i] + 14f)
+                            {
+                                sauced[i] = true;
+                                StartCoroutine(SaucePiece(v, i));
+                                audioManager.Play(art.pop, .2f, 1.15f + i * .06f);
+                            }
+                    }
                 }
-                if (!glazedWord && t > .5f) { glazedWord = true; StartCoroutine(PopText(v.glazedWord, .5f)); }
-                if (!sizzleWord && t > .72f) { sizzleWord = true; StartCoroutine(PopText(v.sizzleWord, .7f)); Haptics.Medium(); }
+                else v.cookSauce.gameObject.SetActive(false);
+                if (!glazedWord && t > 1.72f)
+                {
+                    glazedWord = true;
+                    v.glazedWord.rectTransform.anchoredPosition = new Vector2(64f, bottom - foodH * .1f);
+                    StartCoroutine(PopText(v.glazedWord, .35f));
+                }
+                if (!sizzleWord && t > 1.9f) { sizzleWord = true; StartCoroutine(PopText(v.sizzleWord, .35f)); Haptics.Medium(); }
                 yield return null;
             }
+            for (int i = 0; i < pieces; i++) v.SetCook(i, 1f, 1f);
             foreach (var f in v.cookFlames) f.gameObject.SetActive(false);
+            foreach (var e in sp) e.gameObject.SetActive(false);
+            foreach (var r in rings) r.gameObject.SetActive(false);
+            bse.gameObject.SetActive(false);
             v.cookFan.gameObject.SetActive(false);
             v.cookBottle.gameObject.SetActive(false);
+            v.cookSauce.gameObject.SetActive(false);
+        }
+
+        /// <summary>The stream reaches a piece: it squashes, the sauce blobs splash on (FoodArt.sauce), a glint.</summary>
+        IEnumerator SaucePiece(GrillView v, int i)
+        {
+            var rt = v.slots[i];
+            int sp = v.sparkles != null && v.sparkles.Length > 0 ? i % v.sparkles.Length : -1;
+            if (sp >= 0)
+            {
+                var s = v.sparkles[sp];
+                s.gameObject.SetActive(true);
+                s.transform.SetAsLastSibling();
+                s.rectTransform.anchoredPosition = new Vector2(-30f + (i % 2) * 58f, GrillView.SlotY[i] + 22f);
+            }
+            yield return Tween.Run(.2f, k =>
+            {
+                float sq = Mathf.Sin(k * Mathf.PI) * .1f;
+                rt.localScale = new Vector3(1f + sq, 1f - sq * .6f, 1f);
+                if (sp >= 0) { float g = Mathf.Sin(k * Mathf.PI); v.sparkles[sp].rectTransform.localScale = new Vector3(g, g, 1f); v.sparkles[sp].rectTransform.localEulerAngles = new Vector3(0f, 0f, k * 90f); }
+            });
+            rt.localScale = Vector3.one;
+            if (sp >= 0) v.sparkles[sp].gameObject.SetActive(false);
         }
 
         IEnumerator PopText(TMPro.TextMeshProUGUI w, float hold)
@@ -238,7 +397,7 @@ namespace GrillSort
                 if (c.plate.gameObject.activeSelf != on) c.plate.gameObject.SetActive(on);
                 if (!on) continue;
                 c.plate.anchoredPosition = new Vector2(c.rect.anchoredPosition.x, 0f);
-                float ps = StageLayout.PlateScale; c.plate.localScale = new Vector3(ps, ps, 1f);
+                float ps = StageLayout.PlateScale * c.plateK; c.plate.localScale = new Vector3(ps, ps, 1f);
             }
         }
 
@@ -256,24 +415,37 @@ namespace GrillSort
             return k;
         }
 
-        /// <summary>v2.1 "order on the plate": the order skewer waits faded on the plate inside a dashed ring.</summary>
-        void PlateOrder(CustomerView c, GameArt.FoodArt fa, int pieces, float pieceW)
+        // Aaron 2026-12-07: "the dish sits on a plate from the start instead of showing as an order in a chat bubble, so
+        // the part where it flies up doesn't feel logical". The order is in the chat bubble over the head again; the
+        // plate in front of the customer starts EMPTY, the finished skewer flies onto it, the bubble gets its check and
+        // the customer leaves with the plate.
+
+        /// <summary>The (empty) plate pops onto the counter as its customer steps up.</summary>
+        IEnumerator PopPlate(CustomerView c)
         {
-            if (c.plateFood == null || c.plateServed) return;
-            LayPlate(c, fa, pieces, pieceW);
-            if (c.plateFoodGroup != null) c.plateFoodGroup.alpha = .82f;   // readable: this IS the order now
-            if (c.plateRing != null) c.plateRing.gameObject.SetActive(true);
+            c.plateK = 0f;
+            yield return Tween.Run(.28f, t => c.plateK = Ease.OutBack(t, 1.6f));
+            c.plateK = 1f;
         }
 
-        /// <summary>The order pops onto the plate as the customer steps up.</summary>
-        IEnumerator PopPlateOrder(CustomerView c)
+        /// <summary>The customer takes their plate along: it shrinks away while they sink behind the counter.</summary>
+        IEnumerator TakePlate(CustomerView c)
         {
-            if (c.plateFood == null || c.plateServed || !c.plateFood.gameObject.activeSelf) yield break;
-            var rt = c.plateFood.rect; var s = rt.localScale;
-            var ring = c.plateRing != null ? c.plateRing.rectTransform : null;
-            rt.localScale = Vector3.zero; if (ring != null) ring.localScale = Vector3.zero;
-            if (ring != null) StartCoroutine(Tween.Scale(ring, Vector3.one, .25f, t => Ease.OutBack(t)));
-            yield return Tween.Scale(rt, s, .3f, t => Ease.OutBack(t, 1.8f));
+            float k0 = c.plateK;
+            yield return Tween.Run(.22f, t => c.plateK = k0 * (1f - Ease.InCubic(t)));
+            c.plateK = 0f;
+        }
+
+        /// <summary>The cook-show words leave with the skewer (they used to hang over the empty tray after it flew off).</summary>
+        void HideCookWords(GrillView v)
+        {
+            foreach (var w in new[] { v.glazedWord })   // "Sizzling!" pops as the skewer lifts (Satay Grill): it may stay
+            {
+                if (w == null || !w.gameObject.activeSelf) continue;
+                var rt = w.rectTransform;
+                StartCoroutine(Tween.Run(.12f, k => rt.localScale = Vector3.one * (1f - k), null));
+                StartCoroutine(Tween.Delay(.12f, () => { if (w != null) w.gameObject.SetActive(false); }));
+            }
         }
 
         /// <summary>The served skewer now lies on the plate: show the plate's copy, squash it, pop NICE! + stars and +coins.</summary>
@@ -285,6 +457,7 @@ namespace GrillSort
             if (c.plateFoodGroup != null) c.plateFoodGroup.alpha = 1f;
             if (c.plateRing != null) c.plateRing.gameObject.SetActive(false);
             float k = LayPlate(c, fa, pieces, pieceW);
+            pf.SetCook(1f, 1f);   // the served skewer keeps its sear and sauce
             StartCoroutine(Tween.Run(.22f, u =>
             {
                 float sq = Mathf.Sin(u * Mathf.PI) * .14f;
@@ -389,7 +562,7 @@ namespace GrillSort
             if (c == null || c.plate == null) return;
             if (c.plateFood != null) c.plateFood.gameObject.SetActive(false);
             if (c.plateRing != null) c.plateRing.gameObject.SetActive(false);
-            c.plateServed = false;
+            c.plateServed = false;   // plateK stays as it is: the leaving plate stays hidden until BindCustomers re-binds the slot
             if (c.praise != null) c.praise.gameObject.SetActive(false);
             if (c.plus != null) c.plus.gameObject.SetActive(false);
         }

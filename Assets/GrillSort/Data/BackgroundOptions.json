@@ -71,8 +71,8 @@
     "grillhouse_window": {
       "dir": "Backgrounds/Options/grillhouse_window",
       "counterTop": 394,
-      "counterBottom": 549,
-      "ref": "user pick 2026-12-05: Grill House + the restaurant window scene on top"
+      "counterBottom": 504,
+      "ref": "user pick 2026-12-05: Grill House + the restaurant window scene on top; 2026-12-07 counter front squashed (layer_front_v2.png, band 549 -> 504, Aaron: less empty space)"
     }
   }
 }

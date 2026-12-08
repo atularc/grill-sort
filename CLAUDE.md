@@ -367,6 +367,68 @@ Goal: a playable portrait prototype that looks like `Docs/Mockups/Grill-Sort-Moc
 
 ## Current state of the prototype
 
+**Update 2026-12-07: Aaron's 3 notes (Slack) done, not committed.**
+1. "Board shorter, characters bigger": `StageLayout.trayStep` 122 (slot spacing, trays only as tall as their pieces)
+   + `foodWidth` 112 = the 6-piece Level 42 look the user called "the best I have ever seen" (every level uses it; a
+   squeezed tray with full-size food was "too big and too close"). The background zooms (`maxZoom` 1.4) so the counter
+   comes down into the freed height; counter front squashed (`grillhouse_window/layer_front_v2.png`, bottom 549 -> 504).
+   Customers: ONE size on every level (user: sizes must not differ), fitted to a 6-tray row (`BustShare` .9, ~.69).
+   Grills are never shorter than 5 pieces (4-piece levels L1-5 keep 4 pieces, user: "4 is good with correct spacing":
+   they spread over the 5-piece grill's span, first/last piece as close to the ends as on a 5-piece grill,
+   `GrillView.Layout`), and the background / counter / people are framed for the 6-piece grill on EVERY level
+   (the per-level zoom made people look a different size). Reference sheet: `Screenshots/aaron/full/v6_sheet.png`.
+2. Cut-out rig: `Tools/ArtPipeline/rig_people.py` -> `Art/V2/Customers3Rig/<name>_head/_body.png` + `rig_pivots.json`;
+   `CustomerView.head` (child of the body, pivot at the neck), `GameController.Moods.AnimateRig` (sway, nod, lean,
+   `KickHead` wiggle on heart/yummy, shake on sweat/anger, settle on arrival). No blinks (needs closed-eye art).
+3. Serve flow: the order is in the chat bubble over the head again; the plate starts EMPTY, the skewer lands on it,
+   the bubble bounces + ✓, the customer leaves WITH the plate (`TakePlate`). Fixed: "Glazed!/Sizzling!" stayed on the
+   empty tray (`HideCookWords`), the full/empty plate stayed after the customer left.
+   Then (user): the skewer "gets below the plate then suddenly appears on it" = the plates' layer (CounterOverlay) drew
+   over the grills' fly layer; it is now drawn BEFORE the grills. Cook show v3 (user: the fire "looks really odd", copy
+   Satay Grill): flames flare in FRONT of the lower half of each piece bottom-up + rising embers + a small waving fan at
+   the skewer end; then the bottle tips and runs down with a sauce stream, each piece pops and takes `Glaze` (kept on
+   the flying / plated skewer); "Glazed!", "Sizzling!", lift-off. `GameController.V2.CookShow`, ~1.75 s.
+   Cook show v4 (user: v3 fire "too weird ... we can never go with this"; match the WhatsApp Satay Grill video
+   2026-12-04 3.4-5.9 s exactly, "the flames should be really great", and the food must CHANGE): per piece 2 flame
+   tongues behind + 5 in front of its bottom edge (`CookFx/flame_spike_a/b`), bursting on each fan stroke (2.5/s),
+   golden spark dots, sizzle rings; pieces sear (`CookFx/sear/<food>` char marks + caramel rim) then the bottle flips
+   over the skewer and a thin stream leaves sauce blobs (`CookFx/sauce/<food>`); the served skewer keeps both
+   (`SkewerStack.SetCook`). Art: `Tools/ArtPipeline/make_cook_fx.py`. Compare: `Screenshots/aaron/fire_vs_ref3.png`.
+   Then (user: "why code-made flames, why not Figma"): the flames and the bottle are now PAINTED Figma art
+   (`ArtSource/V2/cookfx/flames_sheet_v1.png` -> `CookFx/flame_paint_0..5.png`, `sauce_bottle_v1.png` ->
+   `CookFx/sauce_bottle_paint.png`, brown sauce like Satay Grill). Flames: after trying the painted ones (also smaller)
+   the user said "the code one flame was better": code spikes (`flame_spike_a/b`, 2 behind + 5 in front, 58x160, the
+   `fire_vs_ref3.png` state) are final. The painted bottle stays.
+   Compare: `Screenshots/aaron/fire_vs_ref4.png`. Sear / sauce blobs on the food are still code-drawn.
+4. Customers v4 (2026-12-08, REPLACED by v5 the same day; its files were moved out of the project to
+   `../GrillSort_removed_2026-12-08/` in the cleanup below), user: v3 people "are bad", wants Foodie Fever's look, "make a whole other set, don't
+   remove any of our current"): 11 new people, Figma `gemini-3.1-flash-image` (the user picked test 4; gpt-image-2.5
+   tests looked too realistic / storybook). Sources `ArtSource/V2/people4/p_<name>.png`, cut by
+   `Tools/ArtPipeline/cut_people4.py` -> `Art/V2/Customers4/` (head top 118, chest runs off the bottom), head/body rig
+   `SET=v4 python -I Tools/ArtPipeline/rig_people.py` -> `Customers4Rig/`. `GrillSortSetup.UseCustomersV4` (true)
+   picks the set; v3 (`Customers3`) untouched. A 12th (blue-haired guy, orange hoodie) waits for the Figma credits to
+   reset. Blinking: a Weave Nano Banana edit worked on the v3 sheet (`ArtSource/V2/blink/`, `cut_blink.py`) but not
+   finished/wired; redo it for v4. In game: `Screenshots/aaron/full/v9_people.png`.
+   Framing (user: "some look too big, some too small"): every face is scaled to ONE eye spacing (72 px of 512) with the
+   eyes on ONE line (y 262), from hand-measured eye centres in `cut_people4.EYES`; busts are extended straight down so
+   all run behind the counter; neck cuts -> `Customers4/neck_cuts.json` (read by rig_people SET=v4).
+   User asked to copy Foodie Fever's characters with small tweaks: declined (their IP); we match their style,
+   proportions, sizing and behaviour with our own original people.
+5. Customers v5 (2026-12-08, IN USE): the user's own 12 characters (from `Documents/GrillSort Characters`, copied to
+   `ArtSource/V2/people5/`: idle + 3 blink frames each, 720 px transparent; the 39 MB preview GIF stays in Documents).
+   `Tools/ArtPipeline/cut_people5.py` -> `Art/V2/Customers5/` (v4 framing: one eye spacing per kind, eyes on one line;
+   eye centres found from the blink frames; chins hand-measured in `CHIN`) + blink overlays
+   `Customers5Rig/<name>_blink1..3.png` + `blink_rects.json`; rig `python -I Tools/ArtPipeline/rig_people.py` (v5 only now).
+   `GrillSortSetup.ActiveCustomerNames` / `CustomerFolder` = this set only. In game: `CustomerView.eyes` (child of the head) +
+   `GameController.Moods.AnimateBlink`: a blink every 2.2-5.5 s per person (18% double), frames 1-2-3-3-2-1 at 35 ms;
+   eyes shut in a happy squint on a heart (.9 s) / yummy (.5 s). Screenshot: `Screenshots/aaron/full/v10_people5.png`.
+6. Cleanup (2026-12-08, user: "remove the changes we do not need"): moved OUT of the project (not deleted) to
+   `../GrillSort_removed_2026-12-08/`: Customers4 + Customers4Rig + Customers3Rig, ArtSource people4 + blink, the
+   rejected painted flames (`CookFx/flame_paint_*`, `flames_sheet_v1.png`), `cut_people4.py`, `cut_blink.py`,
+   `Store/GooglePlay/_work`. Removed the unused `com.unity.recorder` package. Older committed sets (Customers,
+   Customers3, CustomersPeople*) stay; their .meta files flip to "compressed" on every Run Full Setup because nothing
+   atlases them any more (harmless).
+
 **Update 2026-11-27: Aaron's feedback on the 5-tier demo APK** ("the difficulty across the 5 levels feels good
 now", plus 6 notes). New APK: `Build/Grill Sort - 5 Tier Demo.apk` (the one he played is
 `... (2026-11-26).apk`). Trello cards 33-39.

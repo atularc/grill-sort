@@ -544,7 +544,9 @@ namespace GrillSort
                 c.check.gameObject.SetActive(false);
                 c.body.localScale = Vector3.one;
                 c.body.anchoredPosition = new Vector2(0f, CustomerView.BodyY);
+                c.bubble.gameObject.SetActive(true);   // the order lives in the chat bubble again (Aaron 2026-12-07)
                 c.bubble.localScale = c.BubbleSize;
+                c.plateK = 1f;
                 c.group.alpha = 1f;
             }
             RefreshQueue();
@@ -621,7 +623,8 @@ namespace GrillSort
             float k = o.FitBoxWithStick(CustomerView.OrderTilt, CustomerView.OrderFitW, CustomerView.OrderFitH, out var mid);
             o.rect.localScale = new Vector3(k, k, 1f);
             o.rect.anchoredPosition = new Vector2(0f, CustomerView.OrderBoxY) - mid * k;
-            PlateOrder(c, fa, _board.Pieces, fa.width * GrillView.FoodScale);
+            if (c.plateFood != null && !c.plateServed) c.plateFood.gameObject.SetActive(false);   // the plate waits empty
+            if (c.plateRing != null) c.plateRing.gameObject.SetActive(false);
         }
 
         IEnumerator Arrive(CustomerView c, float delay)
@@ -629,11 +632,13 @@ namespace GrillSort
             c.busy = true;
             c.body.anchoredPosition = new Vector2(0f, CustomerView.BodyY - 330f);
             c.bubble.localScale = Vector3.zero;
+            c.plateK = 0f;
             c.group.alpha = 1f;
             while (Covered) yield return null;
             yield return new WaitForSeconds(delay);
             yield return Tween.Move(c.body, new Vector2(0f, CustomerView.BodyY), .35f, t => Ease.OutBack(t, 1.2f));
-            StartCoroutine(PopPlateOrder(c));
+            KickHead(c, 5f, 2.2f);   // the head settles after the hop up
+            StartCoroutine(PopPlate(c));
             yield return Tween.Scale(c.bubble, c.BubbleSize, .3f, t => Ease.OutBack(t));
             c.busy = false;
         }
@@ -1432,6 +1437,7 @@ namespace GrillSort
             {
                 StartCoroutine(Tween.Scale(leaving.bubble, Vector3.zero, .2f, Ease.InCubic));
                 StartCoroutine(Tween.Move(leaving.body, new Vector2(0f, CustomerView.BodyY - 330f), .28f, Ease.InCubic));
+                StartCoroutine(TakePlate(leaving));   // they take their food along (the full plate used to stay behind)
             }
             StartCoroutine(Tween.Fade(gone.glow, 0f, .2f));
             yield return Tween.Run(.26f, k => { float sc = 1f - Ease.InCubic(k); gone.rect.localScale = new Vector3(sc, sc, 1f); });
@@ -1531,6 +1537,7 @@ namespace GrillSort
             var sk = ui.serveSkewer;
             var fly = ui.flyLayer;
             sk.Set(fa, pieces, fa.width * GrillView.FoodScale);   // compact layout = the bubble's order skewer
+            if (v.cookFlames != null && !cookOnComplete) sk.SetCook(1f, 1f);   // seared + sauced by the cook show
 
             // 1) hand-off: the flying skewer copies the tray's skewer and food exactly (tray-local units; scale s0 maps
             //    them to the fly layer), then the tray's own skewer and food are hidden in the same frame
@@ -1563,6 +1570,7 @@ namespace GrillSort
             sk.gameObject.SetActive(true);
             v.skewer.enabled = false;
             for (int i = 0; i < pieces; i++) v.HideSlot(i);
+            HideCookWords(v);
 
             float oldTimeScale = Time.timeScale;
             if (serveSlowMotion > 0f) Time.timeScale = serveSlowMotion;
@@ -1619,7 +1627,7 @@ namespace GrillSort
             sk.gameObject.SetActive(false);
             audioManager.Play(art.serve, .6f);   // soft low swell (user pick 2026-12-05, option D pitched down); the old chime was hated
             if (toPlate) StartCoroutine(PlateLanded(c, fa, pieces, sk.PieceWidth));
-            else StartCoroutine(Tween.Bounce(c.bubble, .14f, .22f, c.bubbleScale));
+            StartCoroutine(Tween.Bounce(c.bubble, .14f, .22f, c.bubbleScale));   // the order bubble reacts, then gets its check (Cheer)
         }
 
         IEnumerator Cheer(CustomerView c, bool leave = true)

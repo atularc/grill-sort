@@ -9,6 +9,16 @@ namespace GrillSort
         public RectTransform rect;
         public RectTransform body;     // animal (moves when arriving / leaving)
         public Image animal;
+        /// <summary>Cut-out rig head (child of the body, same rect, pivot at the neck); off when the art has no rig.</summary>
+        public Image head;
+        /// <summary>Blink overlay on the head (child of <see cref="head"/>, anchored at its bottom-left); off between blinks.</summary>
+        public Image eyes;
+        /// <summary>Blink clock: seconds to the next blink, time into the current one (&lt; 0 = not blinking), how many
+        /// blinks are left in this run (double blinks), and how long the eyes stay shut in a happy squint.</summary>
+        [System.NonSerialized] public float nextBlink = 1f, blinkT = -1f, squint;
+        [System.NonSerialized] public int blinksLeft;
+        /// <summary>Head motion on top of the idle sway: a decaying wiggle (cheer) or shake (impatient), set by GameController.</summary>
+        [System.NonSerialized] public float headKick, headKickT = 99f, headKickFreq = 9f;
         public RectTransform bubble;
         /// <summary>The order: a small skewer with the pieces this customer wants (Aaron 2026-11-21: "the orders could be skewers").</summary>
         public SkewerStack order;
@@ -52,10 +62,14 @@ namespace GrillSort
         public SkewerStack plateFood;
         /// <summary>v2.1 waiting customers at the left of the row (x in the customers layer).</summary>
         public static readonly float[] QueueX = { -452f, -514f };
-        /// <summary>v2.1 "order on the plate": dashed ring + the order skewer faded on the plate until it is served.</summary>
+        /// <summary>Dashed ring on the plate (unused since 2026-12-07: the order is in the chat bubble again, the plate
+        /// starts empty).</summary>
         public Image plateRing;
         public CanvasGroup plateFoodGroup;
         [System.NonSerialized] public bool plateServed;
+        /// <summary>Plate size factor (0..1) on top of StageLayout.PlateScale: the plate pops in with its customer and
+        /// leaves with them (GameController.SyncPlates applies it every frame).</summary>
+        [System.NonSerialized] public float plateK = 1f;
         public TMPro.TextMeshProUGUI praiseText, plus;
         public Image[] praiseStars;   // the sparkles around the praise word (name kept so the scene keeps its references)
 

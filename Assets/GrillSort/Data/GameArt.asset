@@ -19,6 +19,8 @@ MonoBehaviour:
     raw: {fileID: 0}
     shadow: {fileID: 21300000, guid: d517ae7f39167d84f89e8f98fd6b551b, type: 3}
     shadowRaw: {fileID: 0}
+    sear: {fileID: 21300000, guid: e0f231e4f87b0304da4977f3769ce8bf, type: 3}
+    sauce: {fileID: 21300000, guid: 8ab1826b9a7964c4f9f7adc816f4a853, type: 3}
     width: 156
   - name: beef
     grilled: {fileID: 21300000, guid: 3f53eb422a8f9c543a5dfc031fe10931, type: 3}
@@ -26,6 +28,8 @@ MonoBehaviour:
     raw: {fileID: 0}
     shadow: {fileID: 21300000, guid: 88f0ae3f5a602a747bf8d894a3f4e011, type: 3}
     shadowRaw: {fileID: 0}
+    sear: {fileID: 21300000, guid: 81c2f755890991d4aa68777a01f6b7cf, type: 3}
+    sauce: {fileID: 21300000, guid: 951ed3fb78750c247b39dd8496e21193, type: 3}
     width: 148
   - name: broccoli
     grilled: {fileID: 21300000, guid: 1a59e13043c2e5e47968831d1206a228, type: 3}
@@ -33,6 +37,8 @@ MonoBehaviour:
     raw: {fileID: 0}
     shadow: {fileID: 21300000, guid: a6ff333a30d7b7b4d984ba365ec3dac9, type: 3}
     shadowRaw: {fileID: 0}
+    sear: {fileID: 21300000, guid: 7c0c295033a273e4788e208a08824734, type: 3}
+    sauce: {fileID: 21300000, guid: bceec9f15d22bc2409260cc27960953f, type: 3}
     width: 156
   - name: chicken
     grilled: {fileID: 21300000, guid: 5cb060d6a0ecc6f45838be2d9ecc935a, type: 3}
@@ -40,6 +46,8 @@ MonoBehaviour:
     raw: {fileID: 0}
     shadow: {fileID: 21300000, guid: 27343ebfbb145b946b6b7d86c5b9e23f, type: 3}
     shadowRaw: {fileID: 0}
+    sear: {fileID: 21300000, guid: cd827ce441dd61a4396824945476f953, type: 3}
+    sauce: {fileID: 21300000, guid: 9c46323d42e603f4a97d579ad81585aa, type: 3}
     width: 150
   - name: corn
     grilled: {fileID: 21300000, guid: bf79b22911ff3bd4a9352840e31a0fcc, type: 3}
@@ -47,6 +55,8 @@ MonoBehaviour:
     raw: {fileID: 0}
     shadow: {fileID: 21300000, guid: dcbbbc0dbba36fa4f878d01dab61ce10, type: 3}
     shadowRaw: {fileID: 0}
+    sear: {fileID: 21300000, guid: 175060b80d2ae754ca03fe0d637b2f9e, type: 3}
+    sauce: {fileID: 21300000, guid: a85ac4e45f962024f8ea6d70e0743a1c, type: 3}
     width: 160
   - name: halloumi
     grilled: {fileID: 21300000, guid: 7bdae277ad44fcb4e90b1abae920ed1c, type: 3}
@@ -54,6 +64,8 @@ MonoBehaviour:
     raw: {fileID: 0}
     shadow: {fileID: 21300000, guid: 44ffe4e48660ba3468ea453b720dd13a, type: 3}
     shadowRaw: {fileID: 0}
+    sear: {fileID: 21300000, guid: 26a7b0108fceaa04384ef53a57cb1b0c, type: 3}
+    sauce: {fileID: 21300000, guid: 2bc677530382555418a4751763619053, type: 3}
     width: 150
   - name: meatball
     grilled: {fileID: 21300000, guid: 0f93ca30e72a56b489f67acdf7cb42d4, type: 3}
@@ -61,6 +73,8 @@ MonoBehaviour:
     raw: {fileID: 0}
     shadow: {fileID: 21300000, guid: 77515e2ecf99f3c44854b8b185c888d4, type: 3}
     shadowRaw: {fileID: 0}
+    sear: {fileID: 21300000, guid: 8935cffbb0972934ea43f1d4327de0f2, type: 3}
+    sauce: {fileID: 21300000, guid: 232802ad3397c6c47a50a750c12f64e5, type: 3}
     width: 146
   - name: mushroom
     grilled: {fileID: 21300000, guid: 3815816dd14e1ef4c9b5f7b000f43928, type: 3}
@@ -68,6 +82,8 @@ MonoBehaviour:
     raw: {fileID: 0}
     shadow: {fileID: 21300000, guid: 2c2f582f81501624c96cc87aad0ee94d, type: 3}
     shadowRaw: {fileID: 0}
+    sear: {fileID: 21300000, guid: ed58aee0da635ed4fabeb0e1d8225110, type: 3}
+    sauce: {fileID: 21300000, guid: 5a5cacc0dcd736043b31e3ff9775a379, type: 3}
     width: 150
   - name: onion
     grilled: {fileID: 21300000, guid: 5d0ed72fa947d5b499a9c69038b78f1b, type: 3}
@@ -75,6 +91,8 @@ MonoBehaviour:
     raw: {fileID: 0}
     shadow: {fileID: 21300000, guid: 32ee2c469ad96344caf74be4d7317861, type: 3}
     shadowRaw: {fileID: 0}
+    sear: {fileID: 21300000, guid: a6a3ba03749cfec4c8aa1011e746ebe4, type: 3}
+    sauce: {fileID: 21300000, guid: 8e2bef08447a5684e8308f01c7f23830, type: 3}
     width: 150
   - name: pepper
     grilled: {fileID: 21300000, guid: 84013429070bdac4e8168ed193239f3c, type: 3}
@@ -82,6 +100,8 @@ MonoBehaviour:
     raw: {fileID: 0}
     shadow: {fileID: 21300000, guid: f782b296f4bff5d4288f9935f334dbdd, type: 3}
     shadowRaw: {fileID: 0}
+    sear: {fileID: 21300000, guid: 7f27d67a178f59246bdc4a87d7abedcd, type: 3}
+    sauce: {fileID: 21300000, guid: 71af6dd83fef24245bc90ab3b01b4660, type: 3}
     width: 156
   - name: pineapple
     grilled: {fileID: 21300000, guid: ebec8ce7e31ce054cb95b71cb0405f0e, type: 3}
@@ -89,6 +109,8 @@ MonoBehaviour:
     raw: {fileID: 0}
     shadow: {fileID: 21300000, guid: ba969beb3c192e8419b677a745d23e50, type: 3}
     shadowRaw: {fileID: 0}
+    sear: {fileID: 21300000, guid: f4375436cb594e0459431a9d227edbd8, type: 3}
+    sauce: {fileID: 21300000, guid: 48212dbae66fb8442a5e6f3d525136d1, type: 3}
     width: 150
   - name: potato
     grilled: {fileID: 21300000, guid: 2b1052855b951d849946e6893770150b, type: 3}
@@ -96,6 +118,8 @@ MonoBehaviour:
     raw: {fileID: 0}
     shadow: {fileID: 21300000, guid: e138ceeab7a540e408484cecb774761a, type: 3}
     shadowRaw: {fileID: 0}
+    sear: {fileID: 21300000, guid: fabd67eca274fa046906fbec56d5f0c4, type: 3}
+    sauce: {fileID: 21300000, guid: 5b5c91905299e8242b9affa9099760e9, type: 3}
     width: 146
   - name: salmon
     grilled: {fileID: 21300000, guid: c0a4b993e7427a04d918c24dd35695b2, type: 3}
@@ -103,6 +127,8 @@ MonoBehaviour:
     raw: {fileID: 0}
     shadow: {fileID: 21300000, guid: e7a2e7daffd198e418859517c7136f6b, type: 3}
     shadowRaw: {fileID: 0}
+    sear: {fileID: 21300000, guid: f5c7e1da4df578943ac65e475c165085, type: 3}
+    sauce: {fileID: 21300000, guid: c696c3b65a3cccb478d6a184764b9e1d, type: 3}
     width: 150
   - name: sausage
     grilled: {fileID: 21300000, guid: 8c079b715e9184f47b231ab2d182d350, type: 3}
@@ -110,6 +136,8 @@ MonoBehaviour:
     raw: {fileID: 0}
     shadow: {fileID: 21300000, guid: 764adf6d9b5ced243b718c0d88306f31, type: 3}
     shadowRaw: {fileID: 0}
+    sear: {fileID: 21300000, guid: 9b1c4a9042826b641a5e15cdd3b562ad, type: 3}
+    sauce: {fileID: 21300000, guid: 33c9d16e9e6ad954dac744cda0aa0463, type: 3}
     width: 170
   - name: shrimp
     grilled: {fileID: 21300000, guid: 459026ba7a3dcf644a79a324c35be573, type: 3}
@@ -117,6 +145,8 @@ MonoBehaviour:
     raw: {fileID: 0}
     shadow: {fileID: 21300000, guid: 878752bb1fafbad4288a6ca947d5a195, type: 3}
     shadowRaw: {fileID: 0}
+    sear: {fileID: 21300000, guid: 4c578982f3ccfdd418fc804318331e93, type: 3}
+    sauce: {fileID: 21300000, guid: efca5f3171863724ca93716b20f22d1e, type: 3}
     width: 156
   - name: squid
     grilled: {fileID: 21300000, guid: 7561f2e3cfc9f5a4ea673f5c068ae644, type: 3}
@@ -124,6 +154,8 @@ MonoBehaviour:
     raw: {fileID: 0}
     shadow: {fileID: 21300000, guid: dbbec571085589e4ba9f1448eea2a5ee, type: 3}
     shadowRaw: {fileID: 0}
+    sear: {fileID: 21300000, guid: 5e644f9f76a637347bb81eab348cd268, type: 3}
+    sauce: {fileID: 21300000, guid: 2b39ec3bb90df0342b2956a62d07863c, type: 3}
     width: 160
   - name: tomato
     grilled: {fileID: 21300000, guid: 62a6a036219fc2e468e3bc7980abdf62, type: 3}
@@ -131,6 +163,8 @@ MonoBehaviour:
     raw: {fileID: 0}
     shadow: {fileID: 21300000, guid: 04d68803f2dfbb749a8f7416245948e0, type: 3}
     shadowRaw: {fileID: 0}
+    sear: {fileID: 21300000, guid: f227cf806825dfa44b5f7f059eb5435a, type: 3}
+    sauce: {fileID: 21300000, guid: fd9c108c27053484dab50aba902a5d84, type: 3}
     width: 140
   - name: zucchini
     grilled: {fileID: 21300000, guid: 8817a7e8365d4c3418e5e6ee239895f0, type: 3}
@@ -138,46 +172,137 @@ MonoBehaviour:
     raw: {fileID: 0}
     shadow: {fileID: 21300000, guid: c2e5222761fdf38418c43be99a9e6e6a, type: 3}
     shadowRaw: {fileID: 0}
+    sear: {fileID: 21300000, guid: 2b7f6caddd9f31d4c96fef50042fcc0e, type: 3}
+    sauce: {fileID: 21300000, guid: 5f3ea7ea62b705a41a907af52961a2dc, type: 3}
     width: 150
   customers:
-  - {fileID: 21300000, guid: dd284c45415559541957bbbb48442c51, type: 3}
-  - {fileID: 21300000, guid: d6f32670ffc3e8f4e8ecd9a5eb56dd3f, type: 3}
-  - {fileID: 21300000, guid: 120c769394dfa86459f09ddad36745d6, type: 3}
-  - {fileID: 21300000, guid: 1fa41c77bf08a68439d07ae058f41763, type: 3}
-  - {fileID: 21300000, guid: 2304038351b0c5c4aaebb82b646fd9d9, type: 3}
-  - {fileID: 21300000, guid: 349fa1b3e3ab8ae44b7db7cca44b0351, type: 3}
-  - {fileID: 21300000, guid: 65fe79523fe304648b0fffe2df02034b, type: 3}
-  - {fileID: 21300000, guid: 4380e452d8f3c3440815b58520563c0a, type: 3}
-  - {fileID: 21300000, guid: 175414f7ec4af834e9dcdfa6a35dd28d, type: 3}
-  - {fileID: 21300000, guid: 097e2bfaa1247b74ea490a9305926b4b, type: 3}
-  - {fileID: 21300000, guid: 1e58f115672f6c64183ab7a1e5d228c8, type: 3}
-  - {fileID: 21300000, guid: 0ef077b203162ed42852238173ab16cc, type: 3}
+  - {fileID: 21300000, guid: 2d9fc192dbab1f54a8057d9a0e049231, type: 3}
+  - {fileID: 21300000, guid: 5877f6637473e3542bd890b198a71e4a, type: 3}
+  - {fileID: 21300000, guid: 879a277b3e030864ca48a4c195393f85, type: 3}
+  - {fileID: 21300000, guid: f44e9fa38b57de44e90a2425fe075e95, type: 3}
+  - {fileID: 21300000, guid: 50482248f5f6dc24e8af02b708a2a945, type: 3}
+  - {fileID: 21300000, guid: d0d4a6d9ae63b6d429bb27f0c206c935, type: 3}
+  - {fileID: 21300000, guid: c92603a4d44b0be4483bfee537983986, type: 3}
+  - {fileID: 21300000, guid: 2db9971822313c940a031fa78ddee6b5, type: 3}
+  - {fileID: 21300000, guid: 803be2a5e0a938649a3a01f33a927622, type: 3}
+  - {fileID: 21300000, guid: fae3779174556ef42832bd81d2d03286, type: 3}
+  - {fileID: 21300000, guid: 655c35f1c32cda044859ba391f16aeb8, type: 3}
+  - {fileID: 21300000, guid: 65c0cc8b6eedfde43871651360132414, type: 3}
   customersHappy:
-  - {fileID: 21300000, guid: dd284c45415559541957bbbb48442c51, type: 3}
-  - {fileID: 21300000, guid: d6f32670ffc3e8f4e8ecd9a5eb56dd3f, type: 3}
-  - {fileID: 21300000, guid: 120c769394dfa86459f09ddad36745d6, type: 3}
-  - {fileID: 21300000, guid: 1fa41c77bf08a68439d07ae058f41763, type: 3}
-  - {fileID: 21300000, guid: 2304038351b0c5c4aaebb82b646fd9d9, type: 3}
-  - {fileID: 21300000, guid: 349fa1b3e3ab8ae44b7db7cca44b0351, type: 3}
-  - {fileID: 21300000, guid: 65fe79523fe304648b0fffe2df02034b, type: 3}
-  - {fileID: 21300000, guid: 4380e452d8f3c3440815b58520563c0a, type: 3}
-  - {fileID: 21300000, guid: 175414f7ec4af834e9dcdfa6a35dd28d, type: 3}
-  - {fileID: 21300000, guid: 097e2bfaa1247b74ea490a9305926b4b, type: 3}
-  - {fileID: 21300000, guid: 1e58f115672f6c64183ab7a1e5d228c8, type: 3}
-  - {fileID: 21300000, guid: 0ef077b203162ed42852238173ab16cc, type: 3}
+  - {fileID: 21300000, guid: 2d9fc192dbab1f54a8057d9a0e049231, type: 3}
+  - {fileID: 21300000, guid: 5877f6637473e3542bd890b198a71e4a, type: 3}
+  - {fileID: 21300000, guid: 879a277b3e030864ca48a4c195393f85, type: 3}
+  - {fileID: 21300000, guid: f44e9fa38b57de44e90a2425fe075e95, type: 3}
+  - {fileID: 21300000, guid: 50482248f5f6dc24e8af02b708a2a945, type: 3}
+  - {fileID: 21300000, guid: d0d4a6d9ae63b6d429bb27f0c206c935, type: 3}
+  - {fileID: 21300000, guid: c92603a4d44b0be4483bfee537983986, type: 3}
+  - {fileID: 21300000, guid: 2db9971822313c940a031fa78ddee6b5, type: 3}
+  - {fileID: 21300000, guid: 803be2a5e0a938649a3a01f33a927622, type: 3}
+  - {fileID: 21300000, guid: fae3779174556ef42832bd81d2d03286, type: 3}
+  - {fileID: 21300000, guid: 655c35f1c32cda044859ba391f16aeb8, type: 3}
+  - {fileID: 21300000, guid: 65c0cc8b6eedfde43871651360132414, type: 3}
   customersAngry:
-  - {fileID: 21300000, guid: dd284c45415559541957bbbb48442c51, type: 3}
-  - {fileID: 21300000, guid: d6f32670ffc3e8f4e8ecd9a5eb56dd3f, type: 3}
-  - {fileID: 21300000, guid: 120c769394dfa86459f09ddad36745d6, type: 3}
-  - {fileID: 21300000, guid: 1fa41c77bf08a68439d07ae058f41763, type: 3}
-  - {fileID: 21300000, guid: 2304038351b0c5c4aaebb82b646fd9d9, type: 3}
-  - {fileID: 21300000, guid: 349fa1b3e3ab8ae44b7db7cca44b0351, type: 3}
-  - {fileID: 21300000, guid: 65fe79523fe304648b0fffe2df02034b, type: 3}
-  - {fileID: 21300000, guid: 4380e452d8f3c3440815b58520563c0a, type: 3}
-  - {fileID: 21300000, guid: 175414f7ec4af834e9dcdfa6a35dd28d, type: 3}
-  - {fileID: 21300000, guid: 097e2bfaa1247b74ea490a9305926b4b, type: 3}
-  - {fileID: 21300000, guid: 1e58f115672f6c64183ab7a1e5d228c8, type: 3}
-  - {fileID: 21300000, guid: 0ef077b203162ed42852238173ab16cc, type: 3}
+  - {fileID: 21300000, guid: 2d9fc192dbab1f54a8057d9a0e049231, type: 3}
+  - {fileID: 21300000, guid: 5877f6637473e3542bd890b198a71e4a, type: 3}
+  - {fileID: 21300000, guid: 879a277b3e030864ca48a4c195393f85, type: 3}
+  - {fileID: 21300000, guid: f44e9fa38b57de44e90a2425fe075e95, type: 3}
+  - {fileID: 21300000, guid: 50482248f5f6dc24e8af02b708a2a945, type: 3}
+  - {fileID: 21300000, guid: d0d4a6d9ae63b6d429bb27f0c206c935, type: 3}
+  - {fileID: 21300000, guid: c92603a4d44b0be4483bfee537983986, type: 3}
+  - {fileID: 21300000, guid: 2db9971822313c940a031fa78ddee6b5, type: 3}
+  - {fileID: 21300000, guid: 803be2a5e0a938649a3a01f33a927622, type: 3}
+  - {fileID: 21300000, guid: fae3779174556ef42832bd81d2d03286, type: 3}
+  - {fileID: 21300000, guid: 655c35f1c32cda044859ba391f16aeb8, type: 3}
+  - {fileID: 21300000, guid: 65c0cc8b6eedfde43871651360132414, type: 3}
+  customerBodies:
+  - {fileID: 21300000, guid: 582c0148c4763214ca7635222ff175ef, type: 3}
+  - {fileID: 21300000, guid: 60a0572586285bb4cbd44020851cebdc, type: 3}
+  - {fileID: 21300000, guid: a0f5a7e19f03d2b4486832e51096308c, type: 3}
+  - {fileID: 21300000, guid: 237189bb895526a4d8c3a5d43e814c01, type: 3}
+  - {fileID: 21300000, guid: ee47feba2c7e809478deddb80371e4b4, type: 3}
+  - {fileID: 21300000, guid: 048a53f31d3f3ba488e3dfa8c126fa5f, type: 3}
+  - {fileID: 21300000, guid: 3a6da0b0a637b8c4596247a25769c6d7, type: 3}
+  - {fileID: 21300000, guid: 75ddd7435f1026c4897abad3afd20076, type: 3}
+  - {fileID: 21300000, guid: 4bae765010864194a855531fe0fd69df, type: 3}
+  - {fileID: 21300000, guid: 2a0c66af51ec5e34f8855577c5d85fc3, type: 3}
+  - {fileID: 21300000, guid: 5e238e62f2ec16a42b49a978ac918620, type: 3}
+  - {fileID: 21300000, guid: 83f211d9d8776324ea4ef1e3ddb8ebd4, type: 3}
+  customerHeads:
+  - {fileID: 21300000, guid: aca735e592adb34478a4026bc52bdf7a, type: 3}
+  - {fileID: 21300000, guid: f9249a6888782754da314b4abdf4b1a3, type: 3}
+  - {fileID: 21300000, guid: e6f0404ec85605d4f89bdd02c55e177c, type: 3}
+  - {fileID: 21300000, guid: 6c900aa079145a54c9f402873a28b442, type: 3}
+  - {fileID: 21300000, guid: 1fdfca5a7f3a46245bfd2dd682b74112, type: 3}
+  - {fileID: 21300000, guid: f0057744ac55a4747b9b4dd65ab89eaf, type: 3}
+  - {fileID: 21300000, guid: f7e62e7f17a0b3e4c8882c089ed082a7, type: 3}
+  - {fileID: 21300000, guid: c531ca7a75943d043b83e94452e79703, type: 3}
+  - {fileID: 21300000, guid: 8cee0581e51451c4b8cc430ed261a055, type: 3}
+  - {fileID: 21300000, guid: 94d239c037fed1f4fb4d6cdcbfe2b545, type: 3}
+  - {fileID: 21300000, guid: 6914f47de0467e94eb8794b55f7b1bc0, type: 3}
+  - {fileID: 21300000, guid: edeb0db5314923e438caf8a331e48e1c, type: 3}
+  customerNecks:
+  - {x: 0.5498, y: 0.3184}
+  - {x: 0.5684, y: 0.2988}
+  - {x: 0.5771, y: 0.3281}
+  - {x: 0.5244, y: 0.3105}
+  - {x: 0.6084, y: 0.3027}
+  - {x: 0.5625, y: 0.3496}
+  - {x: 0.5518, y: 0.293}
+  - {x: 0.5791, y: 0.3438}
+  - {x: 0.5752, y: 0.2734}
+  - {x: 0.585, y: 0.3242}
+  - {x: 0.5557, y: 0.3262}
+  - {x: 0.5469, y: 0.3047}
+  customerBlinks:
+  - {fileID: 21300000, guid: 24fb62dc07d05534e884ebe6ad3e9f35, type: 3}
+  - {fileID: 21300000, guid: 8d0d77d53d02d5b40a83d54ba202324d, type: 3}
+  - {fileID: 21300000, guid: 1894364a35cc714459dc9233848394ca, type: 3}
+  - {fileID: 21300000, guid: 9d64ee791e40eaf4b838e68a54c4f213, type: 3}
+  - {fileID: 21300000, guid: df9bfa135ffd6a74495a35b2f193ccd7, type: 3}
+  - {fileID: 21300000, guid: 4b80b5b24366379429bba195adbcc9c2, type: 3}
+  - {fileID: 21300000, guid: f048c5d9be76c4940b1be57fba2e7c15, type: 3}
+  - {fileID: 21300000, guid: 3424f6c5b237e5746bd9bae38835ebe2, type: 3}
+  - {fileID: 21300000, guid: f809945b797412c45b257e06a3e00128, type: 3}
+  - {fileID: 21300000, guid: 39a2f076cd29b324f9c6587ef7f51ecd, type: 3}
+  - {fileID: 21300000, guid: 513e7a478412d494a9a6b45f9bdd1228, type: 3}
+  - {fileID: 21300000, guid: 22192d020428a154292dcf5e5ab3e774, type: 3}
+  - {fileID: 21300000, guid: 21568c784f30c8a4abffef984e709728, type: 3}
+  - {fileID: 21300000, guid: 86c9e3feff62dbc4d93016c9dacac916, type: 3}
+  - {fileID: 21300000, guid: 7a80a6156154a0e4ab61113df35aadba, type: 3}
+  - {fileID: 21300000, guid: 4f9e694a6b8d4164dbf6db5c285a8769, type: 3}
+  - {fileID: 21300000, guid: 58b29cf0fb4293d408f6a1f2f15c156f, type: 3}
+  - {fileID: 21300000, guid: 3ac4208bd05b62a4083f7646b09b9927, type: 3}
+  - {fileID: 21300000, guid: 7b42d18892bcd094e9cae0ab37ad4c2e, type: 3}
+  - {fileID: 21300000, guid: c301b31b89c5e1842b7f237116858709, type: 3}
+  - {fileID: 21300000, guid: 9a5e2d2cfed480d4189187125c91ff66, type: 3}
+  - {fileID: 21300000, guid: 3c38d80948598e247b2e756a669aec6d, type: 3}
+  - {fileID: 21300000, guid: bacf647ba0370d844b0736739ab397a0, type: 3}
+  - {fileID: 21300000, guid: 7be3fc5f70a920d48ad6b9cd6fd3459b, type: 3}
+  - {fileID: 21300000, guid: 2c8585239ec54964a8c4268ae9e7879c, type: 3}
+  - {fileID: 21300000, guid: 5b861320ad31d2f42a82447687487b8c, type: 3}
+  - {fileID: 21300000, guid: dd3b7594d6f25fd47ba4909c5a1e9cfd, type: 3}
+  - {fileID: 21300000, guid: 52025e71420c8cd409934fb9f725ec7e, type: 3}
+  - {fileID: 21300000, guid: bfd08961a280a854aa2976a831cfbaa0, type: 3}
+  - {fileID: 21300000, guid: bd04061e220898247995b132d3662e1a, type: 3}
+  - {fileID: 21300000, guid: cb743661cb2ac3a489996c5d8829ac5c, type: 3}
+  - {fileID: 21300000, guid: ed59525b50e7900449f10bf57731fe41, type: 3}
+  - {fileID: 21300000, guid: 5a90ebc027f104d43895a90b3451c44a, type: 3}
+  - {fileID: 21300000, guid: 4c54ae025dc26f64e966a6538403e019, type: 3}
+  - {fileID: 21300000, guid: 2b10e5672d951ec4ea3df4144deeb3e5, type: 3}
+  - {fileID: 21300000, guid: 645785a7169ef784abdbfc8d6aa48e61, type: 3}
+  customerBlinkRects:
+  - {x: 184, y: 216, z: 153, w: 90}
+  - {x: 178, y: 199, z: 163, w: 99}
+  - {x: 192, y: 244, z: 136, w: 73}
+  - {x: 180, y: 209, z: 162, w: 103}
+  - {x: 185, y: 223, z: 152, w: 90}
+  - {x: 189, y: 226, z: 142, w: 79}
+  - {x: 187, y: 235, z: 141, w: 84}
+  - {x: 182, y: 220, z: 155, w: 81}
+  - {x: 185, y: 222, z: 154, w: 88}
+  - {x: 189, y: 226, z: 146, w: 83}
+  - {x: 188, y: 234, z: 139, w: 83}
+  - {x: 181, y: 220, z: 158, w: 80}
   emoteHeart: {fileID: 21300000, guid: d4ead43447634104e8a36a99b0a9c5fe, type: 3}
   emoteSweat: {fileID: 21300000, guid: bae795e5768be6442ad59d7327f4cf17, type: 3}
   emoteAngry: {fileID: 21300000, guid: f1245182404728848b4fab18d0a3f96f, type: 3}
@@ -187,9 +312,9 @@ MonoBehaviour:
     displayName: City Park
     background: {fileID: 21300000, guid: 4fa5e3aefc963fa42a0e09c4e1528b9d, type: 3}
     backgroundCalm: {fileID: 0}
-    front: {fileID: 21300000, guid: b6af12a635abe3f4e8140d6fd1b66341, type: 3}
+    front: {fileID: 21300000, guid: 3ba24d363c4dd1c4f9851714ef6c8f68, type: 3}
     counterTop: 394
-    counterBottom: 549
+    counterBottom: 504
     unlockLevel: 1
     loadingArt: {fileID: 0}
     tray: {fileID: 21300000, guid: bb384691fff24fd4991e2123d19f1859, type: 3}

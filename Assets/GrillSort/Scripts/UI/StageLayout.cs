@@ -45,6 +45,47 @@ namespace GrillSort
         public void MarkDirty() => _dirty = true;
 
         public float StageScale { get; private set; } = 1.25f;
+        /// <summary>Customer scale in use (set by Apply).</summary>
+        public float CustomerScale { get; private set; } = .64f;
+
+        /// <summary>Vertical tray scale for a tray of <paramref name="cap"/> pieces: slot spacing = trayStep.</summary>
+        public float TrayK(int cap)
+        {
+            float baseStep = 558f / (Mathf.Max(5, cap) - 1);   // GrillView.Layout: never shorter than 5 pieces
+            return trayStep / baseStep;
+        }
+
+        /// <summary>Food size factor for a tray of <paramref name="cap"/>: every tray shows the food at foodWidth (the 6-piece
+        /// Level 42 look the user picked), with trayStep between pieces.</summary>
+        public float FoodFit(int cap)
+        {
+            float baseStep = 558f / (Mathf.Max(5, cap) - 1);
+            float w0 = 138f * Mathf.Min(1f, baseStep / 138f) * GrillView.SizeMul;   // GrillView.Layout's food width
+            return Mathf.Min(1f, foodWidth / Mathf.Max(1f, w0));
+        }
+
+        /// <summary>Background + front layer at scale s (anchored to the top), customers and counter overlay on the counter line.</summary>
+        void PlaceBackground(float s, float widthScale)
+        {
+            StageScale = s;
+            foreach (var rt in new[] { background, front })
+            {
+                if (rt == null) continue;
+                rt.anchorMin = rt.anchorMax = new Vector2(.5f, 1f);
+                rt.pivot = new Vector2(.5f, 1f);
+                rt.sizeDelta = new Vector2(1024f * s, 1536f * s);
+                rt.anchoredPosition = Vector2.zero;
+            }
+            float counterY = counterTop * s;
+            float cs = Mathf.Min(s, widthScale) / 1.25f;
+            foreach (var rt in new[] { customers, counterOverlay })
+            {
+                if (rt == null) continue;
+                rt.anchorMin = rt.anchorMax = new Vector2(.5f, 1f);
+                rt.anchoredPosition = new Vector2(0f, -counterY);
+                rt.localScale = new Vector3(cs, cs, 1f);
+            }
+        }
 
         // ---- v4 grid (user 2026-12-04 sketch: customers on top, trays in 2 rows of 3, boosters at the bottom) ----
         // At most 3 trays a row: 2 | 3 | 2+2 | 3+2 | 3+3 (max 6 trays, Extra tray included). Customers stand in one row
@@ -63,11 +104,15 @@ namespace GrillSort
         /// <summary>Customer size in the grid layout: heads ~16% of the screen width like Foodie Fever.</summary>
         public const float CustomerSize = .86f;
         /// <summary>Visible width of a customer bust at scale 1 (customers-layer px: 512 px art, ~275 px opaque, drawn 440).</summary>
-        public const float BustW = 236f;
-        /// <summary>Share of its column a bust may fill (the rest is open space between people).</summary>
-        public const float BustShare = .8f;
-        /// <summary>Largest customer scale: the head stays about one food piece wide (Foodie Fever: head ~0.85-1x the food).</summary>
-        public const float CustomerMax = .64f;
+        public const float BustW = 228f;
+        /// <summary>Share of its column a bust may fill (the rest is open space between people). Aaron 2026-12-07 wanted
+        /// bigger characters: .8 -> .9, still never touching (user 2026-12-05).</summary>
+        public const float BustShare = .9f;
+        /// <summary>Largest customer scale (was .64 until Aaron 2026-12-07: "the characters can be a bit bigger").</summary>
+        public const float CustomerMax = .95f;
+        /// <summary>Height a customer needs above the counter line at scale 1 (customer-slot px): head plus the order
+        /// bubble over it (CustomerView.BubbleY + half the card).</summary>
+        public const float CustomerTall = 425f;
         /// <summary>Largest plate scale, and the plate scale in use (plates follow their customer's x, not their size).</summary>
         public const float PlateMax = .86f;
         public static float PlateScale { get; private set; } = .8f;
@@ -79,6 +124,15 @@ namespace GrillSort
         // ---- one row (Aaron 2026-12-04: "only one row, not two") ----
         [Tooltip("All trays in one row with each customer standing over their own tray (Aaron 2026-12-04). Off = the 2-row grid")]
         public bool oneRow = true;
+        [Tooltip("Aaron 2026-12-07: \"the board could be a bit shorter\". Slot spacing on a tray (grill px): the tray is only as tall as its pieces need (was 163 for 4 pieces, 139.5 for 5)")]
+        public float trayStep = 122f;
+        [Tooltip("Most the background may zoom past cover-fit to lower the counter into spare height (the customers get the room)")]
+        public float maxZoom = 1.4f;
+        [Tooltip("Screen px under the top of the safe area kept for the HUD (level, coins, orders, queue pills)")]
+        public float hudReserve = 210f;
+        [Tooltip("User 2026-12-07 (\"too big and too close\", then on the 6-piece Level 42: \"this is the best I have ever seen\"): every tray uses Level 42's food width (grill px), whatever its piece count")]
+        public float foodWidth = 112f;
+        const float BoardMargin = 24f;   // screen px between the tray bottoms and the booster area
         [Tooltip("Tray scale in the one-row layout. .8 keeps the food the size it had in the 2-row grid (~11% of the screen width)")]
         public float oneRowScale = .8f;
         /// <summary>Widest gap between tray centres in one row (screen px), and the side margin.</summary>
@@ -131,34 +185,24 @@ namespace GrillSort
             float W = size.x, H = size.y;
             if (W <= 0 || H <= 0) return;
 
-            // background: cover-fit, anchored to the top so the counter stays put
-            float s = Mathf.Max(W / 864f, H / 1536f);
-            StageScale = s;
-            foreach (var rt in new[] { background, front })
+            // background: cover-fit, anchored to the top. Aaron 2026-12-07 ("a lot of empty space above and below the
+            // board ... the characters can be a bit bigger"): the trays are only as tall as their pieces need, and the
+            // background zooms in (up to maxZoom) so the counter comes down into the height that frees up; the customers
+            // above it get that room. The zoom is worked out below, once the tray height is known.
+            float sCover = Mathf.Max(W / 864f, H / 1536f);
+            float s = sCover;
+            float safeBottom = 0f, safeTop = 0f;
+            if (Screen.height > 0)
             {
-                if (rt == null) continue;
-                rt.anchorMin = rt.anchorMax = new Vector2(.5f, 1f);
-                rt.pivot = new Vector2(.5f, 1f);
-                rt.sizeDelta = new Vector2(1024f * s, 1536f * s);
-                rt.anchoredPosition = Vector2.zero;
+                safeBottom = Screen.safeArea.yMin / Screen.height * H;
+                safeTop = (Screen.height - Screen.safeArea.yMax) / Screen.height * H;
             }
-
-            // customers: on the counter line, never wider than the screen
-            float counterY = counterTop * s;
             float cs = Mathf.Min(s, W / 864f) / 1.25f;
-            foreach (var rt in new[] { customers, counterOverlay })
-            {
-                if (rt == null) continue;
-                rt.anchorMin = rt.anchorMax = new Vector2(.5f, 1f);
-                rt.anchoredPosition = new Vector2(0f, -counterY);
-                rt.localScale = new Vector3(cs, cs, 1f);
-            }
 
-            // grills: between the counter front and the booster bar, in the v4 grid
-            if (grills == null) return;
-            float safeBottom = 0f;
-            if (Screen.height > 0) safeBottom = Screen.safeArea.yMin / Screen.height * H;
-            float top = counterBottom > 0f ? counterBottom * s + CurtainGap * s / 1.25f : counterY + BoardGap * s / 1.25f;
+            // grills: between the counter front and the booster bar
+            if (grills == null) { PlaceBackground(s, W / 864f); return; }
+            float CounterFront(float sc) => counterBottom > 0f ? counterBottom * sc + CurtainGap : counterTop * sc + BoardGap * sc / 1.25f;
+            float top = CounterFront(s);
             float bottom = H - safeBottom - BoosterReserve;
             float availH = Mathf.Max(200f, bottom - top);
             int n = Mathf.Max(1, activeGrills);
@@ -172,9 +216,7 @@ namespace GrillSort
                 // trays of 6 grow taller instead of shrinking their food (GrillView.Layout: 5-6 slots share 558 px)
                 _colStep = Mathf.Min(RowStepMax, (W - 2f * RowMargin) / fn);
                 gs = Mathf.Min(oneRowScale, _colStep * .94f / GrillView.GrillW);
-                int cap = GrillView.Capacity;
-                float need = cap > 5 ? 138f * (cap - 1) / 558f : 1f;
-                k = need;
+                k = TrayK(GrillView.Capacity);
                 gs = Mathf.Min(gs, availH / (GrillHeight * k));          // only a very short screen shrinks it
             }
             else
@@ -185,11 +227,24 @@ namespace GrillSort
                 k = Mathf.Clamp(rowH / (GrillHeight * gs), MinSqueeze, 1f);
                 gs = Mathf.Min(gs, rowH / (GrillHeight * k));
             }
+            // the zoom: the counter comes down until the trays just fit above the boosters
+            if (oneRow)
+            {
+                // framed for the tallest grill (6 pieces) on EVERY level, so the background, counter and people never
+                // shift between levels (user 2026-12-07: people looked a different size where the background zoomed more)
+                float trayH0 = GrillHeight * Mathf.Max(k, TrayK(GrillView.MaxSlots)) * gs;
+                float sFit = counterBottom > 0f ? (bottom - BoardMargin - trayH0 - CurtainGap) / counterBottom : s;
+                s = Mathf.Clamp(sFit, sCover, sCover * Mathf.Max(1f, maxZoom));
+                top = CounterFront(s);
+                availH = Mathf.Max(200f, bottom - top);
+            }
+            PlaceBackground(s, W / 864f);
+            float counterY = counterTop * s;
             _W = W; _availH = availH; _cs = cs; _gs = gs;
             Spacing = (oneRow ? _colStep : CellW) / gs;
             // the squeeze is applied in Play mode only: in edit mode it would be saved into the scene, and the trays'
             // art would then be squeezed twice (GrillView.ApplyFit captures the authored sizes on first use)
-            if (Application.isPlaying && GrillView.SetFit(k, 1f) && grillSlots != null)
+            if (Application.isPlaying && GrillView.SetFit(k, oneRow ? FoodFit(GrillView.Capacity) : 1f) && grillSlots != null)
                 foreach (var gsl in grillSlots) { var gv = gsl != null ? gsl.GetComponent<GrillView>() : null; if (gv != null) gv.ApplyFit(); }
             float trayH = GrillHeight * k * gs;                       // one tray on screen
             _rowStep = (trayH + GridRowGap) / gs;                      // container units between row centres
@@ -210,7 +265,14 @@ namespace GrillSort
             // BustShare of its column, so ~20% of every column stays open between neighbours; a head is never bigger than
             // about one food piece (CustomerMax). The plates keep their own, larger scale so the orders stay readable.
             float step = spacing / Mathf.Max(.01f, cs);
-            float fit = Mathf.Min(CustomerMax, BustShare * step / BustW);
+            // ONE size on every level (user 2026-12-07: "the size of the characters seems different in all"): fitted to
+            // the tightest row the game has (6 trays on screen, the most allowed), not to this level's columns
+            float step6 = (oneRow ? Mathf.Min(RowStepMax, (W - 2f * RowMargin) / 6f) : CustomerSpacing(LevelGenerator.MaxSkewers)) / Mathf.Max(.01f, cs);
+            float fit = Mathf.Min(CustomerMax, BustShare * step6 / BustW);
+            // ... and the head plus its order bubble stay under the HUD
+            float roomY = (counterY - safeTop - hudReserve) / Mathf.Max(.01f, cs);
+            fit = Mathf.Max(.45f, Mathf.Min(fit, roomY / CustomerTall));   // (only a very short screen ever hits this)
+            CustomerScale = fit;
             PlateScale = Mathf.Min(PlateMax, .9f * step / CustomerView.PlateW);
             for (int i = 0; i < customerSlots.Length; i++)
             {

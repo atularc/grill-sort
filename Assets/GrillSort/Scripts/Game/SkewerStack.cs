@@ -16,6 +16,8 @@ namespace GrillSort
         public RectTransform rect;
         public Image stick;
         public Image[] foods;
+        /// <summary>Cook show layers over each piece (sear from the fire, sauce from the bottle).</summary>
+        public Image[] sears, sauces;
 
         /// <summary>Piece spacing as a fraction of the piece width: the pieces sit pressed together, overlapping a bit.</summary>
         public const float Tight = .58f;
@@ -44,6 +46,11 @@ namespace GrillSort
                 if (!on) continue;
                 foods[i].sprite = fa.grilled;
                 foods[i].color = Color.white;
+                if (sears != null && i < sears.Length && sears[i] != null)
+                {
+                    sears[i].sprite = fa.sear; sauces[i].sprite = fa.sauce;
+                    sears[i].color = sauces[i].color = new Color(1f, 1f, 1f, 0f);
+                }
                 var rt = foods[i].rectTransform;
                 rt.sizeDelta = new Vector2(width, width);
                 rt.anchoredPosition = new Vector2(0f, PieceY(i));
@@ -52,6 +59,24 @@ namespace GrillSort
             var s = stick.rectTransform;
             s.sizeDelta = new Vector2(StickWidth, top - bottom);
             s.anchoredPosition = new Vector2(0f, (top + bottom) * .5f);
+        }
+
+        /// <summary>Shows the cook show's sear / sauce on every piece (the served skewer keeps its cooked look).</summary>
+        public void SetCook(float sear, float sauce)
+        {
+            if (sears == null) return;
+            for (int i = 0; i < sears.Length; i++)
+            {
+                if (sears[i] == null) continue;
+                sears[i].color = new Color(1f, 1f, 1f, sears[i].sprite != null ? sear : 0f);
+                sauces[i].color = new Color(1f, 1f, 1f, sauces[i].sprite != null ? sauce : 0f);
+            }
+        }
+
+        /// <summary>Colours every piece (the sauce glaze from the cook show carries onto the flying / plated skewer).</summary>
+        public void Tint(Color c)
+        {
+            for (int i = 0; i < foods.Length; i++) foods[i].color = c;
         }
 
         /// <summary>

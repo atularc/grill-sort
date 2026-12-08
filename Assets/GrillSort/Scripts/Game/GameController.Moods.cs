@@ -59,7 +59,107 @@ namespace GrillSort
         {
             var set = m == Mood.Happy ? art.customersHappy : m == Mood.Angry ? art.customersAngry : art.customers;
             if (set == null || set.Length == 0) set = art.customers;
-            c.animal.sprite = set[c.face % set.Length];
+            bool rig = c.head != null && art.customerHeads != null && art.customerHeads.Length > 0;
+            if (!rig)
+            {
+                c.animal.sprite = set[c.face % set.Length];
+                if (c.head != null) c.head.gameObject.SetActive(false);
+                if (c.eyes != null) c.eyes.gameObject.SetActive(false);
+                return;
+            }
+            // cut-out rig (Aaron 2026-12-07): body + head layers, the head turns round its neck pivot (CustomersLive)
+            int f = c.face % art.customerHeads.Length;
+            c.animal.sprite = art.customerBodies[f % art.customerBodies.Length];
+            c.head.sprite = art.customerHeads[f];
+            c.head.gameObject.SetActive(true);
+            var p = art.customerNecks[f % art.customerNecks.Length];
+            var hr = c.head.rectTransform;
+            hr.pivot = p;
+            hr.anchoredPosition = (p - new Vector2(.5f, .5f)) * CustomerView.BodySize;
+            // blink overlay: this person's eye rect on the head (512 sprite px, y from the top -> head px from the bottom-left)
+            if (c.eyes != null)
+            {
+                bool blinks = art.customerBlinkRects != null && art.customerBlinkRects.Length > 0;
+                c.eyes.gameObject.SetActive(false);
+                c.blinkT = -1f;
+                if (blinks)
+                {
+                    var r = art.customerBlinkRects[f % art.customerBlinkRects.Length];
+                    float k = CustomerView.BodySize / 512f;
+                    var er = c.eyes.rectTransform;
+                    er.anchorMin = er.anchorMax = Vector2.zero;
+                    er.pivot = new Vector2(.5f, .5f);
+                    er.sizeDelta = new Vector2(r.z, r.w) * k;
+                    er.anchoredPosition = new Vector2(r.x + r.z * .5f, 512f - r.y - r.w * .5f) * k;
+                }
+            }
+        }
+
+        // Blinks (user 2026-12-08, own art with 3 blink frames; like Foodie Fever's customers): every few seconds, each
+        // person on their own clock, sometimes twice in a row. The lids close fast and open a bit slower.
+        static readonly int[] BlinkFrames = { 0, 1, 2, 2, 1, 0 };   // half shut, nearly shut, shut, shut, nearly, half
+        const float BlinkFrameTime = .035f;
+
+        /// <summary>Eyes shut in a happy squint for a moment (heart / yummy).</summary>
+        static void Squint(CustomerView c, float seconds) { c.squint = Mathf.Max(c.squint, seconds); }
+
+        void AnimateBlink(CustomerView c, float dt)
+        {
+            if (c.eyes == null || art.customerBlinks == null || art.customerBlinks.Length == 0) return;
+            int f = c.face % art.customerHeads.Length;
+            Sprite show = null;
+            if (c.squint > 0f)
+            {
+                c.squint -= dt;
+                show = art.customerBlinks[f * 3 + 2];
+                c.blinkT = -1f;
+                c.nextBlink = Mathf.Max(c.nextBlink, .4f);
+            }
+            else if (c.blinkT >= 0f)
+            {
+                c.blinkT += dt;
+                int i = (int)(c.blinkT / BlinkFrameTime);
+                if (i < BlinkFrames.Length) show = art.customerBlinks[f * 3 + BlinkFrames[i]];
+                else
+                {
+                    c.blinkT = -1f;
+                    if (c.blinksLeft > 0) { c.blinksLeft--; c.nextBlink = .12f; }
+                    else c.nextBlink = Random.Range(2.2f, 5.5f);
+                }
+            }
+            else
+            {
+                c.nextBlink -= dt;
+                if (c.nextBlink <= 0f) { c.blinkT = 0f; c.blinksLeft = Random.value < .18f ? 1 : 0; show = art.customerBlinks[f * 3]; }
+            }
+            if (show != null) { c.eyes.sprite = show; if (!c.eyes.gameObject.activeSelf) c.eyes.gameObject.SetActive(true); }
+            else if (c.eyes.gameObject.activeSelf) c.eyes.gameObject.SetActive(false);
+        }
+
+        /// <summary>Head motion: a decaying wiggle round the neck (amplitude in degrees, frequency in Hz).</summary>
+        static void KickHead(CustomerView c, float degrees, float hz)
+        {
+            if (c.head == null) return;
+            c.headKick = degrees; c.headKickFreq = hz; c.headKickT = 0f;
+        }
+
+        /// <summary>
+        /// Cut-out rig idle (Aaron 2026-12-07: "simple movement"): the head sways and nods a little round the neck, the
+        /// bust leans gently, each person out of step with the others; kicks add a happy wiggle or an impatient shake.
+        /// </summary>
+        void AnimateRig(CustomerView c, int i, float t, float dt)
+        {
+            if (c.head == null || !c.head.gameObject.activeSelf) return;
+            c.headKickT += dt;
+            float kick = c.headKickT < 2f ? c.headKick * Mathf.Exp(-c.headKickT * 3.2f) * Mathf.Sin(c.headKickT * c.headKickFreq * Mathf.PI * 2f) : 0f;
+            float sway = Mathf.Sin(t * 1.1f + i * 2.1f) * 2.2f + Mathf.Sin(t * 2.6f + i * .7f) * .6f;
+            var hr = c.head.rectTransform;
+            hr.localRotation = Quaternion.Euler(0f, 0f, sway + kick);
+            float nod = Mathf.Max(0f, Mathf.Sin(t * .9f + i * 1.9f)) * 1.4f;   // a small nod now and then
+            var p = hr.pivot;
+            hr.anchoredPosition = (p - new Vector2(.5f, .5f)) * CustomerView.BodySize + new Vector2(0f, -nod);
+            c.body.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * .75f + i * 1.3f) * .8f);
+            AnimateBlink(c, dt);
         }
 
         void ShowEmote(CustomerView c, Sprite s, float hold)
@@ -71,6 +171,9 @@ namespace GrillSort
         IEnumerator EmoteAnim(Image e, Sprite s, float hold)
         {
             var rt = e.rectTransform;
+            // the head reacts: a happy wiggle with a heart / yummy, a quick shake when impatient or cross
+            var cv = e.GetComponentInParent<CustomerView>();
+            if (cv != null) { if (s == art.emoteHeart || s == art.emoteYummy) { KickHead(cv, 7f, 2.6f); Squint(cv, s == art.emoteHeart ? .9f : .5f); } else KickHead(cv, 4.5f, 7f); }
             e.sprite = s;
             e.gameObject.SetActive(true);
             GrillView.SetAlpha(e, 1f);
@@ -136,6 +239,7 @@ namespace GrillSort
             for (int i = 0; i < ui.customers.Length; i++)
             {
                 var c = ui.customers[i];
+                if (c.gameObject.activeSelf) AnimateRig(c, i, t, dt);
                 if (!c.gameObject.activeSelf || c.busy || c.anim) continue;
                 float s = Mathf.Sin(t * 2.1f + i * 1.7f);
                 c.body.localScale = new Vector3(1f + s * .012f, 1f - s * .012f, 1f);

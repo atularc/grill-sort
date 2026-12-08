@@ -38,6 +38,16 @@ namespace GrillSort
         /// <summary>v2 cook show (Satay Grill juice): flames behind each piece, the fan, the sauce bottle, pop words.</summary>
         public Image[] cookFlames;
         public Image cookFan, cookBottle;
+        /// <summary>Cook show v3: rising embers and the sauce stream from the bottle's nozzle.</summary>
+        public Image[] cookEmbers;
+        public Image cookSauce;
+        /// <summary>Cook show v4: the flare glow along the skewer, sizzle rings, and per-piece sear / sauce layers.</summary>
+        public Image cookBase;
+        public Image[] cookRings, sears, sauces;
+        /// <summary>Per piece: CookBackPer tongues behind it (flaring out at its sides) + CookFrontPer in front of its lower half.</summary>
+        public const int CookBackPer = 2, CookFrontPer = 5, CookEmberCount = 24;
+        public static int CookFlameCount => MaxSlots * (CookBackPer + CookFrontPer);
+        public static readonly Vector2 CookFlameSize = new Vector2(58f, 160f);
         public TMPro.TextMeshProUGUI sizzleWord, glazedWord;
         /// <summary>Foil over each food slot: the piece is wrapped ("?") until it becomes the tray's bottom piece.</summary>
         public Image[] foils;
@@ -103,8 +113,12 @@ namespace GrillSort
 
         static float[] Layout(int capacity, out float scale)
         {
-            float step = capacity <= 4 ? 163f : (TopY - BottomY) / (capacity - 1);
-            scale = Mathf.Min(1f, step / 138f) * FoodBoost * SizeMul;
+            // user 2026-12-07: a grill is never shorter than 5 pieces; a 4-piece tray spreads its pieces over the same span
+            // (first and last piece as close to the ends as on a 5-piece grill, "the space at top and bottom is more")
+            float span = TopY - BottomY;
+            float slotStep = span / (Mathf.Max(5, capacity) - 1);   // sizes the food (the 5-piece look)
+            float step = span / Mathf.Max(1, capacity - 1);         // spaces the pieces
+            scale = Mathf.Min(1f, slotStep / 138f) * FoodBoost * SizeMul;
             // a full tray's stack is centred in the tray (user 2026-11-22: equal gap above the first and below the last
             // piece); food still hangs from the top, slot 0 highest
             float top = StackCenterY + step * (capacity - 1) * .5f;
@@ -192,9 +206,10 @@ namespace GrillSort
         public void SetFood(int slot, GameArt.FoodArt art, bool raw)
         {
             var img = foods[slot]; var sh = foodShadows[slot];
-            if (art == null) { img.enabled = false; sh.enabled = false; return; }
+            if (art == null) { img.enabled = false; sh.enabled = false; SetCook(slot, 0f, 0f, null); return; }
             img.enabled = sh.enabled = true;
-            SetAlpha(img, 1f);   // a slot that held a wrapped piece was see-through (SetWrapped)
+            img.color = Color.white;   // see-through after a wrapped piece (SetWrapped)
+            SetCook(slot, 0f, 0f, art);
             img.sprite = raw ? art.raw : art.grilled;
             _foodW[slot] = art.width;
             sh.sprite = raw && art.shadowRaw != null ? art.shadowRaw : art.shadow;
@@ -223,9 +238,19 @@ namespace GrillSort
             slots[i].localRotation = Quaternion.identity;
         }
 
+        /// <summary>Cook show layers on piece i (0 = raw look, 1 = fully seared / sauced); a food also swaps their sprites.</summary>
+        public void SetCook(int i, float sear, float sauce, GameArt.FoodArt art = null)
+        {
+            if (sears == null || i >= sears.Length || sears[i] == null) return;
+            if (art != null) { sears[i].sprite = art.sear; sauces[i].sprite = art.sauce; }
+            SetAlpha(sears[i], sears[i].sprite != null ? sear : 0f);
+            SetAlpha(sauces[i], sauces[i].sprite != null ? sauce : 0f);
+        }
+
         public void HideSlot(int i)
         {
             foods[i].enabled = false; foodShadows[i].enabled = false;
+            SetCook(i, 0f, 0f);   // children of the food image: hiding the image alone would leave them showing
             if (foils != null && i < foils.Length) foils[i].gameObject.SetActive(false);
         }
 
@@ -310,7 +335,10 @@ namespace GrillSort
             foreach (var s in sparkles) s.gameObject.SetActive(false);
             perfect.gameObject.SetActive(false);
             if (cookFlames != null) foreach (var f in cookFlames) f.gameObject.SetActive(false);
-            foreach (var g in new Component[] { cookFan, cookBottle, sizzleWord, glazedWord }) if (g != null) g.gameObject.SetActive(false);
+            foreach (var g in new Component[] { cookFan, cookBottle, cookSauce, sizzleWord, glazedWord }) if (g != null) g.gameObject.SetActive(false);
+            if (cookEmbers != null) foreach (var e in cookEmbers) e.gameObject.SetActive(false);
+            if (cookRings != null) foreach (var e in cookRings) e.gameObject.SetActive(false);
+            if (cookBase != null) cookBase.gameObject.SetActive(false);
             if (smokes != null) foreach (var s in smokes) s.gameObject.SetActive(false);
             if (skewer != null) skewer.enabled = true;   // hidden while a served skewer flies off (ServeSkewer)
             for (int i = 0; i < slots.Length; i++) ResetSlot(i);

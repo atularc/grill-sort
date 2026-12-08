@@ -106,7 +106,7 @@ namespace GrillSort.EditorTools
                 bool isBg = path.Contains("/Backgrounds/") || path.Contains("/Loading/keyart");   // full-screen art: up to 2048
                 int max = isBg ? 2048 : path.Contains("/Shadows") ? 256 : 1024;
                 if (path.Contains("/Board/")) max = 2048;
-                if (path.Contains("/V2/Customers/") || path.Contains("/V2/Customers3/")) max = 512;    // build size: people are drawn ~360 px tall at most
+                if (path.Contains("/V2/Customers")) max = 512;    // build size: people are drawn ~360 px tall at most
                 if (path.Contains("/V2/Board/") || path.Contains("/Generated/tray_coal") || path.Contains("/Generated/tray_wood_fire")) max = 2048;   // tray art is 1540 tall
                 if (ti.maxTextureSize != max) { ti.maxTextureSize = max; dirty = true; }
                 // atlased sprites stay uncompressed at the source; the atlas compresses them (ASTC on mobile)
@@ -222,13 +222,10 @@ namespace GrillSort.EditorTools
             { "chicken", "dakkochi" }, { "bacon", "samgyeopsal" }, { "sausage", "sotteok" }, { "beef", "galbi" },
             { "mushroom", "king_oyster" }, { "pepper", "green_chili" }, { "halloumi", "eomuk" }, { "tomato", "tteok" },
         };
-        // 2D painted customers, head to hips (user 2026-12-04: "customers are not good", Foodie Fever style). One drawing
-        // per person, no mood faces yet: moods show with emotes. One character was removed at the user's request.
-        // v3 (Aaron 2026-12-04: "the characters lean too much toward a Chinese style ... follow Foodie Fever, which fits US
-        // users better"; "the food looks much bigger than the characters"): Western-cartoon head-and-shoulders busts, one
-        // face size and eye line (Tools/ArtPipeline/cut_people3.py). The v2 set stays on disk.
-        static readonly string[] CustomerNamesV3 = { "beard", "afro", "skater", "granny", "varsity", "ponytail", "courier", "redhead", "kid", "boss", "gramps", "visor" };
-        static readonly string[] CustomerNamesV2 = { "rider", "idol", "ajumma", "office", "student", "grandpa", "critic", "builder", "taekwondo", "tourist", "firefighter", "jogger", "gamer", "chef" };
+        /// <summary>Customers (2026-12-08): the user's own 12 characters with blink frames (Art/V2/Customers5,
+        /// Tools/ArtPipeline/cut_people5.py). Order = who shows up first: a mix of ages and looks in the opening row.</summary>
+        static readonly string[] ActiveCustomerNames = { "granny", "blond_guy", "pigtails_girl", "curly_lady", "hoodie_boy", "bob_girl", "ginger_boy", "braids_lady", "curly_boy", "ponytail_girl", "braid_girl", "bun_lady" };
+        const string CustomerFolder = "Customers5";
         /// <summary>Old UI file names that have a v2 sprite under another name.</summary>
         static readonly Dictionary<string, string> V2Alias = new Dictionary<string, string>
         {
@@ -237,7 +234,7 @@ namespace GrillSort.EditorTools
 
         static readonly string[] AtlasFolders = { Art + UiDir, Art + CustomerDir, Art + "VFX/", Art + FoodDir, Art + ShadowDir, Art + RawDir, Art + RawShadowDir, Art + MetaDir,
             Art + FoodOverrides[0].food, Art + FoodOverrides[0].shadow, Art + FoodOverrides[1].food, Art + FoodOverrides[1].shadow,
-            Art + V2Ui, Art + V2UiRef, Art + V2 + "Food/", Art + V2 + "Shadows/", Art + V2 + "Customers/", Art + V2 + "Customers3/" };
+            Art + V2Ui, Art + V2UiRef, Art + V2 + "Food/", Art + V2 + "Shadows/", Art + V2 + "Customers5/", Art + V2 + "Customers5Rig/", Art + V2 + "CookFx/", Art + V2 + "CookFx/sear/", Art + V2 + "CookFx/sauce/" };
         static readonly string[] AtlasFiles = { "foil_wrap.png", "lock_chains_v2.png", "lock_chains_v3.png", "lock_glass_v3.png", "lock_padlock_v3.png", "lock_padlock_v4.png", "badge.png", "disc.png", "rounded.png", BarFill, "bar_track.png", "glow.png", "soft_rect.png", "rays.png", "bar_track_clean.png", "glow_hd.png", "rays_hd.png" };
 
         // Atlased sprites = the ones the last build packed (Data/AtlasedSprites.txt, written by MakeAtlases). Before the
@@ -345,11 +342,47 @@ namespace GrillSort.EditorTools
                     shadowRaw = null,
                     width = FoodWidth[n],
                 });
+                {   // cook show v4: the sear / sauce layers made for this food's sprite (Tools/ArtPipeline/make_cook_fx.py)
+                    var fa = foods[foods.Count - 1];
+                    string stem = Path.GetFileNameWithoutExtension(AssetDatabase.GetAssetPath(fa.grilled));
+                    fa.sear = Load<Sprite>($"{Art}{V2}CookFx/sear/{stem}.png");
+                    fa.sauce = Load<Sprite>($"{Art}{V2}CookFx/sauce/{stem}.png");
+                }
             }
             a.foods = foods.ToArray();
             // v2 people: one drawing each (moods = emotes), so the happy / impatient arrays point at the same sprites
-            a.customers = CustomerNamesV3.Select(n => Load<Sprite>($"{Art}{V2}Customers3/{n}.png"));
+            a.customers = ActiveCustomerNames.Select(n => Load<Sprite>($"{Art}{V2}{CustomerFolder}/{n}.png"));
             a.customersHappy = a.customers; a.customersAngry = a.customers;
+            // cut-out rig (Aaron 2026-12-07): head + body layers and neck pivots from Tools/ArtPipeline/rig_people.py
+            string rig = $"{Art}{V2}{CustomerFolder}Rig/";
+            if (File.Exists(rig + "rig_pivots.json") && System.Array.TrueForAll(ActiveCustomerNames, n => File.Exists($"{rig}{n}_head.png")))
+            {
+                string pj = File.ReadAllText(rig + "rig_pivots.json");
+                a.customerBodies = ActiveCustomerNames.Select(n => Load<Sprite>($"{rig}{n}_body.png"));
+                a.customerHeads = ActiveCustomerNames.Select(n => Load<Sprite>($"{rig}{n}_head.png"));
+                a.customerNecks = ActiveCustomerNames.Select(n =>
+                {
+                    var m = System.Text.RegularExpressions.Regex.Match(pj, "\"" + n + @"""\s*:\s*\[\s*([\d.]+)\s*,\s*([\d.]+)");
+                    return m.Success ? new Vector2(float.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture), float.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture)) : new Vector2(.5f, .25f);
+                });
+            }
+            else { a.customerBodies = new Sprite[0]; a.customerHeads = new Sprite[0]; a.customerNecks = new Vector2[0]; }
+            // blink overlays (v5): <name>_blink1..3.png + blink_rects.json, same folder as the rig
+            if (a.customerHeads.Length > 0 && File.Exists(rig + "blink_rects.json") && System.Array.TrueForAll(ActiveCustomerNames, n => File.Exists($"{rig}{n}_blink3.png")))
+            {
+                string bj = File.ReadAllText(rig + "blink_rects.json");
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                var names = ActiveCustomerNames;
+                a.customerBlinks = new Sprite[names.Length * 3];
+                for (int n = 0; n < names.Length; n++)
+                    for (int k = 0; k < 3; k++) a.customerBlinks[n * 3 + k] = Load<Sprite>($"{rig}{names[n]}_blink{k + 1}.png");
+                a.customerBlinkRects = ActiveCustomerNames.Select(n =>
+                {
+                    var m = System.Text.RegularExpressions.Regex.Match(bj, "\"" + n + @"""\s*:\s*\[\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)");
+                    return new Vector4(float.Parse(m.Groups[1].Value, inv), float.Parse(m.Groups[2].Value, inv), float.Parse(m.Groups[3].Value, inv), float.Parse(m.Groups[4].Value, inv));
+                });
+            }
+            else { a.customerBlinks = new Sprite[0]; a.customerBlinkRects = new Vector4[0]; }
             a.emoteHeart = S(MetaDir + "emote_heart.png"); a.emoteSweat = S(MetaDir + "emote_sweat.png");
             a.emoteAngry = S(MetaDir + "emote_angry.png"); a.emoteYummy = S(MetaDir + "emote_yummy.png");
             a.themes = new[]
@@ -728,8 +761,10 @@ namespace GrillSort.EditorTools
             var bg = Img("Background", world, theme.Back, new Vector2(1280, 1920), Vector2.zero);
             var customers = Rect("Customers", world, new Vector2(1080, 10), Vector2.zero);
             var front = Img("FrontLayer", world, theme.front, new Vector2(1280, 1920), Vector2.zero);
-            var grills = Rect("Grills", world, new Vector2(1000, 800), Vector2.zero);
+            // the plates' layer is drawn BEFORE the grills: the served skewer flies in the grills' fly layer and must stay
+            // on top of the plate it lands on (user 2026-12-07: "they get below the plate then suddenly appear on it")
             var counterOverlay = Rect("CounterOverlay", world, new Vector2(1080, 10), Vector2.zero);
+            var grills = Rect("Grills", world, new Vector2(1000, 800), Vector2.zero);
             ui.background = bg; ui.front = front; ui.layout = layout;
             layout.background = bg.rectTransform; layout.front = front.rectTransform;
             layout.customers = customers; layout.counterOverlay = counterOverlay; layout.grills = grills;
@@ -765,6 +800,12 @@ namespace GrillSort.EditorTools
                 cv.group.blocksRaycasts = false;
                 cv.animal = Img("Body", slot, _art.customers[i], new Vector2(CustomerView.BodySize, CustomerView.BodySize), new Vector2(0, CustomerView.BodyY));
                 cv.body = cv.animal.rectTransform;
+                // cut-out rig head: same rect as the body, pivot moved to the neck at runtime (GameController.SetMood)
+                cv.head = Img("Head", cv.body, _art.customers[i], new Vector2(CustomerView.BodySize, CustomerView.BodySize), Vector2.zero);
+                cv.head.gameObject.SetActive(false);
+                // blink overlay on the head (v5): placed and sized per person at runtime (GameController.SetMood)
+                cv.eyes = Img("Eyes", cv.head.rectTransform, _art.customers[i], new Vector2(64, 32), Vector2.zero, Vector2.zero);
+                cv.eyes.gameObject.SetActive(false);
                 // v2: the order is a cream card with a tail (Skewer Jam's order tickets), not a speech bubble
                 float bk = CustomerView.BubbleW / 196f;
                 var card = V("card_order.png");
@@ -795,8 +836,8 @@ namespace GrillSort.EditorTools
                 cv.plateFoodGroup = cv.plateFood.gameObject.AddComponent<CanvasGroup>();
                 cv.plateFoodGroup.blocksRaycasts = false;
                 cv.plateFood.gameObject.SetActive(false);
-                // v2.1: the order lives on the plate, so the card over the head is off (it covered faces)
-                cv.bubble.gameObject.SetActive(false);
+                // the order is in this chat bubble over the head (Aaron 2026-12-07); the plate starts empty and the served
+                // skewer lands on it (v2.1 had the order faded on the plate and the bubble off)
                 // praise (user 2026-12-05, Sort Streak style, our colours): just the word, bubbly gradient letters with a
                 // white rim and a soft warm shadow, a few sparkles drifting off it. No sticker, no stars.
                 var praise = Rect("Praise", plateRoot, new Vector2(520, 140), new Vector2(0, CustomerView.PraiseY));
@@ -852,16 +893,16 @@ namespace GrillSort.EditorTools
                 float skH = GrillView.GrillH - 20; float skW = skH * 97f / 1869f;
                 gv.skewer = Img("Skewer", root, _art.skewer, new Vector2(skW, skH), new Vector2(0, 6));
                 int slotCount = LevelGenerator.MaxCapacity;
-                // cook show (v2, Satay Grill juice): a flame burst behind every piece, drawn under the food
-                gv.cookFlames = new Image[slotCount];
-                for (int s = 0; s < slotCount; s++)
-                {
-                    gv.cookFlames[s] = ImgW($"CookFlame{s}", root, V("prop_flame_strip.png"), 190, new Vector2(0, GrillView.SlotY[s] + 40));
-                    gv.cookFlames[s].rectTransform.pivot = new Vector2(.5f, .15f);
-                    gv.cookFlames[s].gameObject.SetActive(false);
-                }
+                // cook show v4 (Satay Grill, user 2026-12-07): the glowing flare line along the skewer and the BACK half of
+                // the flame tongues are drawn under the food; the front half, sparks and sizzle rings over it
+                gv.cookBase = Img("CookBase", root, S("Generated/glow.png"), new Vector2(230, 700), Vector2.zero);
+                gv.cookBase.color = new Color32(255, 172, 52, 0);
+                gv.cookBase.gameObject.SetActive(false);
+                gv.cookFlames = new Image[GrillView.CookFlameCount];
+                for (int k = 0; k < GrillView.MaxSlots * GrillView.CookBackPer; k++) gv.cookFlames[k] = CookFlame(root, k);
                 gv.slots = new RectTransform[slotCount]; gv.foods = new Image[slotCount]; gv.foodShadows = new Image[slotCount];
                 gv.foils = new Image[slotCount];
+                gv.sears = new Image[slotCount]; gv.sauces = new Image[slotCount];
                 GrillView.SetCapacity(slotCount);
                 for (int s = 0; s < slotCount; s++)
                 {
@@ -870,9 +911,24 @@ namespace GrillSort.EditorTools
                     float w = fa.width * GrillView.FoodScale;
                     gv.foodShadows[s] = Img("Shadow", slot, fa.shadow, new Vector2(w, w) * GrillView.ShadowRatio, GrillView.ShadowOffset);
                     gv.foods[s] = Img("Food", slot, fa.grilled, new Vector2(w, w), Vector2.zero);
+                    gv.sears[s] = Overlay("Sear", gv.foods[s].rectTransform, fa.sear);
+                    gv.sauces[s] = Overlay("Sauce", gv.foods[s].rectTransform, fa.sauce);
                     gv.foils[s] = Img("Foil", slot, _art.foilWrap, new Vector2(w, w) * 1.12f, Vector2.zero);
                     gv.foils[s].gameObject.SetActive(false);
                     gv.slots[s] = slot;
+                }
+                for (int k = GrillView.MaxSlots * GrillView.CookBackPer; k < GrillView.CookFlameCount; k++) gv.cookFlames[k] = CookFlame(root, k);
+                gv.cookEmbers = new Image[GrillView.CookEmberCount];
+                for (int k = 0; k < gv.cookEmbers.Length; k++)
+                {
+                    gv.cookEmbers[k] = ImgW($"CookSpark{k}", root, V2Fx("spark_dot.png"), 16, Vector2.zero);
+                    gv.cookEmbers[k].gameObject.SetActive(false);
+                }
+                gv.cookRings = new Image[3];
+                for (int k = 0; k < gv.cookRings.Length; k++)
+                {
+                    gv.cookRings[k] = ImgW($"CookRing{k}", root, V2Fx("sizzle_ring.png"), 130, Vector2.zero);
+                    gv.cookRings[k].gameObject.SetActive(false);
                 }
                 // locked tray (Sort Streak's locked flowers): dim layer + chains over the whole tray, a sign with the food
                 var lockRoot = Rect("Lock", root, new Vector2(GrillView.GrillW, GrillView.GrillH), Vector2.zero);
@@ -922,7 +978,14 @@ namespace GrillSort.EditorTools
                 gv.cookFan = ImgW("CookFan", root, V("prop_fan.png"), 124, new Vector2(104, -40));
                 gv.cookFan.rectTransform.pivot = new Vector2(.5f, .1f);
                 gv.cookFan.gameObject.SetActive(false);
-                gv.cookBottle = ImgW("CookBottle", root, V("prop_sauce_bottle.png"), 116, new Vector2(70, 200));
+                // the sauce stream (a thin rounded line from the nozzle to the food), drawn under the bottle
+                gv.cookSauce = Img("CookSauce", root, S("Generated/rounded.png"), new Vector2(14, 100), Vector2.zero);
+                gv.cookSauce.type = Image.Type.Sliced; gv.cookSauce.pixelsPerUnitMultiplier = 7.5f;
+                gv.cookSauce.color = new Color32(96, 34, 14, 255);
+                gv.cookSauce.rectTransform.pivot = new Vector2(.5f, 1f);
+                gv.cookSauce.gameObject.SetActive(false);
+                gv.cookBottle = ImgW("CookBottle", root, V2Fx("sauce_bottle_paint.png"), 84, new Vector2(70, 200));   // Figma, Satay Grill-style brown sauce
+                gv.cookBottle.rectTransform.pivot = new Vector2(.5f, .97f);   // the nozzle: the bottle turns and travels round it
                 gv.cookBottle.rectTransform.localRotation = Quaternion.Euler(0, 0, 150);
                 gv.cookBottle.gameObject.SetActive(false);
                 gv.sizzleWord = Text("Sizzling", root, "Sizzling!", 58, new Color32(255, 214, 64, 255), new Vector2(360, 90), new Vector2(0, -330), _matBrownOutline);
@@ -1247,6 +1310,29 @@ namespace GrillSort.EditorTools
         }
 
         /// <summary>A small skewer (stick + one image per piece), see <see cref="SkewerStack"/>.</summary>
+        static Sprite V2Fx(string file) => Load<Sprite>($"{Art}{V2}CookFx/{file}");
+
+        /// <summary>A layer stretched over a food image (follows its size, pose and tilt), see-through until the cook show.</summary>
+        static Image Overlay(string name, RectTransform food, Sprite sp)
+        {
+            var img = Img(name, food, sp, Vector2.zero, Vector2.zero);
+            var r = img.rectTransform;
+            r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.sizeDelta = Vector2.zero; r.anchoredPosition = Vector2.zero;
+            img.color = new Color(1f, 1f, 1f, 0f);
+            return img;
+        }
+
+        /// <summary>One flame tongue of the cook show (base at the pivot; GameController.CookShow places and bursts it).</summary>
+        static Image CookFlame(Transform root, int k)
+        {
+            // code-drawn flame spikes (make_cook_fx.py): the user's pick 2026-12-07 over the painted Figma flames
+            // (CookFx/flame_paint_*, kept on disk, unused)
+            var f = Img($"CookFlame{k}", root, V2Fx(k % 2 == 0 ? "flame_spike_a.png" : "flame_spike_b.png"), GrillView.CookFlameSize, Vector2.zero);
+            f.rectTransform.pivot = new Vector2(.5f, .04f);
+            f.gameObject.SetActive(false);
+            return f;
+        }
+
         static SkewerStack BuildSkewer(string name, Transform parent, Vector2 pos, int food)
         {
             var rt = Rect(name, parent, new Vector2(10, 10), pos);
@@ -1254,8 +1340,13 @@ namespace GrillSort.EditorTools
             sk.rect = rt;
             sk.stick = Img("Stick", rt, _art.skewer, new Vector2(SkewerStack.StickWidth, 400), Vector2.zero);
             sk.foods = new Image[LevelGenerator.MaxCapacity];
+            sk.sears = new Image[sk.foods.Length]; sk.sauces = new Image[sk.foods.Length];
             for (int i = 0; i < sk.foods.Length; i++)
+            {
                 sk.foods[i] = Img($"Food{i}", rt, _art.foods[food].grilled, new Vector2(150, 150), Vector2.zero);
+                sk.sears[i] = Overlay("Sear", sk.foods[i].rectTransform, _art.foods[food].sear);
+                sk.sauces[i] = Overlay("Sauce", sk.foods[i].rectTransform, _art.foods[food].sauce);
+            }
             sk.Set(_art.foods[food], 4, _art.foods[food].width);
             return sk;
         }

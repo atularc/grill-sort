@@ -13,6 +13,8 @@ namespace GrillSort
             public string name;
             public Sprite grilled, medium, raw;
             public Sprite shadow, shadowRaw;
+            /// <summary>Cook show layers drawn over this food (Tools/ArtPipeline/make_cook_fx.py): the fire's sear, the sauce.</summary>
+            public Sprite sear, sauce;
             /// <summary>Display width in design px at 1080p (from the mockup).</summary>
             public float width = 150f;
         }
@@ -56,6 +58,16 @@ namespace GrillSort
         /// <summary>Customer faces (waiting), and the same people delighted / impatient (CustomersPeople_v3, one drawing per person).</summary>
         public Sprite[] customers;
         public Sprite[] customersHappy, customersAngry;
+        /// <summary>Cut-out rig (Aaron 2026-12-07, Tools/ArtPipeline/rig_people.py): per person a body and a head layer on
+        /// the same 512 canvas as <see cref="customers"/>, and the neck pivot of the head (0..1, from the bottom-left).
+        /// Empty = no rig, the single drawing is used.</summary>
+        public Sprite[] customerBodies, customerHeads;
+        public Vector2[] customerNecks;
+        /// <summary>Blink overlays for the rig head (v5 set, Tools/ArtPipeline/cut_people5.py): 3 per person (half shut,
+        /// nearly shut, shut) at [person * 3 + frame], all in one rect per person (x, y, w, h in the 512 sprite, y from the
+        /// top). Empty = the set has no blink art.</summary>
+        public Sprite[] customerBlinks;
+        public Vector4[] customerBlinkRects;
         [Header("Customer emotes")]
         public Sprite emoteHeart;
         public Sprite emoteSweat, emoteAngry, emoteYummy;

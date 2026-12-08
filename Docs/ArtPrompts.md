@@ -718,3 +718,15 @@ upright sorted skewers (sausage / corn / pepper), mint-teal.  3 `..._3_mascot_bu
 butter-yellow.  4 `..._4_plate_coral` chicken skewer on a white plate, coral.  5 `..._5_shrimp_drop_teal` a shrimp piece
 dropping onto its matching skewer, teal.  6 `..._6_grill_indigo` small red grill with two sorted skewers, indigo.
 Review sheet with a 96 px shelf test between 5 real competitors: `Research/Icons/calm_options.png`.
+
+
+## Customers v4 (2026-12-08, Foodie Fever-style glossy cartoon)
+Model: Figma `generate_image`, **gemini-3.1-flash-image** (gpt-image-2.5-flare came out too realistic / storybook).
+Template (swap only the person): `Original customer character for a casual mobile restaurant game, in the polished
+glossy semi-3D painted cartoon style of top cooking games (like a Pixar-inspired 2D render): <person, hair, one
+accessory, clothes>. Natural youthful proportions (not chibi), slightly oversized expressive eyes with big shiny
+highlights (and long lashes for women), soft rounded cheeks with blush, <smile>. Smooth volumetric shading with soft
+gradients and warm rim light, rich warm saturated colours, soft dark-brown outline. Chest-up bust, three-quarter turn,
+centered, isolated on a plain solid pure white background, no text, no shadow, no props.`
+People: copper, bomber, nainai, slugger, sporty, papa, puff, grandpa, pigtails, boss, flannel (12th pending: young man,
+dyed bright blue swept hair with shaved sides, silver hoop, black headphones round the neck, orange hoodie).
