@@ -41198,7 +41198,7 @@ MonoBehaviour:
   idleHintSeconds: 6
   verboseLog: 0
   selectStyle: 0
-  useTestLevel: 1
+  useTestLevel: 0
   testLevel: 40
   loadingBetweenLevels: 1
   loadingStartSeconds: 1.9
