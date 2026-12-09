@@ -184,3 +184,6 @@ Research/SortStreak/audio/
 *.p12
 *.pepk
 Keys/
+
+# Level screenshots for reference (local only)
+/Game References/
