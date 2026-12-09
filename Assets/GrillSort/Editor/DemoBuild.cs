@@ -32,6 +32,50 @@ namespace GrillSort.EditorTools
             if (Application.isBatchMode) EditorApplication.Exit(report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1);
         }
 
+        /// <summary>
+        /// The Play Store bundle (internal / closed / open testing): the full game as an .aab signed with the project's
+        /// keystore, version code +1 and the last number of the version name +1 (1.0.0.1 code 1 -> 1.0.0.2 code 2).
+        /// Type the keystore + key passwords in Player Settings > Publishing Settings first (Unity keeps them only until
+        /// the Editor closes). The version is only raised when the build succeeds.
+        /// </summary>
+        [MenuItem("Grill Sort/Build Store AAB (version +1)")]
+        public static void BuildStoreAab()
+        {
+            if (EditorApplication.isPlaying) { Debug.LogError("[StoreAab] stop Play mode first"); return; }
+            if (string.IsNullOrEmpty(PlayerSettings.Android.keystorePass) || string.IsNullOrEmpty(PlayerSettings.Android.keyaliasPass))
+            { Debug.LogError("[StoreAab] type the keystore and key passwords in Player Settings > Publishing Settings first"); return; }
+            int oldCode = PlayerSettings.Android.bundleVersionCode; string oldName = PlayerSettings.bundleVersion;
+            int code = oldCode + 1;
+            var parts = oldName.Split('.');
+            if (int.TryParse(parts[parts.Length - 1], out int last)) parts[parts.Length - 1] = (last + 1).ToString();
+            string name = string.Join(".", parts);
+            PlayerSettings.Android.bundleVersionCode = code; PlayerSettings.bundleVersion = name;
+
+            var scene = EditorSceneManager.OpenScene(Scene);
+            var gc = Object.FindFirstObjectByType<GameController>();
+            gc.tierDemo = false; gc.useTestLevel = false; gc.homeScreen = false;
+            EditorUtility.SetDirty(gc);
+            EditorSceneManager.SaveScene(scene);
+            Directory.CreateDirectory("Build");
+            const string staleData = "Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/assets/bin/Data";
+            if (Directory.Exists(staleData)) Directory.Delete(staleData, true);
+            bool oldAab = EditorUserBuildSettings.buildAppBundle;
+            EditorUserBuildSettings.buildAppBundle = true;
+            string outPath = $"Build/Sizzle Streak Sort {name} ({code}).aab";
+            try
+            {
+                var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = new[] { Scene }, locationPathName = outPath, target = BuildTarget.Android, options = BuildOptions.None,
+                });
+                bool ok = report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded;
+                if (!ok) { PlayerSettings.Android.bundleVersionCode = oldCode; PlayerSettings.bundleVersion = oldName; }
+                AssetDatabase.SaveAssets();
+                Debug.Log($"[StoreAab] {report.summary.result}: {outPath} ({report.summary.totalSize / (1024 * 1024)} MB, {report.summary.totalErrors} errors), version {(ok ? name : oldName)} code {(ok ? code : oldCode)}");
+            }
+            finally { EditorUserBuildSettings.buildAppBundle = oldAab; }
+        }
+
         [MenuItem("Grill Sort/Build 5 Tier Demo APK")]
         public static void Build()
         {
