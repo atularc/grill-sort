@@ -1,4 +1,4 @@
-# Level report: iKame Level Curve (designed 2026-12-02)
+# Level report: iKame Level Curve (designed 2026-12-09)
 
 Plan: `Docs/LevelCurve50.md`. Built by `Grill Sort > Design 50 Levels (iKame curve)` (`Editor/CurveLevels.cs`). Every level is proven winnable by the solver and its solution replayed on a fresh board. "Bot win" = how often a bot that serves when it can and otherwise plays a random move wins (200 games, lower = harder); the band is the win rate the iKame sheet gives for the level's tier, and the target inside it comes from the sheet's Attempt Per User (more attempts = lower in the band).
 
@@ -43,9 +43,9 @@ Plan: `Docs/LevelCurve50.md`. Built by `Grill Sort > Design 50 Levels (iKame cur
 | 37 | Normal | 1.85 | 5 | 6 | 6 | 6 | 2 | 6 | countdown tray (3 orders) |  | 15 | 78% | 75%-90% | 78% | ok |
 | 38 | Normal | 1.9 | 5 | 6 | 8 | 8 | 3 | 8 | frozen tray (1 serve) |  | 25~ | 78% | 75%-90% | 77% | ok |
 | 39 | **Very Hard** | 4 | 5 | 6 | 8 | 7 | 2 | 13 | customer tray opens on mushroom |  | 26~ | 28% | 15%-30% | 20% | ok |
-| 40 | Easy | 1 | 6 | 5 | 5 | 4 | 0 | 2 | - | orders of 6 | 16~ | 100% | 90%-100% | 100% | ok |
+| 40 | Easy | 1 | 5 | 5 | 7 | 5 | 0 | 2 | - |  | 21~ | 96% | 90%-100% | 100% | ok |
 | 41 | Normal | 1.65 | 5 | 6 | 5 | 5 | 1 | 5 | countdown tray (2 orders); customer tray opens on pepper |  | 16 | 88% | 75%-90% | 81% | ok |
-| 42 | Normal | 1.7 | 6 | 5 | 6 | 4 | 1 | 6 | frozen tray (1 serve) |  | 20~ | 88% | 75%-90% | 81% | ok |
+| 42 | Normal | 1.7 | 5 | 6 | 8 | 7 | 1 | 7 | frozen tray (1 serve) |  | 29~ | 79% | 75%-90% | 81% | ok |
 | 43 | Normal | 1.75 | 5 | 6 | 7 | 7 | 1 | 7 | countdown tray (2 orders) |  | 23~ | 78% | 75%-90% | 80% | ok |
 | 44 | Normal | 1.8 | 5 | 6 | 8 | 8 | 2 | 8 | frozen tray (1 serve) |  | 23~ | 75% | 75%-90% | 79% | ok |
 | 45 | **Hard** | 2.7 | 5 | 6 | 7 | 6 | 2 | 10 | countdown tray (2 orders); customer tray opens on tomato |  | 24~ | 44% | 35%-50% | 39% | ok |
@@ -56,7 +56,7 @@ Plan: `Docs/LevelCurve50.md`. Built by `Grill Sort > Design 50 Levels (iKame cur
 | 50 | Normal | 1.7 | 5 | 6 | 8 | 8 | 1 | 8 | customer tray opens on onion |  | 27~ | 83% | 75%-90% | 81% | ok |
 
 50 of 50 levels inside their band. `~` = solution from the fallback search (not proven shortest).
-New mechanics: "?" food L5, locked tray L11, countdown tray L20, frozen tray L30, orders of 6 L40.
+New mechanics: "?" food L5, locked tray L11, countdown tray L20, frozen tray L30 (6-piece orders dropped 2026-12-09).
 
 ## Boards (top of each tray first; `*` = wrapped; `[H]` = helper tray; `lock:x` = opens when x is served)
 
@@ -570,16 +570,18 @@ Queue (arrives in this order):
 - 3. halloumi order: halloumi*, halloumi, sausage, potato*, potato
 - 4. potato order: potato*, potato, sausage*, halloumi, halloumi
 
-### Level 40: Easy, par 16
+### Level 40: Easy, par 21
 On screen:
 - [H]: (empty)
-- salmon order: salmon, salmon, bacon, bacon, bacon, bacon
-- bacon order: bacon, salmon, salmon, mushroom*, salmon*, mushroom
-- mushroom order: mushroom, mushroom, bacon, salmon, bacon, bacon
+- salmon order: salmon, halloumi, onion*, onion, onion
+- onion order: onion, halloumi*, salmon, salmon, salmon
+- halloumi order: halloumi, tomato, tomato, onion, salmon
 - [H]: (empty)
 Queue (arrives in this order):
-- 1. broccoli order: broccoli, broccoli, mushroom, bacon, mushroom, bacon
-- 2. bacon order: bacon, bacon, broccoli, broccoli, broccoli, broccoli
+- 1. tomato order: tomato, tomato, bacon, halloumi, bacon
+- 2. bacon order: bacon, bacon, tomato, halloumi, onion
+- 3. onion order: onion, onion, halloumi, halloumi, bacon
+- 4. halloumi order: halloumi, halloumi, halloumi, onion, onion
 
 ### Level 41: Normal, par 16
 On screen:
@@ -592,17 +594,19 @@ On screen:
 Queue (arrives in this order):
 - 1. corn order: corn, corn, mushroom*, beef, mushroom
 
-### Level 42: Normal, par 20
+### Level 42: Normal, par 29
 On screen:
 - [H]: (empty)
-- broccoli order ice:1: broccoli, broccoli, pepper, pepper, squid*, squid
-- squid order: squid*, squid, broccoli, broccoli, broccoli*, pepper
-- pepper order: pepper, pepper, squid, squid, squid, squid
+- mushroom order ice:1: mushroom, mushroom, broccoli, halloumi*, broccoli
+- halloumi order: halloumi, halloumi, squid*, mushroom*, squid
+- squid order: squid, halloumi, mushroom, halloumi, halloumi
+- tomato order: tomato, mushroom, squid, tomato, squid
 - [H]: (empty)
 Queue (arrives in this order):
-- 1. mushroom order: mushroom, mushroom, broccoli, broccoli*, pepper, broccoli
-- 2. broccoli order: broccoli, squid, mushroom, mushroom*, squid, mushroom
-- 3. squid order: squid, broccoli, broccoli*, broccoli, squid, mushroom
+- 1. sausage order: sausage, sausage, tomato*, tomato, broccoli
+- 2. broccoli order: broccoli, tomato, sausage*, sausage, sausage
+- 3. salmon order: salmon, salmon, halloumi*, halloumi, broccoli
+- 4. halloumi order: halloumi, halloumi, salmon*, salmon, salmon
 
 ### Level 43: Normal, par 23
 On screen:

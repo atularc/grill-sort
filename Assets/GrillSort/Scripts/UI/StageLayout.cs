@@ -52,7 +52,17 @@ namespace GrillSort
         public float TrayK(int cap)
         {
             float baseStep = 558f / (Mathf.Max(5, cap) - 1);   // GrillView.Layout: never shorter than 5 pieces
-            return trayStep / baseStep;
+            float k = trayStep / baseStep;
+            // user 2026-12-09: the food on 5- and 6-piece trays shrank (23% / 18%) to keep GrillView.Layout's MinGap on a
+            // tray only as tall as trayStep allows. A tray of 5+ pieces is now as tall as its pieces need at the 4-piece
+            // levels' food size (foodWidth), even the tallest food (corn), with MinGap above, between and below them.
+            if (cap >= 5)
+            {
+                float s = foodWidth / 138f;                                   // GrillView.Layout's food scale before any shrink
+                float len = cap * GrillView.TallestH * s + (cap + 1) * GrillView.MinGap + 1f;
+                k = Mathf.Max(k, len / (GrillView.GrillH - GrillView.GrateTop - GrillView.GrateBottom));
+            }
+            return k;
         }
 
         /// <summary>Food size factor for a tray of <paramref name="cap"/>: every tray shows the food at foodWidth (the 6-piece
@@ -61,7 +71,8 @@ namespace GrillSort
         {
             float baseStep = 558f / (Mathf.Max(5, cap) - 1);
             float w0 = 138f * Mathf.Min(1f, baseStep / 138f) * GrillView.SizeMul;   // GrillView.Layout's food width
-            return Mathf.Min(1f, foodWidth / Mathf.Max(1f, w0));
+            // not capped at 1: a 6-piece tray's base food is smaller (111.6 < 116) and must grow to the same size
+            return foodWidth / Mathf.Max(1f, w0);
         }
 
         /// <summary>Background + front layer at scale s (anchored to the top), customers and counter overlay on the counter line.</summary>
@@ -133,6 +144,9 @@ namespace GrillSort
         [Tooltip("User 2026-12-07 (\"too big and too close\", then on the 6-piece Level 42: \"this is the best I have ever seen\"): every tray uses Level 42's food width (grill px), whatever its piece count")]
         public float foodWidth = 116f;
         const float BoardMargin = 24f;   // screen px between the tray bottoms and the booster area
+        /// <summary>Pieces on the tallest grill any level uses: the background / counter / people are framed for it on every
+        /// level so they never shift between levels (a taller grill would still fit, the frame just doesn't wait for it).</summary>
+        const int FramePieces = 5;
         [Tooltip("Tray scale in the one-row layout. .8 keeps the food the size it had in the 2-row grid (~11% of the screen width)")]
         public float oneRowScale = .88f;
         /// <summary>Widest gap between tray centres in one row (screen px), and the side margin.</summary>
@@ -209,7 +223,7 @@ namespace GrillSort
             fitTrays = Mathf.Max(fitTrays, n);
             int fn = FitN(n);
             int rows = Rows(fn);
-            float gs, k;
+            float gs, k, gsWide = 0f;
             if (oneRow)
             {
                 // one row: the tray scale is fixed (food keeps its size) unless the screen is too narrow for the trays;
@@ -217,6 +231,7 @@ namespace GrillSort
                 _colStep = Mathf.Min(RowStepMax, (W - 2f * RowMargin) / fn);
                 gs = Mathf.Min(oneRowScale, _colStep * .94f / GrillView.GrillW);
                 k = TrayK(GrillView.Capacity);
+                gsWide = gs;
                 gs = Mathf.Min(gs, availH / (GrillHeight * k));          // only a very short screen shrinks it
             }
             else
@@ -232,7 +247,8 @@ namespace GrillSort
             {
                 // framed for the tallest grill (6 pieces) on EVERY level, so the background, counter and people never
                 // shift between levels (user 2026-12-07: people looked a different size where the background zoomed more)
-                float trayH0 = GrillHeight * Mathf.Max(k, TrayK(GrillView.MaxSlots)) * gs;
+                // (user 2026-12-09: no level has 6-piece orders any more, so the frame is the 5-piece grill)
+                float trayH0 = GrillHeight * Mathf.Max(k, TrayK(FramePieces)) * gs;
                 float sFit = counterBottom > 0f ? (bottom - BoardMargin - trayH0 - CurtainGap) / counterBottom : s;
                 s = Mathf.Clamp(sFit, sCover, sCover * Mathf.Max(1f, maxZoom));
                 top = CounterFront(s);
@@ -244,7 +260,12 @@ namespace GrillSort
             Spacing = (oneRow ? _colStep : CellW) / gs;
             // the squeeze is applied in Play mode only: in edit mode it would be saved into the scene, and the trays'
             // art would then be squeezed twice (GrillView.ApplyFit captures the authored sizes on first use)
-            if (Application.isPlaying && GrillView.SetFit(k, oneRow ? FoodFit(GrillView.Capacity) : 1f) && grillSlots != null)
+            // user 2026-12-09: the food is EXACTLY the 4-piece levels' size on screen on every level (a 4-piece tray at the
+            // full tray scale), even where a short screen shrinks the taller 6-piece trays a little
+            float fixedFood = 0f;
+            if (oneRow && gs > 0f)
+                fixedFood = GrillView.FoodScaleFor(4, TrayK(4), foodWidth / 138f, 1f) * Mathf.Min(1.05f, gsWide / gs);   // (a very short screen still shrinks it)
+            if (Application.isPlaying && GrillView.SetFit(k, oneRow ? FoodFit(GrillView.Capacity) : 1f, fixedFood) && grillSlots != null)
                 foreach (var gsl in grillSlots) { var gv = gsl != null ? gsl.GetComponent<GrillView>() : null; if (gv != null) gv.ApplyFit(); }
             float trayH = GrillHeight * k * gs;                       // one tray on screen
             _rowStep = (trayH + GridRowGap) / gs;                      // container units between row centres

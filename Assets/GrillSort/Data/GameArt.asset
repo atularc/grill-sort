@@ -181,7 +181,7 @@ MonoBehaviour:
     shadowRaw: {fileID: 0}
     sear: {fileID: 21300000, guid: f227cf806825dfa44b5f7f059eb5435a, type: 3}
     sauce: {fileID: 21300000, guid: fd9c108c27053484dab50aba902a5d84, type: 3}
-    width: 140
+    width: 146
     visibleH: 0.8125
   - name: zucchini
     grilled: {fileID: 21300000, guid: 8817a7e8365d4c3418e5e6ee239895f0, type: 3}

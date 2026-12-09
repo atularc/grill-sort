@@ -423,6 +423,7 @@ namespace GrillSort
                 g.ResetFx();
                 g.rect.localScale = Vector3.one;   // trays that left last level were shrunk to 0
                 g.helper = _board.Target(i) < 0;   // free tray (Extra tray booster): no customer, steel frame
+                g.cellFood = _board.Target(i) >= 0 ? art.foods[_board.Target(i)] : null;   // fixed spots sized for the order
                 g.SetLit(false, art);
                 g.Show(_board.Stack(i), art, cookOnComplete); g.SetFoils(_board.HiddenStack(i)); g.SetLock(_board.Lock(i), art); g.SetIce(_board.Ice(i));
                 SetBadge(g, _vis[i].face);
@@ -575,6 +576,7 @@ namespace GrillSort
                 if (!on) continue;
                 g.ResetFx();
                 g.helper = _vis[i].target < 0;
+                g.cellFood = _vis[i].target >= 0 ? art.foods[_vis[i].target] : null;   // fixed spots sized for the order
                 g.SetLit(false, art);
                 g.Show(_vis[i].stack, art, cookOnComplete);
                 g.SetFoils(_vis[i].hid);
@@ -1197,7 +1199,8 @@ namespace GrillSort
             var fa = art.foods[food];
             fl.anchoredPosition = p0; fl.localScale = Vector3.one * s0; fl.gameObject.SetActive(true);
             if (delay > 0f) yield return new WaitForSeconds(delay);
-            var p2 = (Vector2)ui.flyLayer.InverseTransformPoint(dst.rect.TransformPoint(new Vector3(0f, GrillView.SlotY[ti], 0f)));
+            // the spot the piece will rest on (its slot + the equal-gap offset), so it doesn't jump when it lands
+            var p2 = (Vector2)ui.flyLayer.InverseTransformPoint(dst.rect.TransformPoint(new Vector3(0f, dst.LandingY(ti, fa), 0f)));
             float dist = Vector2.Distance(p0, p2);
             var p1 = new Vector2((p0.x + p2.x) * .5f, Mathf.Max(p0.y, p2.y) + Mathf.Min(150f, dist * .4f));
             float d = Mathf.Clamp(.12f + dist / 2600f, .14f, .42f);
@@ -1391,6 +1394,18 @@ namespace GrillSort
             if (ui.tip.alpha > 0f) ui.tip.alpha = 0f;
             if (ui.toast.alpha > 0f) ui.toast.alpha = 0f;
             int pieces = _board.Pieces;
+            // user 2026-12-09: a "?" still wrapped on the finished tray stayed wrapped through the whole cook show and only
+            // showed its food when the skewer lifted off. Every wrap pops open first, then the show starts.
+            bool unwrapped = false;
+            var hid = _vis[g].hid;
+            for (int i = 0; i < pieces && v.foils != null && i < v.foils.Length; i++)
+            {
+                if (!v.foils[i].gameObject.activeSelf) continue;
+                if (hid != null && i < hid.Length) hid[i] = false;
+                StartCoroutine(RevealPop(v, i));
+                unwrapped = true;
+            }
+            if (unwrapped) yield return new WaitForSeconds(.4f);   // RevealPop takes .36 s
             audioManager.Play(art.sizzle, .3f);   // softer (user 2026-12-05: serve sounds were too loud)
             Haptics.Medium();
             // bring the finished tray to the front so its glow, sparkles, steam and "Perfect!" are not hidden behind the
@@ -2378,7 +2393,7 @@ namespace GrillSort
             _vis.Add(new VisTray { stack = new int[0], target = -1, face = -1, hid = new bool[0] });
             var v = ui.grills[g];
             v.gameObject.SetActive(true);
-            v.ResetFx(); v.helper = true; v.SetLit(false, art); v.Show(_board.Stack(g), art, cookOnComplete); v.SetFoils(_board.HiddenStack(g)); v.SetLock(-1, art); SetBadge(v, -1);
+            v.ResetFx(); v.helper = true; v.cellFood = null; v.SetLit(false, art); v.Show(_board.Stack(g), art, cookOnComplete); v.SetFoils(_board.HiddenStack(g)); v.SetLock(-1, art); SetBadge(v, -1);
             ui.layout.activeGrills = _board.SkewerCount;
             ui.layout.Apply();
             v.rect.localScale = Vector3.zero;

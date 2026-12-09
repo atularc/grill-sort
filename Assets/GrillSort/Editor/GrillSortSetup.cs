@@ -317,7 +317,7 @@ namespace GrillSort.EditorTools
         // ------------------------------------------------------------------ data assets
         static readonly Dictionary<string, float> FoodWidth = new Dictionary<string, float>
         {
-            { "sausage", 170 }, { "chicken", 150 }, { "shrimp", 156 }, { "meatball", 146 }, { "corn", 160 }, { "tomato", 140 },
+            { "sausage", 170 }, { "chicken", 150 }, { "shrimp", 156 }, { "meatball", 146 }, { "corn", 160 }, { "tomato", 146 },   // tomato = tteok (rice cake): 140 -> 146, user 2026-12-09 "a very little bigger"
             { "mushroom", 150 }, { "broccoli", 156 }, { "pepper", 156 }, { "onion", 150 }, { "pineapple", 150 }, { "beef", 148 },
             { "zucchini", 150 }, { "salmon", 150 }, { "squid", 160 }, { "potato", 146 }, { "bacon", 156 }, { "halloumi", 150 },
         };

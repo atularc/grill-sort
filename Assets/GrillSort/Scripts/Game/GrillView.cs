@@ -119,12 +119,29 @@ namespace GrillSort
         }
 
         /// <summary>Returns true when the fit changed (callers then re-apply it to every grill).</summary>
-        public static bool SetFit(float vstretch, float foodBoost)
+        /// <summary>When above 0, the food scale on every tray (set by StageLayout so the food is exactly the 4-piece levels'
+        /// size on screen on every level, user 2026-12-09); 0 = worked out from the tray as before.</summary>
+        public static float FixedScale { get; private set; }
+
+        public static bool SetFit(float vstretch, float foodBoost, float fixedScale = 0f)
         {
-            if (Mathf.Approximately(vstretch, VStretch) && Mathf.Approximately(foodBoost, FoodBoost)) return false;
-            VStretch = vstretch; FoodBoost = foodBoost;
+            if (Mathf.Approximately(vstretch, VStretch) && Mathf.Approximately(foodBoost, FoodBoost) && Mathf.Approximately(fixedScale, FixedScale)) return false;
+            VStretch = vstretch; FoodBoost = foodBoost; FixedScale = fixedScale;
             SetCapacity(Capacity);
             return true;
+        }
+
+        /// <summary>Food scale Layout gives a tray of <paramref name="capacity"/> pieces at this stretch / boost (no FixedScale).</summary>
+        public static float FoodScaleFor(int capacity, float vstretch, float boost, float sizeMul)
+        {
+            float slotStep = (TopY - BottomY) / (Mathf.Max(5, capacity) - 1);
+            float scale = Mathf.Min(1f, slotStep / 138f) * boost * sizeMul;
+            if (capacity > 1)
+            {
+                float len = (GrillH - GrateTop - GrateBottom) * vstretch, ft = TallestH * scale;
+                if ((len - capacity * ft) / (capacity + 1) < MinGap) scale *= (len - (capacity + 1) * MinGap) / capacity / ft;
+            }
+            return scale;
         }
 
         static float[] Layout(int capacity, out float scale)
@@ -132,9 +149,8 @@ namespace GrillSort
             // user 2026-12-07: a grill is never shorter than 5 pieces; a 4-piece tray spreads its pieces over the same span
             // (first and last piece as close to the ends as on a 5-piece grill, "the space at top and bottom is more")
             float span = TopY - BottomY;
-            float slotStep = span / (Mathf.Max(5, capacity) - 1);   // sizes the food (the 5-piece look)
             float step = span / Mathf.Max(1, capacity - 1);         // spaces the pieces
-            scale = Mathf.Min(1f, slotStep / 138f) * FoodBoost * SizeMul;
+            scale = FixedScale > 0f ? FixedScale : FoodScaleFor(capacity, VStretch, FoodBoost, SizeMul);
             // a full tray's stack is centred in the tray (user 2026-11-22: equal gap above the first and below the last
             // piece); food still hangs from the top, slot 0 highest
             float top = StackCenterY + step * (capacity - 1) * .5f;
@@ -149,9 +165,8 @@ namespace GrillSort
                 // the grate's top / bottom edge (the tray art's bottom rim is thicker than its top rim)
                 float topEnd = (GrillH * .5f - GrateTop) * VStretch, botEnd = -(GrillH * .5f - GrateBottom) * VStretch;
                 float len = topEnd - botEnd;
-                float ft = TallestH * scale;                                // shrink only if even the tallest food won't fit
-                if ((len - capacity * ft) / (capacity + 1) < MinGap) scale *= (len - (capacity + 1) * MinGap) / capacity / ft;
-                float f = PieceH * scale;                                   // an average piece's visible height
+                // (the MinGap shrink is in FoodScaleFor)
+                float f = PieceH * scale;                                  // an average piece's visible height
                 float gap = (len - capacity * f) / (capacity + 1);
                 float hi = topEnd - gap - f * .5f, st = f + gap;
                 for (int i = 0; i < MaxSlots; i++) y[i] = hi - st * i;
@@ -273,34 +288,47 @@ namespace GrillSort
         readonly float[] _share = new float[MaxSlots];
 
         /// <summary>
-        /// Equal gaps for the pieces really on this tray (user 2026-12-09: "the spacing from top, bottom and in between
-        /// should be correct"; every food keeps its own size). A full tray: the same gap under the grate's top edge,
-        /// between every two pieces and above its bottom edge, from each piece's visible height. A partly filled tray hangs
-        /// from the top with the average gap. Only the food (+ shadow, foil) moves inside its slot; slots stay put.
+        /// Fixed spots on every tray (user 2026-12-09: pieces "managing their positions" on every drop felt like a glitch):
+        /// a piece always sits in the same place, whatever is above or below it, so nothing on a tray ever moves when food
+        /// is added or taken away. The spots are sized for the food this tray's customer ordered (<see cref="cellFood"/>),
+        /// so a finished tray has the same gap under the grate's top edge, between every two pieces and above its bottom
+        /// edge (Aaron / user 2026-12-09: equal spacing). A tray without a customer uses an average piece. Only the food
+        /// (+ shadow, foil) moves inside its slot; slots stay put.
         /// </summary>
         public void Respace()
         {
             int cap = Mathf.Min(Capacity, slots.Length);
-            float sum = 0f; int n = 0;
-            var h = new float[cap];
-            for (int i = 0; i < cap; i++)
-            {
-                bool foil = foils != null && i < foils.Length && foils[i].gameObject.activeSelf;
-                if (foil) h[i] = FoilSize.y * FoilShare;
-                else if (foods[i].enabled) h[i] = foods[i].rectTransform.sizeDelta.y * _share[i];
-                if (h[i] > 0f) { sum += h[i]; n++; }
-            }
-            float gap = n == cap ? (GrateTopY - GrateBottomY - sum) / (cap + 1) : NominalGap;
-            float y = GrateTopY - gap;
+            var off = Offsets(cap);
             for (int i = 0; i < slots.Length; i++)
             {
-                float off = 0f;
-                if (i < cap && h[i] > 0f) { off = y - h[i] * .5f - SlotY[i]; y -= h[i] + gap; }
-                foods[i].rectTransform.anchoredPosition = new Vector2(0f, off);
-                foodShadows[i].rectTransform.anchoredPosition = ShadowOffset + new Vector2(0f, off);
+                float o = i < cap ? off[i] : 0f;
+                foods[i].rectTransform.anchoredPosition = new Vector2(0f, o);
+                foodShadows[i].rectTransform.anchoredPosition = ShadowOffset + new Vector2(0f, o);
                 if (foils != null && i < foils.Length)
-                    foils[i].rectTransform.anchoredPosition = new Vector2(0f, off - FoilSize.y * FoilLift);
+                    foils[i].rectTransform.anchoredPosition = new Vector2(0f, o - FoilSize.y * FoilLift);
             }
+        }
+
+        /// <summary>The food this tray's spots are sized for (its customer's order); null = an average piece.</summary>
+        [NonSerialized] public GameArt.FoodArt cellFood;
+
+        /// <summary>Food offset inside each slot: fixed spots for <see cref="cellFood"/>, equal gaps when that food fills the tray.</summary>
+        float[] Offsets(int cap)
+        {
+            float hc = cellFood != null ? cellFood.width * FoodScale * (cellFood.visibleH > 0f ? cellFood.visibleH : .87f) : PieceH * FoodScale;
+            float gap = (GrateTopY - GrateBottomY - cap * hc) / (cap + 1);
+            var off = new float[cap];
+            for (int i = 0; i < cap; i++) off[i] = GrateTopY - gap - hc * .5f - i * (hc + gap) - SlotY[i];
+            return off;
+        }
+
+        /// <summary>Where (slot-local y, in this grill's rect) a piece landing in slot <paramref name="slot"/> will rest,
+        /// so a flying piece lands exactly there instead of jumping on landing.</summary>
+        public float LandingY(int slot, GameArt.FoodArt fa)
+        {
+            int cap = Mathf.Min(Capacity, slots.Length);
+            if (slot < 0 || slot >= cap) return slot >= 0 && slot < SlotY.Length ? SlotY[slot] : 0f;
+            return SlotY[slot] + Offsets(cap)[slot];
         }
 
         public void ResetSlot(int i)

@@ -89,9 +89,9 @@ namespace GrillSort.EditorTools
                 R(37, "Normal", 1.85f, 5, 6, 8, 8, 2, 4, 1, Cust),
                 R(38, "Normal", 1.9f, 5, 6, 8, 8, 2, 4, 1, Cust),
                 R(39, "Very Hard", 4f, 5, 6, 9, 8, 2, 5, 2, Queue),
-                R(40, "Easy", 1f, 6, 5, 5, 4, 1, 2, 0),
+                R(40, "Easy", 1f, 5, 5, 7, 5, 1, 2, 0),   // user 2026-12-09: no 6-piece orders (the tall grill looked odd); breather like L30
                 R(41, "Normal", 1.65f, 5, 6, 8, 8, 2, 4, 1, Cust),
-                R(42, "Normal", 1.7f, 6, 5, 7, 5, 2, 3, 1),
+                R(42, "Normal", 1.7f, 5, 6, 8, 7, 2, 3, 1),   // user 2026-12-09: 5 pieces like its neighbours
                 R(43, "Normal", 1.75f, 5, 6, 8, 8, 2, 4, 1, Cust),
                 R(44, "Normal", 1.8f, 5, 6, 8, 8, 2, 4, 1, Cust),   // 6-piece orders + ice never solved: 5-piece
                 R(45, "Hard", 2.7f, 5, 6, 9, 8, 2, 4, 2, Cust),
@@ -120,7 +120,7 @@ namespace GrillSort.EditorTools
             // keeps its queue lock without ice (with ice 7%, without 19%, band 15-30%). L47 / L50 lost the countdown (99-100%,
             // too easy); L43 got it instead.
             foreach (var n in new[] { 31, 35, 36, 37, 38, 43, 44, 46, 48 }) a[n - 1].Lock = null;
-            a[39].Teach = "orders of 6"; a[39].Intro = "Bigger orders! Each customer now wants 6 pieces.";
+            // (L40 taught "orders of 6" until 2026-12-09; the user dropped 6-piece orders: every level is 4 or 5 pieces)
             for (int i = 0; i < a.Length; i++) if (a[i].N != i + 1) throw new Exception("plan out of order at " + (i + 1));
             return a;
         }
@@ -381,7 +381,7 @@ namespace GrillSort.EditorTools
                 sb.AppendLine($"| {lv.number} | {name} | {r.Attempts:0.##} | {lv.pieces} | {lv.skewers} | {lv.TotalOrders} | {lv.foodTypes} | {lv.lookAlikePairs} | {wrapped} | {lockTxt} | {r.Teach ?? ""} | {lv.par}{(lv.parOptimal ? "" : "~")} | {lv.botWin:P0} | {lo:P0}-{hi:P0} | {Target(r):P0} | {(ok ? "ok" : "OUT")} |");
             }
             sb.AppendLine($"\n{inBandCount} of {bank.levels.Count} levels inside their band. `~` = solution from the fallback search (not proven shortest).");
-            sb.AppendLine("New mechanics: \"?\" food L5, locked tray L11, countdown tray L20, frozen tray L30, orders of 6 L40.\n");
+            sb.AppendLine("New mechanics: \"?\" food L5, locked tray L11, countdown tray L20, frozen tray L30 (6-piece orders dropped 2026-12-09).\n");
             sb.AppendLine("## Boards (top of each tray first; `*` = wrapped; `[H]` = helper tray; `lock:x` = opens when x is served)\n");
             foreach (var lv in bank.levels) sb.AppendLine(DemoLevels.Describe(lv).Replace("### Demo level", "### Level"));
             File.WriteAllText(Path.Combine(Application.dataPath, "../Docs/LevelCurveReport.md"), sb.ToString());

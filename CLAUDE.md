@@ -26,7 +26,8 @@ The logo and app icon images still say "Grill Sort" and must be redone with the 
 iKame workspace notes (timeline, SDK + Task, PC Build, checklist): `Research/Slack/workspace.md` (git-ignored).
 Mechanics (2026-12-01): "?" food L5, locked tray L11, **countdown tray** L20 (Board lock code <= -2 = opens after N
 serves, number on the lock sign), **frozen tray** L30 (`Board.Ice`: nothing taken out, food can be dropped on, melts one
-per serve; ice art `Generated/ice_sheet.png` + `snowflake.png`), orders of 6 L40. **Max 6 trays on screen, Extra
+per serve; ice art `Generated/ice_sheet.png` + `snowflake.png`), 6-piece orders dropped 2026-12-09 (user: the 6-piece grill was too tall; L40 / L42 are 5 pieces, the screen is framed
+for the 5-piece grill, `StageLayout.FramePieces`). **Max 6 trays on screen, Extra
 tray included (user rule)**: the scene authors 6 grills; on a 6-tray level the Extra tray booster says "No room for an
 extra tray here!" (the solver supports 7 trays, unused). `tierDemo` is OFF in the scene (it was left on after the demo build).
 

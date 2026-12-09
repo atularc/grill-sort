@@ -33,13 +33,13 @@ designer tries boards with 0-2 extra empty slots until one lands in the band.
 | 11 | Locked tray (opens when the food on its sign is served) | built, used in the demo |
 | 20 | Countdown tray: a locked tray whose sign shows a number; every served order counts it down, it opens at 0 | built 2026-12-01 (Board, Solver, sign with the number) |
 | 30 | Frozen tray: ice over a tray; nothing can be taken out (food can still be dropped on it, and it can be served); every served order melts it by one | built 2026-12-01 (Board, Solver, `Generated/ice_sheet.png` + `snowflake.png` from `Tools/ArtPipeline/make_ice.py`) |
-| 40 | Bigger orders: 6 pieces per order | built (trays of 6 exist), first used here |
+| 40 | ~~Bigger orders: 6 pieces per order~~ dropped 2026-12-09 (the user: the 6-piece grill was too tall); L40 is a plain breather | trays of 6 still supported, unused |
 
 After its teaching level each mechanic keeps coming back: countdown on 22, 24, 26, 28, 34, 37, 41, 43, 45; ice on 31,
 33, 35, 36, 38, 42, 44, 46, 48 (the exact boards are in `Docs/LevelCurveReport.md`). A Normal level carries one blocker
 on top of the board: a food lock PLUS ice / countdown measured 52-65%, under the sheet's 75-90%.
 
-Order size: 4 pieces in L1-5, 5 from L6, 6 on some levels from L40. Orders per level stay at 7-9: measured 2026-12-01, boards of 10+ orders were almost never solvable (0 of ~24 tried per size), 8 orders solve and cover bot win rates from 25% to 100%; 8-9 orders is ~25-35 moves, inside the sheet's 2-5 minutes per level. Trays on screen include **2 empty helper
+Order size: 4 pieces in L1-5, 5 from L6 (6 on L40 / L42 until 2026-12-09, dropped: every level is 4 or 5). Orders per level stay at 7-9: measured 2026-12-01, boards of 10+ orders were almost never solvable (0 of ~24 tried per size), 8 orders solve and cover bot win rates from 25% to 100%; 8-9 orders is ~25-35 moves, inside the sheet's 2-5 minutes per level. Trays on screen include **2 empty helper
 trays** in every level, as in the approved demo (the late 2nd helper made every tier far too hard, see
 `LevelDesignPlan.md` Decisions). Look-alike foods start at L16.
 
@@ -90,9 +90,9 @@ level measure 33% (2026-12-01).
 | 37 | Normal | 1.85 | 5 | 6 | 8 | 8 | pairs | 4 + 1 | customer |  |
 | 38 | Normal | 1.9 | 5 | 6 | 8 | 8 | pairs | 4 + 1 | customer |  |
 | 39 | **Very Hard** | 4 | 5 | 6 | 9 | 8 | pairs | 5 + 2 | queue |  |
-| 40 | Easy | 1 | 6 | 5 | 5 | 4 | - | 2 + 0 | - | **orders of 6** |
+| 40 | Easy | 1 | 5 | 5 | 7 | 5 | - | 2 + 0 | - |  |
 | 41 | Normal | 1.65 | 5 | 6 | 8 | 8 | pairs | 4 + 1 | customer |  |
-| 42 | Normal | 1.7 | 6 | 5 | 7 | 5 | pairs | 3 + 1 | - |  |
+| 42 | Normal | 1.7 | 5 | 6 | 8 | 7 | pairs | 3 + 1 | - |  |
 | 43 | Normal | 1.75 | 5 | 6 | 8 | 8 | pairs | 4 + 1 | customer |  |
 | 44 | Normal | 1.8 | 6 | 5 | 7 | 5 | pairs | 3 + 1 | customer |  |
 | 45 | **Hard** | 2.7 | 5 | 6 | 9 | 8 | pairs | 4 + 2 | customer |  |
