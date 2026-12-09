@@ -88,7 +88,7 @@ namespace GrillSort
         /// <summary>Busy, or serves still to play: the Board is not settled (hints, boosters, stuck checks and autoplay wait).</summary>
         bool Settling => _busy || _serveCo != null;
         bool Serving(int g) => g >= 0 && g < _vis.Count && _vis[g].serving;
-        int NextFace() => _nextAnimal++ % art.customers.Length;
+        int NextFace() => FaceOverride >= 0 ? FaceOverride % art.customers.Length : _nextAnimal++ % art.customers.Length;
         int _selected = -1, _selStart;
         bool _busy, _extraUsed, _won, _autoPlay;
         float _idle;
@@ -175,6 +175,7 @@ namespace GrillSort
             ui.messageOk.onClick.AddListener(() => { Click(); ClosePopup(ui.messagePopup); });
             InitMeta();
             InitV2();
+            InitCheats();   // PC creative build only (F12); empty on phones
 
             foreach (var p in new[] { ui.winPopup, ui.pausePopup, ui.stuckPopup, ui.messagePopup }) HidePopupNow(p);
             foreach (var p in MetaPopups) HidePopupNow(p);
@@ -442,6 +443,7 @@ namespace GrillSort
             ShowHardCard();
             StartCoroutine(IntroAnim());
             StartCoroutine(UnlockCard(_levelNumber));
+            CheatsAfterLoad();   // PC creative build: hidden UI / custom background stay on across levels
         }
 
         void ApplyTheme()
@@ -617,7 +619,7 @@ namespace GrillSort
             var fa = art.foods[c.food];
             var o = c.order;
             o.gameObject.SetActive(true);
-            o.Set(fa, _board.Pieces, fa.width * GrillView.FoodScale);   // same layout the finished tray merges into
+            o.Set(fa, _board.Pieces, GrillView.TrayW(fa));   // same layout the finished tray merges into
             o.SetTilt(CustomerView.OrderTilt);
             // the whole skewer (stick ends too) fits inside the bubble, centred (Aaron 2026-11-25: they overlapped)
             float k = o.FitBoxWithStick(CustomerView.OrderTilt, CustomerView.OrderFitW, CustomerView.OrderFitH, out var mid);
@@ -680,6 +682,7 @@ namespace GrillSort
         // ------------------------------------------------------------------ input
         void Update()
         {
+            UpdateCheats();   // F12 / Alt+Enter on the PC creative build; empty on phones
             if (Settling || _won || _dragging || AnyPopupOpen() || _autoPlay || Covered) { _idle = 0f; return; }
             if (DemoOn) { _idle = 0f; return; }   // the tier demo is for playing freely: no tutorial hand, no free idle hint (Hint button still works)
             _idle += Time.deltaTime;
@@ -1228,7 +1231,7 @@ namespace GrillSort
 
         void PrepareFlyer(int i, GameArt.FoodArt fa, bool raw)
         {
-            float w = fa.width * GrillView.FoodScale;
+            float w = GrillView.TrayW(fa);
             ui.flyerFoods[i].sprite = raw ? fa.raw : fa.grilled;
             ui.flyerFoods[i].rectTransform.sizeDelta = new Vector2(w, w);
             ui.flyerShadows[i].sprite = raw && fa.shadowRaw != null ? fa.shadowRaw : fa.shadow;
@@ -1536,7 +1539,7 @@ namespace GrillSort
         {
             var sk = ui.serveSkewer;
             var fly = ui.flyLayer;
-            sk.Set(fa, pieces, fa.width * GrillView.FoodScale);   // compact layout = the bubble's order skewer
+            sk.Set(fa, pieces, GrillView.TrayW(fa));   // compact layout = the bubble's order skewer
             if (v.cookFlames != null && !cookOnComplete) sk.SetCook(1f, 1f);   // seared + sauced by the cook show
 
             // 1) hand-off: the flying skewer copies the tray's skewer and food exactly (tray-local units; scale s0 maps
@@ -2463,7 +2466,7 @@ namespace GrillSort
                 bool wrapped = _board.IsHidden(m.From, m.Index) && art.foilWrap != null;   // never give a "?" away
                 ghost.sprite = wrapped ? art.foilWrap : cookOnComplete && fa.raw != null ? fa.raw : fa.grilled;
                 float gs = from.slots[m.Index].lossyScale.x / ui.handLayer.lossyScale.x;
-                float gw = fa.width * GrillView.FoodScale;
+                float gw = GrillView.TrayW(fa);
                 grt.sizeDelta = wrapped ? GrillView.FoilSize : new Vector2(gw, gw);
                 // come in from the side the glove's body is on (it faces away from the nearest edge)
                 float dir = p0.x + HandSize * (1f - ui.hand.pivot.x) > halfW - 12f ? -1f : 1f;

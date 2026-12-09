@@ -373,7 +373,7 @@ namespace GrillSort
                 bool on = k < foods.Count && x >= -480f;
                 fig.gameObject.SetActive(on);
                 if (!on) continue;
-                ui.queueBodies[k].sprite = art.customers[(_nextAnimal + k) % art.customers.Length];
+                ui.queueBodies[k].sprite = art.customers[(FaceOverride >= 0 ? FaceOverride : _nextAnimal + k) % art.customers.Length];
                 ui.queueFoods[k].sprite = art.foods[foods[k]].grilled;
                 if (moved)
                 {   // the line shuffles forward: slide in from the left, the bubble pops

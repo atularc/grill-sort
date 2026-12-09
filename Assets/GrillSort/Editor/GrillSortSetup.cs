@@ -322,6 +322,29 @@ namespace GrillSort.EditorTools
             { "zucchini", 150 }, { "salmon", 150 }, { "squid", 160 }, { "potato", 146 }, { "bacon", 156 }, { "halloumi", 150 },
         };
 
+        /// <summary>Share of a sprite file's height covered by the food (rows with alpha > 40/255), read from the PNG.</summary>
+        public static float VisibleShare(string path) => VisibleShare(path, out _);
+
+        /// <summary>Same, plus how far the visible part's centre sits above the image centre (share of the height).</summary>
+        public static float VisibleShare(string path, out float lift)
+        {
+            lift = 0f;
+            if (string.IsNullOrEmpty(path) || !File.Exists(path)) return 0f;
+            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                if (!tex.LoadImage(File.ReadAllBytes(path))) return 0f;
+                var px = tex.GetPixels32(); int w = tex.width, h = tex.height, lo = -1, hi = -1;
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                        if (px[y * w + x].a > 40) { if (lo < 0) lo = y; hi = y; break; }
+                if (lo < 0) return 0f;
+                lift = ((lo + hi) * .5f - (h - 1) * .5f) / h;   // GetPixels32 rows run bottom-up: higher row = higher on screen
+                return (hi - lo + 1f) / h;
+            }
+            finally { UnityEngine.Object.DestroyImmediate(tex); }
+        }
+
         static GameArt MakeGameArt()
         {
             Directory.CreateDirectory(Data);
@@ -347,6 +370,7 @@ namespace GrillSort.EditorTools
                     string stem = Path.GetFileNameWithoutExtension(AssetDatabase.GetAssetPath(fa.grilled));
                     fa.sear = Load<Sprite>($"{Art}{V2}CookFx/sear/{stem}.png");
                     fa.sauce = Load<Sprite>($"{Art}{V2}CookFx/sauce/{stem}.png");
+                    fa.visibleH = VisibleShare(AssetDatabase.GetAssetPath(fa.grilled));   // equal gaps on the trays
                 }
             }
             a.foods = foods.ToArray();
@@ -755,6 +779,12 @@ namespace GrillSort.EditorTools
             canvasGo.AddComponent<CanvasAspect>();
             var ui = canvasGo.AddComponent<GameUi>();
             var croot = canvasGo.transform;
+
+            // ---------------- PC creative build: custom background (solid colour / local image), under everything (off)
+            var customBg = Stretch("CustomBackground", croot).gameObject.AddComponent<RawImage>();
+            customBg.raycastTarget = false; customBg.color = Color.green;
+            customBg.gameObject.SetActive(false);
+            ui.customBg = customBg;
 
             // ---------------- world (full screen, under the notch)
             var world = Stretch("World", croot);
@@ -1186,6 +1216,9 @@ namespace GrillSort.EditorTools
 
             // ---------------- loading screen (on top of everything, visible from the first frame)
             BuildLoading(ui, croot);
+
+            // ---------------- PC creative build: F12 cheat menu (above everything; hidden, and never opened on phones)
+            BuildCheatPanel(ui, croot);
 
             // ---------------- game
             var gameGo = new GameObject("Game");
@@ -2028,6 +2061,110 @@ namespace GrillSort.EditorTools
             ui.messagePopup = cg; ui.messagePanel = panel; ui.messageTitle = title;
             ui.messageBody = Text("Body", panel, "Message", 42, Color.white, new Vector2(600, 300), new Vector2(0, 60), _matNavyOutline);
             ui.messageOk = WideButton("Ok", panel, "btn_green", "OK", new Vector2(280, 100), new Vector2(0, -200), out _);
+        }
+
+        // PC creative build (iKame Workspace > "PC Build" tab, 2026-12-09): the F12 cheat menu for recording ads.
+        // A plain dark debug panel (not player-facing). Logic: GameController.Cheats.cs (desktop + Editor only).
+        static void BuildCheatPanel(GameUi ui, Transform croot)
+        {
+            const float W = 1000f, H = 1448f, rowH = 92f, step = 106f, labelX = -380f, ctrlL = -250f, ctrlR = 470f;
+            var root = Stretch("CheatMenu", croot);
+            ui.cheatPanel = root.gameObject.AddComponent<CanvasGroup>();
+            var block = Img("Blocker", root, null, Vector2.zero, Vector2.zero, null, true);   // the game can't be touched under it
+            var brt = block.rectTransform; brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one; brt.offsetMin = brt.offsetMax = Vector2.zero;
+            block.color = new Color(0f, 0f, 0f, .35f);
+            var round = S("Generated/rounded.png");
+            var panel = Sliced("Panel", root, round, new Vector2(W, H), Vector2.zero, null, true);
+            panel.color = new Color32(18, 26, 48, 245);
+            panel.pixelsPerUnitMultiplier = 1f;   // small round corners (the default scale-to-height made one big stepped blob)
+            var pt = panel.transform;
+            Color32 btnCol = new Color32(70, 84, 120, 255), goCol = new Color32(46, 160, 90, 255), white = new Color32(255, 255, 255, 255);
+
+            var title = Text("Title", pt, "Creative Menu  (F12)", 50, white, new Vector2(800, 80), new Vector2(-60, H / 2 - 62), _matPlain);
+            title.fontStyle = FontStyles.Bold; title.textWrappingMode = TextWrappingModes.NoWrap;
+            UnityEngine.UI.Button Btn(string name, Transform parent, string label, float x0, float x1, float y, Color32 col, out TMP_Text text, out Image img)
+            {
+                img = Sliced(name, parent, round, new Vector2(x1 - x0, rowH), new Vector2((x0 + x1) / 2f, y), null, true);
+                img.color = col;
+                text = Text("Label", img.transform, label, 34, white, new Vector2(x1 - x0 - 16, rowH), new Vector2(0, 2), _matPlain);
+                text.textWrappingMode = TextWrappingModes.NoWrap; text.enableAutoSizing = true; text.fontSizeMin = 20; text.fontSizeMax = 34;
+                return Button(img);
+            }
+            UnityEngine.UI.Button B(string name, string label, float x0, float x1, float y, out TMP_Text text) => Btn(name, pt, label, x0, x1, y, btnCol, out text, out _);
+            UnityEngine.UI.Button G(string name, string label, float x0, float x1, float y) => Btn(name, pt, label, x0, x1, y, goCol, out _, out _);
+            TMP_InputField Field(string name, string placeholder, float x0, float x1, float y, TMP_InputField.ContentType type)
+            {
+                var bg = Sliced(name, pt, round, new Vector2(x1 - x0, rowH), new Vector2((x0 + x1) / 2f, y), null, true);
+                bg.color = white;
+                var area = Rect("TextArea", bg.transform, new Vector2(x1 - x0 - 36, rowH - 12), Vector2.zero);
+                area.gameObject.AddComponent<RectMask2D>();
+                var ph = Text("Placeholder", area, placeholder, 30, new Color32(140, 150, 170, 255), new Vector2(x1 - x0 - 36, rowH - 12), Vector2.zero, _matPlain, null, TextAlignmentOptions.Left);
+                ph.textWrappingMode = TextWrappingModes.NoWrap; ph.fontStyle = FontStyles.Italic;
+                var tx = Text("Text", area, "", 32, Navy, new Vector2(x1 - x0 - 36, rowH - 12), Vector2.zero, _matPlain, null, TextAlignmentOptions.Left);
+                tx.textWrappingMode = TextWrappingModes.NoWrap;
+                var f = bg.gameObject.AddComponent<TMP_InputField>();
+                f.textViewport = area; f.textComponent = tx; f.placeholder = ph; f.fontAsset = UiKit.Font; f.pointSize = 32;
+                f.contentType = type; f.lineType = TMP_InputField.LineType.SingleLine; f.targetGraphic = bg;
+                f.transition = Selectable.Transition.None;
+                var nav = f.navigation; nav.mode = Navigation.Mode.None; f.navigation = nav;
+                return f;
+            }
+            void Label(string text, float y)
+            {
+                var t = Text("Label", pt, text, 34, new Color32(190, 200, 225, 255), new Vector2(220, rowH), new Vector2(labelX, y), _matPlain, null, TextAlignmentOptions.Left);
+                t.textWrappingMode = TextWrappingModes.NoWrap;
+            }
+
+            var x = Sliced("Close", pt, round, new Vector2(84, 84), new Vector2(W / 2 - 62, H / 2 - 62), null, true);
+            x.color = new Color32(220, 50, 50, 255);
+            Text("X", x.transform, "X", 42, white, new Vector2(84, 84), new Vector2(0, 2), _matPlain).fontStyle = FontStyles.Bold;
+            ui.cheatClose = Button(x);
+
+            float y = H / 2 - 170f;
+            float mid = (ctrlL + ctrlR) / 2f, third = (ctrlR - ctrlL) / 3f, g = 8f;
+            Label("Audio", y);
+            ui.cheatMusic = B("Music", "Music: ON", ctrlL, mid - g, y, out ui.cheatMusicText);
+            ui.cheatSfx = B("Sfx", "SFX: ON", mid + g, ctrlR, y, out ui.cheatSfxText);
+            y -= step; Label("Screen", y);
+            ui.cheatHideUi = B("HideUi", "Hide UI: OFF", ctrlL, mid - g, y, out ui.cheatHideUiText);
+            ui.cheatAds = B("Ads", "Ads: ON", mid + g, ctrlR, y, out ui.cheatAdsText);
+            y -= step; Label("Level", y);
+            ui.cheatLevelInput = Field("LevelInput", "Level #", ctrlL, ctrlL + 220, y, TMP_InputField.ContentType.IntegerNumber);
+            ui.cheatLevelGo = G("Go", "Go", ctrlL + 236, ctrlL + 400, y);
+            ui.cheatLevelPrev = B("Prev", "< Prev", ctrlL + 416, ctrlL + 566, y, out _);
+            ui.cheatLevelNext = B("Next", "Next >", ctrlL + 582, ctrlR, y, out _);
+            y -= step; Label("Mode", y);
+            ui.cheatMode = B("Mode", "Mode: Normal", ctrlL, ctrlR, y, out ui.cheatModeText);
+            y -= step; Label("Cheats", y);
+            ui.cheatUnlock = B("Unlock", "Unlock all", ctrlL, ctrlL + third - g, y, out _);
+            ui.cheatCoins = B("Coins", "+1,000,000 coins", ctrlL + third + g / 2, ctrlL + 2 * third - g / 2, y, out _);
+            ui.cheatBoosters = B("Boosters", "+10 boosters", ctrlL + 2 * third + g, ctrlR, y, out _);
+            y -= step; Label("Customers", y);
+            ui.cheatFacePrev = B("FacePrev", "<", ctrlL, ctrlL + 100, y, out _);
+            var fn = Sliced("FaceName", pt, round, new Vector2(ctrlR - ctrlL - 232, rowH), new Vector2(mid, y)); fn.color = new Color32(32, 42, 70, 255);
+            ui.cheatFaceText = Text("Text", fn.transform, "Mixed", 32, white, new Vector2(ctrlR - ctrlL - 250, rowH), new Vector2(0, 2), _matPlain);
+            ui.cheatFaceText.textWrappingMode = TextWrappingModes.NoWrap;
+            ui.cheatFaceNext = B("FaceNext", ">", ctrlR - 100, ctrlR, y, out _);
+            y -= step; Label("Background", y);
+            ui.cheatBgGame = Btn("BgGame", pt, "Game", ctrlL, ctrlL + third - g, y, btnCol, out _, out ui.cheatBgGameImg);
+            ui.cheatBgColour = Btn("BgColour", pt, "Colour", ctrlL + third + g / 2, ctrlL + 2 * third - g / 2, y, btnCol, out _, out ui.cheatBgColourImg);
+            ui.cheatBgImage = Btn("BgImage", pt, "Image", ctrlL + 2 * third + g, ctrlR, y, btnCol, out _, out ui.cheatBgImageImg);
+            y -= step; Label("Colour", y);
+            ui.cheatHexInput = Field("HexInput", "#00FF00", ctrlL, ctrlR - 200, y, TMP_InputField.ContentType.Standard);
+            ui.cheatHexApply = G("HexApply", "Apply", ctrlR - 184, ctrlR, y);
+            y -= step; Label("Image file", y);
+            ui.cheatPathInput = Field("PathInput", "Paste full path: C:\\...\\bg.png", ctrlL, ctrlR - 200, y, TMP_InputField.ContentType.Standard);
+            ui.cheatPathLoad = G("PathLoad", "Load", ctrlR - 184, ctrlR, y);
+            y -= step; Label("Play", y);
+            ui.cheatAutoPlay = B("AutoPlay", "Auto-play level", ctrlL, mid - g, y, out _);
+            ui.cheatRestart = B("Restart", "Restart level", mid + g, ctrlR, y, out _);
+            y -= step;
+            ui.cheatStatus = Text("Status", pt, "", 30, new Color32(255, 214, 120, 255), new Vector2(W - 80, 70), new Vector2(0, y), _matPlain);
+            ui.cheatStatus.textWrappingMode = TextWrappingModes.NoWrap; ui.cheatStatus.enableAutoSizing = true; ui.cheatStatus.fontSizeMin = 18; ui.cheatStatus.fontSizeMax = 30;
+            var foot = Text("Footer", pt, "F12 open / close   -   Alt+Enter fullscreen   -   the mouse stays in the window", 26,
+                new Color32(150, 160, 190, 255), new Vector2(W - 80, 60), new Vector2(0, -H / 2 + 50), _matPlain);
+            foot.textWrappingMode = TextWrappingModes.NoWrap; foot.enableAutoSizing = true; foot.fontSizeMin = 16; foot.fontSizeMax = 26;
+            root.gameObject.SetActive(false);
         }
     }
 }

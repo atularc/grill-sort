@@ -17,6 +17,11 @@ namespace GrillSort
             public Sprite sear, sauce;
             /// <summary>Display width in design px at 1080p (from the mockup).</summary>
             public float width = 150f;
+            /// <summary>Share of the sprite's height the food really covers (alpha bounds; GrillSortSetup measures it). On a tray
+            /// every food is drawn at ONE visible height, so the gaps between pieces are equal (user 2026-12-09).</summary>
+            public float visibleH = 0f;
+            /// <summary>Visible height in design px at <see cref="width"/>.</summary>
+            public float VisibleHeight => width * (visibleH > 0f ? visibleH : .87f);
         }
 
         [Serializable]

@@ -43,6 +43,9 @@ namespace GrillSort
         }
 
         // Referenced so Unity adds the VIBRATE permission to the Android manifest. Never called.
+        // (Handheld exists only on phones: the PC creative build would not compile with it.)
+#if UNITY_ANDROID || UNITY_IOS
         static void PermissionMarker() { Handheld.Vibrate(); }
+#endif
     }
 }

@@ -171,6 +171,18 @@ namespace GrillSort
         /// <summary>The wooden shelf the booster tiles stand on.</summary>
         public Image boosterShelf;
 
+        [Header("PC creative build: F12 cheat menu (iKame PC Build tab)")]
+        /// <summary>Full-screen custom background for ad recording (solid colour / local image), under the World.</summary>
+        public RawImage customBg;
+        public CanvasGroup cheatPanel;
+        public Button cheatClose, cheatMusic, cheatSfx, cheatHideUi, cheatAds, cheatLevelGo, cheatLevelPrev, cheatLevelNext,
+            cheatMode, cheatUnlock, cheatCoins, cheatBoosters, cheatFacePrev, cheatFaceNext,
+            cheatBgGame, cheatBgColour, cheatBgImage, cheatHexApply, cheatPathLoad, cheatAutoPlay, cheatRestart;
+        public TMP_Text cheatMusicText, cheatSfxText, cheatHideUiText, cheatAdsText, cheatModeText, cheatFaceText,
+            cheatStatus;
+        public Image cheatBgGameImg, cheatBgColourImg, cheatBgImageImg;
+        public TMP_InputField cheatLevelInput, cheatHexInput, cheatPathInput;
+
         [Header("Message popup")]
         public CanvasGroup messagePopup;
         public RectTransform messagePanel;

@@ -82,6 +82,10 @@ namespace GrillSort
         public const float GrillW = 180f, GrillH = 770f, ShadowRatio = 712f / 512f;
         public static readonly Vector2 ShadowOffset = new Vector2(8f, -18f);
         const float TopY = 268f, BottomY = -290f;   // span for trays of 5+ slots
+        /// <summary>Where the grate starts below the tray's top end / above its bottom end, a piece's visible height at food
+        /// scale 1 and the least gap (grill units, unstretched). Measured on the art: tray_wood_fire_dim_front.png
+        /// (1540 px tall: grate rows 80..1410) and the alpha bounds of the 18 food sprites (average 133).</summary>
+        public static float GrateTop = 40f, GrateBottom = 65f, PieceH = 133f, MinGap = 16f;
         /// <summary>Centre of a full stack in grill units (0 = tray centre; nudge to balance the hook at the top).</summary>
         public static float StackCenterY = 0f;
 
@@ -94,6 +98,18 @@ namespace GrillSort
         public static float FoodBoost { get; private set; } = 1f;
         /// <summary>Overall food size on the trays (GameController.foodSize, user test 2026-11-26).</summary>
         public static float SizeMul = 1f;
+
+        /// <summary>Drawn size of a food on the trays (and when it flies / is served).</summary>
+        public static float TrayW(GameArt.FoodArt fa) => fa.width * FoodScale;
+        /// <summary>The tallest food's visible height at scale 1 (corn, 150): the food shrinks so that even a tray of the
+        /// tallest food keeps MinGap.</summary>
+        public const float TallestH = 150f;
+        /// <summary>Foil sprite: share of its height that is visible, and how far that part sits above the image centre.</summary>
+        const float FoilShare = .863f, FoilLift = .055f;
+        /// <summary>Grate top / bottom edge (grill units, stretched) and the gap a partly filled tray uses (set by Layout).</summary>
+        public static float GrateTopY { get; private set; }
+        public static float GrateBottomY { get; private set; }
+        public static float NominalGap { get; private set; }
 
         public static void SetCapacity(int capacity)
         {
@@ -124,6 +140,25 @@ namespace GrillSort
             float top = StackCenterY + step * (capacity - 1) * .5f;
             var y = new float[MaxSlots];
             for (int i = 0; i < MaxSlots; i++) y[i] = (top - step * i) * VStretch;
+            // Aaron 2026-12-09: the end pieces overlapped the tray rim (the trays got shorter, StageLayout.trayStep, but the
+            // food kept its size). User: spacing must be EQUAL: the gap under the skewer's ring, between every two pieces
+            // and above the bottom rim is one and the same gap (a full tray), and it never drops below MinGap: then the
+            // food shrinks instead.
+            if (capacity > 1)
+            {
+                // the grate's top / bottom edge (the tray art's bottom rim is thicker than its top rim)
+                float topEnd = (GrillH * .5f - GrateTop) * VStretch, botEnd = -(GrillH * .5f - GrateBottom) * VStretch;
+                float len = topEnd - botEnd;
+                float ft = TallestH * scale;                                // shrink only if even the tallest food won't fit
+                if ((len - capacity * ft) / (capacity + 1) < MinGap) scale *= (len - (capacity + 1) * MinGap) / capacity / ft;
+                float f = PieceH * scale;                                   // an average piece's visible height
+                float gap = (len - capacity * f) / (capacity + 1);
+                float hi = topEnd - gap - f * .5f, st = f + gap;
+                for (int i = 0; i < MaxSlots; i++) y[i] = hi - st * i;
+                GrateTopY = topEnd; GrateBottomY = botEnd; NominalGap = gap;
+                // the slots are the average layout; each GrillView nudges its pieces inside their slots (Respace) so the
+                // gaps are equal for the real pieces on it
+            }
             return y;
         }
 
@@ -171,6 +206,7 @@ namespace GrillSort
                 }
                 ResetSlot(i);
             }
+            Respace();
         }
 
         public Action<int, int> onTap;   // (grill, tapped slot index)
@@ -212,13 +248,15 @@ namespace GrillSort
             SetCook(slot, 0f, 0f, art);
             img.sprite = raw ? art.raw : art.grilled;
             _foodW[slot] = art.width;
+            _share[slot] = art.visibleH > 0f ? art.visibleH : .87f;
             sh.sprite = raw && art.shadowRaw != null ? art.shadowRaw : art.shadow;
-            float w = art.width * FoodScale;
+            float w = _foodW[slot] * FoodScale;
             img.rectTransform.sizeDelta = new Vector2(w, w);
             sh.rectTransform.sizeDelta = new Vector2(w * ShadowRatio, w * ShadowRatio);
             sh.rectTransform.anchoredPosition = ShadowOffset;
             sh.color = Color.white;
             sh.rectTransform.localScale = Vector3.one;
+            Respace();
         }
 
         public void Show(int[] stack, GameArt art, bool raw)
@@ -228,6 +266,40 @@ namespace GrillSort
             {
                 SetFood(i, i < stack.Length && i < Capacity ? art.foods[stack[i]] : null, raw);
                 ResetSlot(i);
+            }
+            Respace();
+        }
+
+        readonly float[] _share = new float[MaxSlots];
+
+        /// <summary>
+        /// Equal gaps for the pieces really on this tray (user 2026-12-09: "the spacing from top, bottom and in between
+        /// should be correct"; every food keeps its own size). A full tray: the same gap under the grate's top edge,
+        /// between every two pieces and above its bottom edge, from each piece's visible height. A partly filled tray hangs
+        /// from the top with the average gap. Only the food (+ shadow, foil) moves inside its slot; slots stay put.
+        /// </summary>
+        public void Respace()
+        {
+            int cap = Mathf.Min(Capacity, slots.Length);
+            float sum = 0f; int n = 0;
+            var h = new float[cap];
+            for (int i = 0; i < cap; i++)
+            {
+                bool foil = foils != null && i < foils.Length && foils[i].gameObject.activeSelf;
+                if (foil) h[i] = FoilSize.y * FoilShare;
+                else if (foods[i].enabled) h[i] = foods[i].rectTransform.sizeDelta.y * _share[i];
+                if (h[i] > 0f) { sum += h[i]; n++; }
+            }
+            float gap = n == cap ? (GrateTopY - GrateBottomY - sum) / (cap + 1) : NominalGap;
+            float y = GrateTopY - gap;
+            for (int i = 0; i < slots.Length; i++)
+            {
+                float off = 0f;
+                if (i < cap && h[i] > 0f) { off = y - h[i] * .5f - SlotY[i]; y -= h[i] + gap; }
+                foods[i].rectTransform.anchoredPosition = new Vector2(0f, off);
+                foodShadows[i].rectTransform.anchoredPosition = ShadowOffset + new Vector2(0f, off);
+                if (foils != null && i < foils.Length)
+                    foils[i].rectTransform.anchoredPosition = new Vector2(0f, off - FoilSize.y * FoilLift);
             }
         }
 
@@ -281,10 +353,13 @@ namespace GrillSort
             f.gameObject.SetActive(on);
             SetAlpha(foods[i], on ? 0f : 1f);
             SetAlpha(foodShadows[i], on ? 0f : 1f);
-            if (!on) return;
-            f.rectTransform.sizeDelta = FoilSize;
-            f.rectTransform.localScale = Vector3.one;
-            f.color = Color.white;
+            if (on)
+            {
+                f.rectTransform.sizeDelta = FoilSize;
+                f.rectTransform.localScale = Vector3.one;
+                f.color = Color.white;
+            }
+            Respace();
         }
 
         /// <summary>Shows the lock for a Board lock code: chains + a sign with the food that opens it (code &gt;= 0) or
