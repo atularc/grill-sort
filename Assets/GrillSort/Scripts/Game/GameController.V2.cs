@@ -63,7 +63,9 @@ namespace GrillSort
             yield return new WaitForSeconds(.5f);
             if (_levelNumber != level || _won) yield break;
             SaveData.SetBoosterSeen(b);
-            SaveData.SetBooster(b, Mathf.Max(SaveData.Booster(b), 2));   // the card gives 2 free uses
+            int had = SaveData.Booster(b);
+            SaveData.SetBooster(b, Mathf.Max(had, 2));   // the card gives 2 free uses
+            if (had < 2) Sdk.BoosterIn(BoosterPlacement[b], 2 - had, "unlock_gift");
             ui.unlockName.text = BoosterName(b);
             ui.unlockDesc.text = BoosterDesc[b];
             ui.unlockIcon.sprite = art.boosterIcons[b];

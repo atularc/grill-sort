@@ -667,7 +667,8 @@ namespace GrillSort.EditorTools
             PlayerSettings.SetManagedStrippingLevel(UnityEditor.Build.NamedBuildTarget.Android, ManagedStrippingLevel.High);
             PlayerSettings.SetManagedStrippingLevel(UnityEditor.Build.NamedBuildTarget.iOS, ManagedStrippingLevel.High);
             EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            // iKame SDK: its PreloadScene must be first (it starts the SDK, then loads build index 1 = the game)
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(IKameSdkSetup.PreloadScene, true), new EditorBuildSettingsScene(ScenePath, true) };
             SetAppIcon();
         }
 
@@ -1216,6 +1217,7 @@ namespace GrillSort.EditorTools
 
             // ---------------- loading screen (on top of everything, visible from the first frame)
             BuildLoading(ui, croot);
+            BuildUpdatePopup(ui, croot);   // over the loading screen: the force-update check runs at launch
 
             // ---------------- PC creative build: F12 cheat menu (above everything; hidden, and never opened on phones)
             BuildCheatPanel(ui, croot);
@@ -1674,8 +1676,13 @@ namespace GrillSort.EditorTools
         static void BuildPausePopup(GameUi ui, Transform parent)
         {
             const float W = 900f, H = 920f, colW = 660f;
-            var (cg, panel) = Popup("PausePopup", parent, W, "Settings", out _, H);
+            var (cg, panel) = Popup("PausePopup", parent, W, "Settings", out var pauseTitle, H);
             ui.pausePopup = cg; ui.pausePanel = panel;
+            // iKame cheat spec: the debug menu opens after 8 taps on "Setting" (+ password); the title takes the taps
+            pauseTitle.raycastTarget = true;
+            ui.pauseTitleTap = pauseTitle.gameObject.AddComponent<UnityEngine.UI.Button>();
+            ui.pauseTitleTap.transition = Selectable.Transition.None;
+            var tnav = ui.pauseTitleTap.navigation; tnav.mode = Navigation.Mode.None; ui.pauseTitleTap.navigation = tnav;
             ui.pauseClose = CloseBtn(panel);
             var (top, bottom, _) = PopupInner(panel);
 
@@ -2063,11 +2070,36 @@ namespace GrillSort.EditorTools
             ui.messageOk = WideButton("Ok", panel, "btn_green", "OK", new Vector2(280, 100), new Vector2(0, -200), out _);
         }
 
+        // Force update (iKame QA checklist + Aaron 2026-12-11): Remote Config "min_version_code" above the installed
+        // version code -> this popup. "Update" opens the store page, "Later" skips it (skippable for now, per Aaron).
+        // Same grid as the unlock popup: panel 900 x 800, a well with the logo, one line of text, two buttons.
+        static void BuildUpdatePopup(GameUi ui, Transform parent)
+        {
+            const float W = 900f, H = 800f;
+            var (cg, panel) = Popup("UpdatePopup", parent, W, "Update Available", out _, H);
+            ui.updatePopup = cg; ui.updatePanel = panel;
+            var well = Sliced("Well", panel, V("well.png"), new Vector2(760, 330), new Vector2(0, 120));
+            well.pixelsPerUnitMultiplier = 1f;
+            var g = Img("Glow", panel, S("Generated/glow_hd.png"), new Vector2(380, 380), new Vector2(0, 120));
+            g.color = new Color(1f, .93f, .62f, .8f);
+            if (_art.logo != null)
+                Img("Logo", panel, _art.logo, new Vector2(560, 560 * _art.logo.rect.height / _art.logo.rect.width), new Vector2(0, 120)).preserveAspect = true;
+            // white with the navy outline on the blue panel, like the stuck popup's reason line
+            var body = Text("Body", panel, "A new version is ready!\nUpdate now for the latest fixes.", 42,
+                Color.white, new Vector2(700, 120), new Vector2(0, -112), _matNavyOutline);
+            body.enableAutoSizing = true; body.fontSizeMin = 30; body.fontSizeMax = 42;
+            float bw = 320f, bh = 136f, by = -268f;
+            ui.updateLater = WideButton("Later", panel, "btn_orange", "Later", new Vector2(bw, bh), new Vector2(-bw / 2 - 14, by), out _);
+            ui.updateNow = WideButton("Update", panel, "btn_green", "Update", new Vector2(bw, bh), new Vector2(bw / 2 + 14, by), out _);
+        }
+
         // PC creative build (iKame Workspace > "PC Build" tab, 2026-12-09): the F12 cheat menu for recording ads.
-        // A plain dark debug panel (not player-facing). Logic: GameController.Cheats.cs (desktop + Editor only).
+        // Phones (iKame "In-Game Debug & Cheat Menu" spec, 2026-12-11): the same panel, opened by tapping the Settings
+        // title 8 times + password, with Win Level and the SDK debugger. A plain dark debug panel (not player-facing).
+        // Logic: GameController.Cheats.cs.
         static void BuildCheatPanel(GameUi ui, Transform croot)
         {
-            const float W = 1000f, H = 1448f, rowH = 92f, step = 106f, labelX = -380f, ctrlL = -250f, ctrlR = 470f;
+            const float W = 1000f, H = 1554f, rowH = 92f, step = 106f, labelX = -380f, ctrlL = -250f, ctrlR = 470f;
             var root = Stretch("CheatMenu", croot);
             ui.cheatPanel = root.gameObject.AddComponent<CanvasGroup>();
             var block = Img("Blocker", root, null, Vector2.zero, Vector2.zero, null, true);   // the game can't be touched under it
@@ -2133,6 +2165,13 @@ namespace GrillSort.EditorTools
             ui.cheatLevelGo = G("Go", "Go", ctrlL + 236, ctrlL + 400, y);
             ui.cheatLevelPrev = B("Prev", "< Prev", ctrlL + 416, ctrlL + 566, y, out _);
             ui.cheatLevelNext = B("Next", "Next >", ctrlL + 582, ctrlR, y, out _);
+            y -= step; Label("Test", y);
+            {   // three equal buttons: Win Level | Update Popup (force-update check) | SDK Debugger
+                float tw = (ctrlR - ctrlL - 32f) / 3f;
+                ui.cheatWin = G("WinLevel", "Win Level", ctrlL, ctrlL + tw, y);
+                ui.cheatUpdatePopup = B("UpdatePopup", "Update Popup", ctrlL + tw + 16f, ctrlL + 2f * tw + 16f, y, out _);
+                ui.cheatSdkDebugger = B("SdkDebugger", "SDK Debugger", ctrlR - tw, ctrlR, y, out _);
+            }
             y -= step; Label("Mode", y);
             ui.cheatMode = B("Mode", "Mode: Normal", ctrlL, ctrlR, y, out ui.cheatModeText);
             y -= step; Label("Cheats", y);
@@ -2161,10 +2200,40 @@ namespace GrillSort.EditorTools
             y -= step;
             ui.cheatStatus = Text("Status", pt, "", 30, new Color32(255, 214, 120, 255), new Vector2(W - 80, 70), new Vector2(0, y), _matPlain);
             ui.cheatStatus.textWrappingMode = TextWrappingModes.NoWrap; ui.cheatStatus.enableAutoSizing = true; ui.cheatStatus.fontSizeMin = 18; ui.cheatStatus.fontSizeMax = 30;
-            var foot = Text("Footer", pt, "F12 open / close   -   Alt+Enter fullscreen   -   the mouse stays in the window", 26,
+            var foot = Text("Footer", pt, "PC: F12 open / close, Alt+Enter fullscreen   -   Phone: tap the Settings title 8 times", 26,
                 new Color32(150, 160, 190, 255), new Vector2(W - 80, 60), new Vector2(0, -H / 2 + 50), _matPlain);
             foot.textWrappingMode = TextWrappingModes.NoWrap; foot.enableAutoSizing = true; foot.fontSizeMin = 16; foot.fontSizeMax = 26;
             root.gameObject.SetActive(false);
+
+            // password gate (phones): asked before the menu opens (spec: "Password Requirements (Default): 20252026")
+            const float GW = 760f, GH = 420f;
+            var gate = Stretch("CheatGate", croot);
+            ui.cheatGate = gate.gameObject.AddComponent<CanvasGroup>();
+            var gb = Img("Blocker", gate, null, Vector2.zero, Vector2.zero, null, true);
+            var gbr = gb.rectTransform; gbr.anchorMin = Vector2.zero; gbr.anchorMax = Vector2.one; gbr.offsetMin = gbr.offsetMax = Vector2.zero;
+            gb.color = new Color(0f, 0f, 0f, .5f);
+            var gp = Sliced("Panel", gate, round, new Vector2(GW, GH), Vector2.zero, null, true);
+            gp.color = new Color32(18, 26, 48, 250); gp.pixelsPerUnitMultiplier = 1f;
+            var gt = gp.transform;
+            var gtt = Text("Title", gt, "Debug menu password", 44, white, new Vector2(GW - 80, 70), new Vector2(0, GH / 2 - 70), _matPlain);
+            gtt.fontStyle = FontStyles.Bold; gtt.textWrappingMode = TextWrappingModes.NoWrap;
+            var fbg = Sliced("PasswordInput", gt, round, new Vector2(GW - 120, rowH), new Vector2(0, 10), null, true);
+            fbg.color = white;
+            var farea = Rect("TextArea", fbg.transform, new Vector2(GW - 156, rowH - 12), Vector2.zero);
+            farea.gameObject.AddComponent<RectMask2D>();
+            var fph = Text("Placeholder", farea, "Password", 32, new Color32(140, 150, 170, 255), new Vector2(GW - 156, rowH - 12), Vector2.zero, _matPlain, null, TextAlignmentOptions.Center);
+            fph.fontStyle = FontStyles.Italic;
+            var ftx = Text("Text", farea, "", 36, Navy, new Vector2(GW - 156, rowH - 12), Vector2.zero, _matPlain, null, TextAlignmentOptions.Center);
+            var pf = fbg.gameObject.AddComponent<TMP_InputField>();
+            pf.textViewport = farea; pf.textComponent = ftx; pf.placeholder = fph; pf.fontAsset = UiKit.Font; pf.pointSize = 36;
+            pf.contentType = TMP_InputField.ContentType.Pin; pf.lineType = TMP_InputField.LineType.SingleLine; pf.targetGraphic = fbg;
+            pf.transition = Selectable.Transition.None; pf.characterLimit = 12;
+            var pnav = pf.navigation; pnav.mode = Navigation.Mode.None; pf.navigation = pnav;
+            ui.cheatGateInput = pf;
+            float bw = (GW - 140) / 2f;
+            ui.cheatGateCancel = Btn("Cancel", gt, "Cancel", -GW / 2 + 60, -GW / 2 + 60 + bw, -GH / 2 + 80, btnCol, out _, out _);
+            ui.cheatGateOk = Btn("Ok", gt, "OK", GW / 2 - 60 - bw, GW / 2 - 60, -GH / 2 + 80, goCol, out _, out _);
+            gate.gameObject.SetActive(false);
         }
     }
 }

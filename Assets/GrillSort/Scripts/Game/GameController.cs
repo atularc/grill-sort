@@ -113,7 +113,11 @@ namespace GrillSort
         void Start()
         {
             Application.targetFrameRate = 60;
+            // iKame SDK: on phones its PreloadScene started the app, so ads go through it; Editor / PC keep the placeholder
+            if (Sdk.Live) Services.Ads = new IKameAds();
             Services.Ads.Init();
+            Sdk.SetLevelUnlock(SaveData.Level);
+            Sdk.SetCoinBalance(SaveData.Coins);
             Haptics.Enabled = SaveData.Haptic;
             if (audioManager != null)
             {
@@ -130,7 +134,7 @@ namespace GrillSort
                 gv.index = i; gv.onTap = OnGrillTap;
                 gv.onDragStart = OnDragStart; gv.onDragMove = OnDragMove; gv.onDragEnd = OnDragEnd;
             }
-            ui.pauseButton.onClick.AddListener(() => { Click(); OpenPopup(ui.pausePopup, ui.pausePanel); RefreshPauseTexts(); });
+            ui.pauseButton.onClick.AddListener(() => { Click(); Sdk.UiClick("button_setting", "game_scene"); OpenPopup(ui.pausePopup, ui.pausePanel); RefreshPauseTexts(); });
             ui.pauseResume.onClick.AddListener(() => { Click(); ClosePopup(ui.pausePopup); });
             ui.pauseClose.onClick.AddListener(() => { Click(); ClosePopup(ui.pausePopup); });
             ui.pauseRestore.onClick.AddListener(() =>
@@ -138,17 +142,19 @@ namespace GrillSort
                 Click();
                 Services.Iap.Restore(ok => ShowMessage("Restore Purchases", ok ? "Your purchases are back!" : "There was nothing to restore."));
             });
-            ui.pauseRestart.onClick.AddListener(() => { Click(); ClosePopup(ui.pausePopup); LoadLevel(_levelNumber); });
+            ui.pauseRestart.onClick.AddListener(() => { Click(); ClosePopup(ui.pausePopup); Sdk.UiClick("button_restart", "settings_popup"); LeaveLevel(true, null); });
             // v2.1 settings: on/off tiles (Skewer Jam). Off = volume 0; on = the default level back.
             ui.pauseSound.onClick.AddListener(() =>
             {
                 float v = SaveData.SfxVol > 0f ? 0f : .4f; audioManager.SetSfxSlider(v); SaveData.SfxVol = v; Click(); RefreshPauseTexts();
+                Sdk.UiClick("button_sound", "settings_popup");
             });
             ui.pauseMusic.onClick.AddListener(() =>
             {
                 float v = SaveData.MusicVol > 0f ? 0f : .4f; audioManager.SetMusicSlider(v); SaveData.MusicVol = v; Click(); RefreshPauseTexts();
+                Sdk.UiClick("button_music", "settings_popup");
             });
-            ui.pauseHaptics.onClick.AddListener(() => { SaveData.Haptic = !SaveData.Haptic; Haptics.Enabled = SaveData.Haptic; Haptics.Medium(); Click(); RefreshPauseTexts(); });
+            ui.pauseHaptics.onClick.AddListener(() => { SaveData.Haptic = !SaveData.Haptic; Haptics.Enabled = SaveData.Haptic; Haptics.Medium(); Click(); RefreshPauseTexts(); Sdk.UiClick("button_vibration", "settings_popup"); });
             for (int i = 0; i < ui.boosters.Length; i++) { int k = i; ui.boosters[i].onClick.AddListener(() => UseBooster(k)); }
             // stuck popup (Continue? -> rescue with coins or an ad; X -> Give up page)
             ui.stuckBuy.onClick.AddListener(() =>
@@ -156,28 +162,49 @@ namespace GrillSort
                 if (SaveData.Coins < StuckPriceFor) { Toast("Not enough coins"); Shake(ui.stuckBuy.transform); return; }
                 Click();
                 SaveData.Coins -= StuckPriceFor; _shownCoins = SaveData.Coins; ui.coinText.text = _shownCoins.ToString("N0");
+                Sdk.Coins(-StuckPriceFor, "revive");
+                Sdk.Revive(_levelNumber, LevelMode, false, "stuck", RescueType);
                 ClosePopup(ui.stuckPopup); Rescue();
             });
-            ui.stuckAd.onClick.AddListener(() => { Click(); ClosePopup(ui.stuckPopup); Services.Ads.ShowRewarded("stuck_rescue", ok => { if (ok) Rescue(); else StuckLater(); }); });
+            ui.stuckAd.onClick.AddListener(() =>
+            {
+                Click(); ClosePopup(ui.stuckPopup);
+                Sdk.UiClick("button_revive_ad", "stuck_popup");
+                Services.Ads.ShowRewarded("stuck_rescue", ok =>
+                {
+                    if (!ok) { StuckLater(); return; }
+                    _viewedAd = true;
+                    Sdk.Revive(_levelNumber, LevelMode, true, "stuck", RescueType);
+                    Rescue();
+                });
+            });
             ui.stuckUndo.onClick.AddListener(() => { Click(); ClosePopup(ui.stuckPopup); DoUndo(); _stuckShown = false; });
             ui.stuckClose.onClick.AddListener(() => { Click(); ShowStuckPage(false); });
             ui.stuckKeep.onClick.AddListener(() => { Click(); ShowStuckPage(true); });
-            ui.stuckRetry.onClick.AddListener(() => { Click(); ClosePopup(ui.stuckPopup); LoadLevel(_levelNumber); });
-            ui.winNext.onClick.AddListener(() => CollectWin(1, ui.winNext.transform));
+            ui.stuckRetry.onClick.AddListener(() => { Click(); ClosePopup(ui.stuckPopup); Sdk.UiClick("button_retry", "stuck_popup"); LeaveLevel(false, "stuck"); });
+            ui.winNext.onClick.AddListener(() => { if (_won && !_claiming) Sdk.UiClick("button_claim", "win_popup"); CollectWin(1, ui.winNext.transform); });
             // "Claim xN": the pointer stops on press, the multiplier under it is what the ad pays
             ui.winDouble.onClick.AddListener(() =>
             {
                 if (_claiming || !_won) return;
                 _pointerRun = false;
                 int m = _winMult;
-                Services.Ads.ShowRewarded("win_double", ok => CollectWin(ok ? m : 1, ui.winDouble.transform));
+                Sdk.UiClick("button_claim_x" + m, "win_popup");
+                Services.Ads.ShowRewarded("win_double", ok => { if (ok) _viewedAd = true; CollectWin(ok ? m : 1, ui.winDouble.transform); });
             });
             ui.messageOk.onClick.AddListener(() => { Click(); ClosePopup(ui.messagePopup); });
+            if (ui.updatePopup != null)
+            {
+                ui.updateLater.onClick.AddListener(() => { Click(); Sdk.UiClick("button_later", "update_popup"); ClosePopup(ui.updatePopup); });
+                // the popup stays: coming back from the store without updating still leaves "Later"
+                ui.updateNow.onClick.AddListener(() => { Click(); Sdk.UiClick("button_update", "update_popup"); Sdk.OpenStorePage(); });
+            }
             InitMeta();
             InitV2();
             InitCheats();   // PC creative build only (F12); empty on phones
 
             foreach (var p in new[] { ui.winPopup, ui.pausePopup, ui.stuckPopup, ui.messagePopup }) HidePopupNow(p);
+            if (ui.updatePopup != null) HidePopupNow(ui.updatePopup);
             foreach (var p in MetaPopups) HidePopupNow(p);
             ui.tip.alpha = 0f; ui.toast.alpha = 0f;
             _shownCoins = SaveData.Coins;
@@ -194,8 +221,100 @@ namespace GrillSort
             if (UseHome(start)) ShowHomeNow();   // the loading screen lifts onto the home screen (the level waits behind it)
             else HideHomeNow();
             LoadLevel(start);   // set up behind the loading screen; the intro plays when it lifts
-            if (_loadingScreen) StartCoroutine(LoadingScreen());
+            if (_loadingScreen) { _appLoadT0 = Time.realtimeSinceStartup; Sdk.LoadingScreen(false); StartCoroutine(LoadingScreen()); }
             else audioManager.SetAmbience(art.sizzleLoop, true);
+            // the real banner replaces the placeholder strip (its space stays reserved at the bottom)
+            if (Sdk.Live)
+            {
+                if (ui.banner != null) ui.banner.gameObject.SetActive(false);
+                ui.StartCoroutine(KeepBanner());
+            }
+            ui.StartCoroutine(CheckForceUpdate());
+        }
+
+        /// <summary>
+        /// Force update (iKame QA "Force Update" check; Aaron 2026-12-11: Remote Config key min_version_code = a version
+        /// code, skippable for now). Once per launch: waits for Remote Config (20 s at most, like the SDK), then, if this
+        /// build's version code is lower, shows the update popup as soon as no loading screen or other popup is up.
+        /// Runs on GameUi so LoadLevel's StopAllCoroutines can't end it.
+        /// </summary>
+        bool _updateChecked, _updateNeeded, _updateShown;
+
+        IEnumerator CheckForceUpdate()
+        {
+            if (ui.updatePopup == null) { _updateChecked = true; yield break; }
+            // the SDK's services come up with its PreloadScene; none in the Editor / on PC (gives up after 10 s)
+            float t0 = Time.realtimeSinceStartup;
+            while (!Sdk.Live && Time.realtimeSinceStartup - t0 < 10f) yield return null;
+            int mine = Sdk.Live ? Sdk.VersionCode : -1;
+            if (mine <= 0) { _updateChecked = true; yield break; }
+            // the last fetch's value (the SDK keeps it) counts at once; otherwise wait for this launch's fetch, with no
+            // time limit (the first launch shows the consent form before Firebase fetches)
+            while (true)
+            {
+                bool fetched = Sdk.RemoteConfigReady;
+                int min = Sdk.RemoteInt(Sdk.MinVersionKey, 0);
+                if (min > mine) { _updateNeeded = true; Debug.Log($"[Update] min_version_code {min} > this build {mine}"); break; }
+                if (fetched) break;
+                yield return new WaitForSecondsRealtime(.25f);
+            }
+            _updateChecked = true;
+            if (!_updateNeeded) yield break;
+            // the loading screen normally shows it; Remote Config answered after the game started: next quiet moment
+            while (_loadingScreen && _appLoadT0 >= 0f) yield return null;
+            if (_updateShown) yield break;
+            while (Covered || AnyPopupOpen()) yield return null;
+            if (_updateShown) yield break;
+            _updateShown = true;
+            ShowUpdatePopup();
+        }
+
+        void ShowUpdatePopup() => OpenPopup(ui.updatePopup, ui.updatePanel);
+
+        /// <summary>The Claim button's place in the scene (two-button layout); it moves to the middle when "Claim xN" is hidden.</summary>
+        Vector2? _winNextHome, _stuckBuyHome;
+
+        /// <summary>
+        /// The SDK creates its banner only after AppLovin MAX has started (seconds after launch, after the consent popup on a
+        /// first run) and silently ignores a ShowBanner before that. So ask again every 2 s until the banner really shows;
+        /// it also comes back if it ever disappears. Runs on GameUi so LoadLevel's StopAllCoroutines can't end it.
+        /// </summary>
+        IEnumerator KeepBanner()
+        {
+            var wait = new WaitForSecondsRealtime(2f);
+            while (true)
+            {
+                if (!Sdk.AdsOff && !Sdk.BannerShowing) Sdk.ShowBanner();
+                yield return wait;
+            }
+        }
+
+        /// <summary>When the app's first loading screen started (tracking plan: loading_screen end carries its duration); -1 after.</summary>
+        float _appLoadT0 = -1f;
+
+        // ------------------------------------------------------------------ iKame SDK level track state
+        float _levelT0;
+        bool _usedBooster, _viewedAd;
+        string LevelMode => Sdk.Mode(_level != null ? _level.tier : null);
+        int LevelSeconds => Mathf.RoundToInt(Time.realtimeSinceStartup - _levelT0);
+        /// <summary>Progress in percent: orders served of the level's orders.</summary>
+        int LevelProgress => _totalOrders > 0 ? Mathf.Clamp(Mathf.RoundToInt(100f * _served / _totalOrders), 0, 100) : 0;
+
+        /// <summary>Lose / quit event, then the SDK's level interstitial (it decides by its rules), then the reload.</summary>
+        void LeaveLevel(bool surrender, string reason)
+        {
+            Sdk.LevelLose(_levelNumber, LevelMode, LevelSeconds, LevelProgress, reason, surrender, _usedBooster, _viewedAd);
+            int n = _levelNumber;
+            Sdk.ShowLevelInterstitial(surrender ? IKame.EAdPlacementLevel.QuitLevel : IKame.EAdPlacementLevel.LoseLevel, () => LoadLevel(n));
+        }
+
+        /// <summary>A booster use is paid: one off the count, booster_out tracked.</summary>
+        void ChargeBooster(int i)
+        {
+            SaveData.SetBooster(i, SaveData.Booster(i) - 1);
+            RefreshBoosters();
+            _usedBooster = true;
+            Sdk.BoosterUse(BoosterPlacement[i]);
         }
 
         // ------------------------------------------------------------------ loading screen
@@ -274,6 +393,20 @@ namespace GrillSort
             }
             ui.loadingText.text = "100%";
             yield return new WaitForSeconds(.35f / speed);
+            // force update (Google's in-app update guidance: check at launch, before play): the app's first loading
+            // screen holds at 100% until Remote Config says (6 s at most), and the update popup opens over it. The
+            // game starts only after "Later". No SDK (Editor / PC) = no wait.
+            if (_appLoadT0 >= 0f)
+            {
+                float until = Time.realtimeSinceStartup + 6f;
+                while (!_updateChecked && Sdk.Live && Time.realtimeSinceStartup < until) yield return null;
+                if (_updateNeeded && !_updateShown)
+                {
+                    _updateShown = true;
+                    ShowUpdatePopup();
+                    while (IsOpen(ui.updatePopup)) yield return null;
+                }
+            }
             StopCoroutine(idle);
 
             // out: the mascot hops off screen, the logo pops away, then fade into the game
@@ -286,6 +419,7 @@ namespace GrillSort
             }))));
             yield return new WaitForSeconds(.55f / speed);
             _loadingScreen = false;   // the level intro starts under the fade
+            if (_appLoadT0 >= 0f) { Sdk.LoadingScreen(true, Mathf.RoundToInt(Time.realtimeSinceStartup - _appLoadT0)); _appLoadT0 = -1f; }
             audioManager.SetAmbience(art.sizzleLoop, true);   // soft grill sizzle under the music while playing
             yield return Tween.Fade(L, 0f, .35f / speed);
             StopCoroutine(ambient);
@@ -445,6 +579,9 @@ namespace GrillSort
             StartCoroutine(IntroAnim());
             StartCoroutine(UnlockCard(_levelNumber));
             CheatsAfterLoad();   // PC creative build: hidden UI / custom background stay on across levels
+            // iKame SDK level track: a new attempt starts (Restart / Retry / Next all come through here)
+            _levelT0 = Time.realtimeSinceStartup; _usedBooster = false; _viewedAd = false;
+            Sdk.LevelStart(_levelNumber, LevelMode);
         }
 
         void ApplyTheme()
@@ -1757,6 +1894,8 @@ namespace GrillSort
         IEnumerator Win()
         {
             _won = true;
+            Sdk.LevelWin(_levelNumber, LevelMode, LevelSeconds, _usedBooster, _viewedAd);
+            if (_levelNumber == tutorialLevels) Sdk.TutorialComplete();   // the hand-held levels are done (sent once)
             _busy = true;
             _claiming = false;
             audioManager.SetAmbience(art.sizzleLoop, false);
@@ -1776,6 +1915,15 @@ namespace GrillSort
             ui.winCoinPillText.text = _shownCoins.ToString("N0");
             UpdateWinMult(0);
 
+            // "Claim xN" (an ad) only from the level iKame's segment config allows (SDK doc: x2 coin button)
+            bool x2 = Sdk.X2CoinAdAllowed;
+            ui.winDouble.gameObject.SetActive(x2);
+            ui.winMultBar.gameObject.SetActive(x2);
+            // one button left: it goes to the middle of the two slots (the scene's positions, manual tweaks included)
+            var nextRt = (RectTransform)ui.winNext.transform; var dblRt = (RectTransform)ui.winDouble.transform;
+            if (_winNextHome == null) _winNextHome = nextRt.anchoredPosition;
+            nextRt.anchoredPosition = x2 ? _winNextHome.Value
+                : new Vector2((_winNextHome.Value.x + dblRt.anchoredPosition.x) * .5f, _winNextHome.Value.y);
             var pops = new Transform[] { ui.winWord, ui.winBubble, ui.winMultBar, ui.winNext.transform, ui.winDouble.transform };
             foreach (var t in pops) t.localScale = Vector3.zero;
             foreach (var sp in ui.winSparkles) GrillView.SetAlpha(sp, 0f);
@@ -1884,6 +2032,9 @@ namespace GrillSort
             int reward = _winReward * mult;
             int before = _shownCoins;
             SaveData.Coins += reward;
+            // hard currency: the level's own reward is a gift, the extra from "Claim xN" came from an ad (doc group_placement)
+            Sdk.Coins(_winReward, "level_win", Sdk.GiftIn);
+            if (mult > 1) Sdk.Coins(_winReward * (mult - 1), "win_multiplier", Sdk.AdsIn);
             _shownCoins = SaveData.Coins;
             ui.StartCoroutine(ClaimAndGo(from, before, SaveData.Coins));
         }
@@ -1932,6 +2083,11 @@ namespace GrillSort
                 yield break;
             }
             if (!useTestLevel) SaveData.Level = next;
+            // iKame SDK: the level interstitial after a win (its time + level rules decide whether one shows); the next
+            // level starts when it closes, or at once when none shows
+            bool interDone = false;
+            Sdk.ShowLevelInterstitial(IKame.EAdPlacementLevel.WinLevel, () => interDone = true);
+            while (!interDone) yield return null;
             if (UseHome(next) && !_autoPlay) { ui.StartCoroutine(HomeBetween(next)); yield break; }
             if (loadingBetweenLevels && ui.loading != null && !_autoPlay) ui.StartCoroutine(LoadingBetween(next));
             else StartCoroutine(Tween.Delay(.3f, () => LoadLevel(next)));
@@ -1971,7 +2127,7 @@ namespace GrillSort
             for (int i = 0; i < ui.boosterCounts.Length; i++)
             {
                 int n = SaveData.Booster(i);
-                ui.boosterCounts[i].text = n > 0 ? n.ToString() : "+";
+                ui.boosterCounts[i].text = n > 0 ? n.ToString() : Sdk.ItemAdAllowed ? "+" : "0";   // "+" = get one with an ad
             }
             RefreshBoosterLooks();
         }
@@ -1984,15 +2140,21 @@ namespace GrillSort
             if (BoosterLocked(i)) { Toast($"{BoosterName(i)} unlocks at Level {BoosterUnlock[i]}"); Shake(ui.boosters[i].transform); return; }
             if (SaveData.Booster(i) <= 0)
             {
+                // "Get with ad" only from the level iKame's segment config allows (SDK doc: item ad button)
+                if (!Sdk.ItemAdAllowed) { Toast($"No {BoosterName(i)} left"); Shake(ui.boosters[i].transform); return; }
+                Sdk.UiClick("button_booster_ad_" + BoosterPlacement[i], "game_scene");
                 Services.Ads.ShowRewarded("booster_" + BoosterPlacement[i], ok =>
                 {
                     if (!ok) return;
+                    _viewedAd = true;
                     SaveData.SetBooster(i, SaveData.Booster(i) + 1);
+                    Sdk.BoosterIn(BoosterPlacement[i], 1, "ads_reward", viaAds: true);
                     RefreshBoosters();
                     Toast("+1 " + BoosterName(i));
                 });
                 return;
             }
+            Sdk.UiClick("button_booster_" + BoosterPlacement[i], "game_scene");
             bool used = i switch
             {
                 0 => DoUndo(),
@@ -2003,8 +2165,7 @@ namespace GrillSort
             if (i == 1 && _hintSearching) StartCoroutine(Tween.Bounce(ui.boosters[i].transform, .15f, .3f));   // Hint charges itself when its move shows
             if (used)
             {
-                SaveData.SetBooster(i, SaveData.Booster(i) - 1);
-                RefreshBoosters();
+                ChargeBooster(i);
                 StartCoroutine(Tween.Bounce(ui.boosters[i].transform, .15f, .3f));
             }
         }
@@ -2181,8 +2342,7 @@ namespace GrillSort
             var (m, dead) = task.Result;
             if (m.HasValue)
             {
-                SaveData.SetBooster(1, SaveData.Booster(1) - 1);
-                RefreshBoosters();
+                ChargeBooster(1);
                 StopHint();
                 _hintCo = StartCoroutine(HintAnim(m.Value));
             }
@@ -2261,8 +2421,7 @@ namespace GrillSort
             SyncVisFromBoard();
             RedrawAll(true);
             CheckStuck(false);
-            SaveData.SetBooster(2, SaveData.Booster(2) - 1);
-            RefreshBoosters();
+            ChargeBooster(2);
             StartCoroutine(Tween.Bounce(ui.boosters[2].transform, .15f, .3f));
         }
 
@@ -2349,6 +2508,14 @@ namespace GrillSort
             ui.stuckIcon.sprite = tray ? art.iconAddTray : art.iconShuffle;
             ui.stuckCaption.text = tray ? "Add 1 Tray and Continue" : "Shuffle the Grill and Continue";
             ui.stuckPrice.text = StuckPriceFor.ToString();
+            bool revAd = Sdk.ReviveAdAllowed;
+            ui.stuckAd.gameObject.SetActive(revAd);   // "Revive with ad" from the level iKame's segment config allows
+            {   // one button left -> centre it between the two slots
+                var buyRt=(RectTransform)ui.stuckBuy.transform; var adRt=(RectTransform)ui.stuckAd.transform;
+                if (_stuckBuyHome == null) _stuckBuyHome = buyRt.anchoredPosition;
+                buyRt.anchoredPosition = revAd ? _stuckBuyHome.Value
+                    : new Vector2((_stuckBuyHome.Value.x + adRt.anchoredPosition.x) * .5f, _stuckBuyHome.Value.y);
+            }
             if (ui.stuckReason != null)
                 ui.stuckReason.text = _board.HasAnyMove(moveRule)
                     ? "These orders can't all be served from here."
@@ -2369,6 +2536,9 @@ namespace GrillSort
             rt.localScale = Vector3.one * .9f;
             ui.StartCoroutine(Tween.Scale(rt, Vector3.one, .2f, k => Ease.OutBack(k)));
         }
+
+        /// <summary>What <see cref="Rescue"/> will do now (revive_type for the SDK revive event).</summary>
+        string RescueType => !_extraUsed && _board.SkewerCount < ui.grills.Length ? "extra_tray" : "shuffle";
 
         /// <summary>The rescue: an extra tray while one is free, otherwise a shuffle (guaranteed solvable).</summary>
         void Rescue()
@@ -2674,7 +2844,7 @@ namespace GrillSort
         }
 
         // ------------------------------------------------------------------ popups
-        bool AnyPopupOpen() => IsOpen(ui.winPopup) || IsOpen(ui.pausePopup) || IsOpen(ui.stuckPopup) || IsOpen(ui.messagePopup) || MetaPopupOpen() || (ui.unlockPopup != null && IsOpen(ui.unlockPopup));
+        bool AnyPopupOpen() => (ui.updatePopup != null && IsOpen(ui.updatePopup)) || IsOpen(ui.winPopup) || IsOpen(ui.pausePopup) || IsOpen(ui.stuckPopup) || IsOpen(ui.messagePopup) || MetaPopupOpen() || (ui.unlockPopup != null && IsOpen(ui.unlockPopup));
         static bool IsOpen(CanvasGroup p) => p.gameObject.activeSelf && p.blocksRaycasts;
 
         void OpenPopup(CanvasGroup p, RectTransform panel)

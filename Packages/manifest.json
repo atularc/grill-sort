@@ -1,5 +1,15 @@
 {
+  "scopedRegistries": [
+    {"name": "AppLovin MAX Unity", "url": "https://unity.packages.applovin.com", "scopes": ["com.applovin.mediation"]},
+    {"name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google", "com.adjust.sdk"]},
+    {"name": "iKame SDK", "url": "https://publishing.ikameglobal.com/", "scopes": ["com.ikame", "com.google.firebase"]}
+  ],
   "dependencies": {
+    "com.ikame.core": "4.2.3",
+    "com.google.firebase.remote-config": "13.17.0",
+    "com.google.firebase.crashlytics": "13.17.0",
+    "com.google.firebase.analytics": "13.17.0",
+    "com.google.firebase.app": "13.17.0",
     "com.unity.2d.animation": "13.0.5",
     "com.unity.2d.aseprite": "3.0.2",
     "com.unity.2d.psdimporter": "12.0.2",

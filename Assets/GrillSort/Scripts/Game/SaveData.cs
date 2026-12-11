@@ -6,8 +6,21 @@ namespace GrillSort
     public static class SaveData
     {
         const string K = "gs.";
-        public static int Level { get => PlayerPrefs.GetInt(K + "level", 1); set { PlayerPrefs.SetInt(K + "level", value); PlayerPrefs.Save(); } }
-        public static int Coins { get => PlayerPrefs.GetInt(K + "coins", 250); set { PlayerPrefs.SetInt(K + "coins", value); PlayerPrefs.Save(); } }
+        public static int Level
+        {
+            get => PlayerPrefs.GetInt(K + "level", 1);
+            set
+            {
+                bool unlocked = value > PlayerPrefs.GetInt(K + "level", 1);
+                PlayerPrefs.SetInt(K + "level", value); PlayerPrefs.Save();
+                if (unlocked) Sdk.SetLevelUnlock(value);   // iKame SDK: the highest unlocked level (level ad rules read it)
+            }
+        }
+        public static int Coins
+        {
+            get => PlayerPrefs.GetInt(K + "coins", 250);
+            set { PlayerPrefs.SetInt(K + "coins", value); PlayerPrefs.Save(); Sdk.SetCoinBalance(value); }   // iKame SDK: balance user property
+        }
         public static bool Sound { get => PlayerPrefs.GetInt(K + "sound", 1) == 1; set { PlayerPrefs.SetInt(K + "sound", value ? 1 : 0); PlayerPrefs.Save(); } }
         public static bool Music { get => PlayerPrefs.GetInt(K + "music", 1) == 1; set { PlayerPrefs.SetInt(K + "music", value ? 1 : 0); PlayerPrefs.Save(); } }
         /// <summary>Volume sliders, 0..1 (user 2026-11-22). Both default to 40%.</summary>

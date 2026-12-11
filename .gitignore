@@ -187,3 +187,20 @@ Keys/
 
 # Level screenshots for reference (local only)
 /Game References/
+
+# iKame SDK keys (public repo: never commit). Values live in Secrets/ikame_sdk_keys.json;
+# Grill Sort > SDK > Apply iKame SDK Settings writes them into the files below.
+/Secrets/
+/Assets/google-services.json
+/Assets/google-services.json.meta
+/Assets/MaxSdk/Resources/AppLovinSettings.asset
+/Assets/MaxSdk/Resources/AppLovinSettings.asset.meta
+/Assets/_IKame/Resources/IKameSetting.asset
+/Assets/_IKame/Resources/IKameSetting.asset.meta
+/Assets/Plugins/Android/FirebaseApp.androidlib/
+/Assets/StreamingAssets/google-services-desktop.json
+/Assets/StreamingAssets/google-services-desktop.json.meta
+
+# EDM copies Firebase Android libraries here on every resolve (Assets > External Dependency Manager > Android Resolver)
+/Assets/GeneratedLocalRepo/
+/Assets/GeneratedLocalRepo.meta

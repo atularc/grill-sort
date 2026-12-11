@@ -1,0 +1,13 @@
+<!--
+  Managed stripping is High for the game (GrillSortSetup). The iKame SDK finds its services through reflection
+  (EventBus / ServiceLocator / SdkDebugger: Assembly.GetTypes + Activator.CreateInstance), so stripping could remove
+  them silently in release builds. Keep the SDK and its ad / attribution layers whole. Firebase ships its own link.xml.
+-->
+<linker>
+  <assembly fullname="IKame" preserve="all"/>
+  <assembly fullname="IKame.Adjust" preserve="all"/>
+  <assembly fullname="IKame.Advertisement" preserve="all"/>
+  <assembly fullname="IKame.Firebase" preserve="all"/>
+  <assembly fullname="AdjustSdk.Scripts" preserve="all"/>
+  <assembly fullname="MaxSdk.Scripts" preserve="all"/>
+</linker>

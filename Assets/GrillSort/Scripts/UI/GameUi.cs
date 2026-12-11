@@ -177,16 +177,24 @@ namespace GrillSort
         public CanvasGroup cheatPanel;
         public Button cheatClose, cheatMusic, cheatSfx, cheatHideUi, cheatAds, cheatLevelGo, cheatLevelPrev, cheatLevelNext,
             cheatMode, cheatUnlock, cheatCoins, cheatBoosters, cheatFacePrev, cheatFaceNext,
-            cheatBgGame, cheatBgColour, cheatBgImage, cheatHexApply, cheatPathLoad, cheatAutoPlay, cheatRestart;
+            cheatBgGame, cheatBgColour, cheatBgImage, cheatHexApply, cheatPathLoad, cheatAutoPlay, cheatRestart,
+            cheatWin, cheatUpdatePopup, cheatSdkDebugger, cheatGateOk, cheatGateCancel, pauseTitleTap;
         public TMP_Text cheatMusicText, cheatSfxText, cheatHideUiText, cheatAdsText, cheatModeText, cheatFaceText,
             cheatStatus;
         public Image cheatBgGameImg, cheatBgColourImg, cheatBgImageImg;
-        public TMP_InputField cheatLevelInput, cheatHexInput, cheatPathInput;
+        public TMP_InputField cheatLevelInput, cheatHexInput, cheatPathInput, cheatGateInput;
+        /// <summary>Phones: the password asked before the debug menu opens (iKame cheat spec).</summary>
+        public CanvasGroup cheatGate;
 
         [Header("Message popup")]
         public CanvasGroup messagePopup;
         public RectTransform messagePanel;
         public TMP_Text messageTitle, messageBody;
         public Button messageOk;
+
+        [Header("Force update (iKame Remote Config min_version_code)")]
+        public CanvasGroup updatePopup;
+        public RectTransform updatePanel;
+        public Button updateNow, updateLater;
     }
 }

@@ -30,11 +30,46 @@ MonoBehaviour:
     m_Compliance:
       m_Status: 0
       m_Violations: []
-  m_UserSelectedRegistryName: 
+  - m_Id: scoped:project:AppLovin MAX Unity
+    m_Name: AppLovin MAX Unity
+    m_Url: https://unity.packages.applovin.com
+    m_Scopes:
+    - com.applovin.mediation
+    m_IsDefault: 0
+    m_Capabilities: 0
+    m_ConfigSource: 4
+    m_Compliance:
+      m_Status: 0
+      m_Violations: []
+  - m_Id: scoped:project:OpenUPM
+    m_Name: OpenUPM
+    m_Url: https://package.openupm.com
+    m_Scopes:
+    - com.google
+    - com.adjust.sdk
+    m_IsDefault: 0
+    m_Capabilities: 0
+    m_ConfigSource: 4
+    m_Compliance:
+      m_Status: 0
+      m_Violations: []
+  - m_Id: scoped:project:iKame SDK
+    m_Name: iKame SDK
+    m_Url: https://publishing.ikameglobal.com
+    m_Scopes:
+    - com.ikame
+    - com.google.firebase
+    m_IsDefault: 0
+    m_Capabilities: 0
+    m_ConfigSource: 4
+    m_Compliance:
+      m_Status: 0
+      m_Violations: []
+  m_UserSelectedRegistryName: AppLovin MAX Unity
   m_UserAddingNewScopedRegistry: 0
   m_RegistryInfoDraft:
     m_Modified: 0
     m_ErrorMessage: 
-    m_UserModificationsInstanceId: -902
-    m_OriginalInstanceId: -904
+    m_UserModificationsInstanceId: -900
+    m_OriginalInstanceId: -902
   m_LoadAssets: 0

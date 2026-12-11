@@ -270,6 +270,7 @@ namespace GrillSort
             Click();
             int before = SaveData.Coins;
             SaveData.Coins -= DecorCost[i];
+            Sdk.Coins(-DecorCost[i], "purchase_decor_" + i);
             _shownCoins = SaveData.Coins; ui.coinText.text = _shownCoins.ToString("N0");
             SaveData.Decor |= 1 << i;
             ClosePopup(ui.decorPopup);
@@ -375,8 +376,8 @@ namespace GrillSort
             int i = SaveData.DailyIndex;
             var r = DailyRewards[i];
             int before = SaveData.Coins;
-            if (r.booster < 0) SaveData.Coins += r.coins;
-            else SaveData.SetBooster(r.booster, SaveData.Booster(r.booster) + r.count);
+            if (r.booster < 0) { SaveData.Coins += r.coins; Sdk.Coins(r.coins, "daily_reward", Sdk.GiftIn); }
+            else { SaveData.SetBooster(r.booster, SaveData.Booster(r.booster) + r.count); Sdk.BoosterIn(BoosterPlacement[r.booster], r.count, "daily_reward"); }
             SaveData.DailyLast = SaveData.Today;
             SaveData.DailyIndex = (i + 1) % DailyRewards.Length;
             _shownCoins = SaveData.Coins; ui.coinText.text = _shownCoins.ToString("N0");

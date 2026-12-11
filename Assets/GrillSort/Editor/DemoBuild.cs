@@ -25,7 +25,7 @@ namespace GrillSort.EditorTools
             if (Directory.Exists(staleData)) Directory.Delete(staleData, true);
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { Scene }, locationPathName = "Build/Sizzle Streak Sort.apk",
+                scenes = new[] { IKameSdkSetup.PreloadScene, Scene }, locationPathName = "Build/Sizzle Streak Sort.apk",
                 target = BuildTarget.Android, options = BuildOptions.CompressWithLz4HC,
             });
             Debug.Log($"[GameBuild] {report.summary.result}: Build/Sizzle Streak Sort.apk ({report.summary.totalSize / (1024 * 1024)} MB, {report.summary.totalErrors} errors)");
@@ -66,7 +66,7 @@ namespace GrillSort.EditorTools
             {
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
-                    scenes = new[] { Scene }, locationPathName = outPath, target = BuildTarget.Android, options = BuildOptions.None,
+                    scenes = new[] { IKameSdkSetup.PreloadScene, Scene }, locationPathName = outPath, target = BuildTarget.Android, options = BuildOptions.None,
                 });
                 bool ok = report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded;
                 if (!ok) { PlayerSettings.Android.bundleVersionCode = oldCode; PlayerSettings.bundleVersion = oldName; }
@@ -74,6 +74,45 @@ namespace GrillSort.EditorTools
                 Debug.Log($"[StoreAab] {report.summary.result}: {outPath} ({report.summary.totalSize / (1024 * 1024)} MB, {report.summary.totalErrors} errors), version {(ok ? name : oldName)} code {(ok ? code : oldCode)}");
             }
             finally { EditorUserBuildSettings.buildAppBundle = oldAab; }
+        }
+
+        /// <summary>
+        /// Test APK with the iKame SDK (PreloadScene + Game), signed with Unity's debug key so no keystore password is needed:
+        /// proves Gradle builds every SDK / ad network library and lets QA sideload it. Not for Play Console (wrong key), and
+        /// the SDK sends no tracking from a sideloaded install (its anti-cheat; the SDK debugger can bypass it). The version is
+        /// not changed and the custom-keystore setting is restored afterwards.
+        /// </summary>
+        [MenuItem("Grill Sort/SDK/Build SDK Test APK (debug key)")]
+        public static void BuildSdkTestApk()
+        {
+            if (EditorApplication.isPlaying) { Debug.LogError("[SdkTestApk] stop Play mode first"); return; }
+            var scene = EditorSceneManager.OpenScene(Scene);
+            var gc = Object.FindFirstObjectByType<GameController>();
+            gc.tierDemo = false; gc.useTestLevel = false; gc.homeScreen = false;
+            EditorUtility.SetDirty(gc);
+            EditorSceneManager.SaveScene(scene);
+            Directory.CreateDirectory("Build");
+            const string staleData = "Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/assets/bin/Data";
+            if (Directory.Exists(staleData)) Directory.Delete(staleData, true);
+            bool oldKs = PlayerSettings.Android.useCustomKeystore, oldAab = EditorUserBuildSettings.buildAppBundle;
+            PlayerSettings.Android.useCustomKeystore = false;
+            EditorUserBuildSettings.buildAppBundle = false;
+            const string outPath = "Build/Sizzle Streak Sort - SDK test (debug key).apk";
+            try
+            {
+                var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = new[] { IKameSdkSetup.PreloadScene, Scene }, locationPathName = outPath,
+                    target = BuildTarget.Android, options = BuildOptions.None,
+                });
+                Debug.Log($"[SdkTestApk] {report.summary.result}: {outPath} ({report.summary.totalSize / (1024 * 1024)} MB, {report.summary.totalErrors} errors, {report.summary.totalTime.TotalMinutes:F1} min)");
+            }
+            finally
+            {
+                PlayerSettings.Android.useCustomKeystore = oldKs;
+                EditorUserBuildSettings.buildAppBundle = oldAab;
+                AssetDatabase.SaveAssets();
+            }
         }
 
         [MenuItem("Grill Sort/Build 5 Tier Demo APK")]
@@ -96,7 +135,7 @@ namespace GrillSort.EditorTools
                 if (Directory.Exists(staleData)) Directory.Delete(staleData, true);
                 var opts = new BuildPlayerOptions
                 {
-                    scenes = new[] { Scene },
+                    scenes = new[] { IKameSdkSetup.PreloadScene, Scene },
                     locationPathName = Out,
                     target = BuildTarget.Android,
                     options = BuildOptions.CompressWithLz4HC,   // same packed data as the earlier APKs (None left it loose)

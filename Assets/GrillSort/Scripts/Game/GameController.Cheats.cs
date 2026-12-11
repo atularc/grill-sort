@@ -3,18 +3,21 @@ using UnityEngine;
 namespace GrillSort
 {
     /// <summary>
-    /// PC creative build (iKame, Workspace > "PC Build" tab, 2026-12-09): a Windows .exe for recording ads, not for release.
-    /// F12 opens a cheat menu: music / SFX on/off, hide all UI, ads off, level select, game mode, unlock all, +1,000,000
-    /// coins, +boosters, swap the customers live, custom background (hex colour, e.g. #00FF00 green screen,
-    /// or a local .png/.jpg). The window is portrait, Alt+Enter toggles fullscreen, the mouse stays inside the window.
-    ///
-    /// Everything here compiles ONLY for desktop players and the Editor (UNITY_STANDALONE || UNITY_EDITOR): Android and
-    /// iOS builds get the empty stubs at the bottom, and the panel stays an inactive object in their scene.
-    /// The panel and the custom background are authored by GrillSortSetup.BuildCheatPanel, like every other popup.
+    /// Cheat / debug menu, one panel for two uses:
+    /// <list type="bullet">
+    /// <item>PC creative build (iKame Workspace > "PC Build" tab, 2026-12-09): a Windows .exe for recording ads. F12 opens
+    /// it: music / SFX, hide all UI, ads off, level select, game mode, unlock all, +1,000,000 coins, +boosters, swap the
+    /// customers, custom background (hex colour, e.g. #00FF00 green screen, or a local .png/.jpg). The window is portrait,
+    /// Alt+Enter toggles fullscreen, the mouse stays inside the window.</item>
+    /// <item>Phones (iKame "Technical Specifications: In-Game Debug &amp; Cheat Menu", 2026-12-11): off at every launch,
+    /// opened by tapping the Settings title 8 times (away from the screen corners) and the password 20252026. Required:
+    /// Win Level, Next Level, Change Level, Add Currency, No Ads (all ads, the SDK's included); the SDK debugger shows the
+    /// tokens and the test / production state (iKame QA checklist).</item>
+    /// </list>
+    /// The panel, the password gate and the custom background are authored by GrillSortSetup.BuildCheatPanel.
     /// </summary>
     public sealed partial class GameController
     {
-#if UNITY_STANDALONE || UNITY_EDITOR
         enum BgMode { Game, Colour, Image }
 
         bool _cheatOpen, _uiHidden, _adsOff;
@@ -33,7 +36,14 @@ namespace GrillSort
             public void ShowInterstitial(string placement, System.Action done) => done?.Invoke();
         }
 
-        static bool DesktopPlayer => !Application.isEditor;
+        static bool DesktopPlayer => !Application.isEditor && !Application.isMobilePlatform;
+
+        /// <summary>iKame cheat spec: tap "Setting" 8 times, then the password.</summary>
+        const int GateTaps = 8;
+        const float GateTapWindow = 4f;   // seconds for all 8 taps
+        const string GatePassword = "20252026";
+        int _gateTaps;
+        float _gateFirstTap;
 
         void InitCheats()
         {
@@ -88,6 +98,49 @@ namespace GrillSort
             ui.cheatPathLoad.onClick.AddListener(() => { if (LoadBgFile()) { _bgMode = BgMode.Image; ApplyBackground(); } RefreshCheats(); });
             ui.cheatAutoPlay.onClick.AddListener(() => { ShowCheats(false); StartAutoPlayLevels(1); });
             ui.cheatRestart.onClick.AddListener(() => CheatLoad(_levelNumber));
+            // spec "Win Level": wins the level now (the win screen, rewards and the next level as usual)
+            if (ui.cheatWin != null) ui.cheatWin.onClick.AddListener(() =>
+            {
+                if (_won || _autoPlay) { Status("The level is already won"); return; }
+                ShowCheats(false);
+                StopHint();
+                StartCoroutine(Win());
+            });
+            // QA "Force Update" check without touching Remote Config: shows the popup this build would show
+            if (ui.cheatUpdatePopup != null) ui.cheatUpdatePopup.onClick.AddListener(() =>
+            {
+                ShowCheats(false);
+                // the toast shows what the real check sees (Remote Config value vs. this build)
+                Toast($"min_version_code {Sdk.RemoteInt(Sdk.MinVersionKey, 0)} / build {Sdk.VersionCode} / fetched {Sdk.RemoteConfigReady}", 4f);
+                ShowUpdatePopup();
+            });
+            if (ui.cheatSdkDebugger != null) ui.cheatSdkDebugger.onClick.AddListener(() =>
+            {
+                if (!Sdk.Live) { Status("The iKame SDK runs only in phone builds (started by its PreloadScene)"); return; }
+                ShowCheats(false);
+                IKame.SdkDebugger.Show();
+            });
+
+            // phones: 8 taps on the Settings title open the password gate (the menu itself stays off until then)
+            if (ui.pauseTitleTap != null) ui.pauseTitleTap.onClick.AddListener(() =>
+            {
+                if (_gateTaps == 0 || Time.unscaledTime - _gateFirstTap > GateTapWindow) { _gateTaps = 0; _gateFirstTap = Time.unscaledTime; }
+                if (++_gateTaps < GateTaps) return;
+                _gateTaps = 0;
+                ClosePopup(ui.pausePopup);
+                ShowGate(true);
+            });
+            if (ui.cheatGate != null)
+            {
+                HidePopupNow(ui.cheatGate);
+                ui.cheatGateCancel.onClick.AddListener(() => ShowGate(false));
+                ui.cheatGateOk.onClick.AddListener(() =>
+                {
+                    if (ui.cheatGateInput.text.Trim() != GatePassword) { ui.cheatGateInput.text = ""; Shake(ui.cheatGateOk.transform); return; }
+                    ShowGate(false);
+                    ShowCheats(true);
+                });
+            }
 
             ui.cheatHexInput.text = "#00FF00";
             if (DesktopPlayer)
@@ -97,10 +150,21 @@ namespace GrillSort
             }
         }
 
+        void ShowGate(bool on)
+        {
+            if (!on) { HidePopupNow(ui.cheatGate); return; }
+            ui.cheatGateInput.text = "";
+            ui.cheatGate.gameObject.SetActive(true);
+            ui.cheatGate.alpha = 1f; ui.cheatGate.blocksRaycasts = true; ui.cheatGate.interactable = true;
+        }
+
+        /// <summary>Spec "No Ads": no ad at all (the SDK's interstitial and banner too); rewarded ads pay at once.</summary>
         void SetAdsOff(bool off)
         {
             _adsOff = off;
+            Sdk.AdsOff = off;
             Services.Ads = off ? new NoAds() : _realAds;
+            if (off) Sdk.HideBanner(); else Sdk.ShowBanner();
             ApplyUiVisibility();
         }
 
@@ -170,7 +234,8 @@ namespace GrillSort
         void ApplyUiVisibility()
         {
             if (ui.layout != null && ui.layout.safeArea != null) ui.layout.safeArea.gameObject.SetActive(!_uiHidden);   // HUD, boosters, tips, toasts
-            if (ui.banner != null) ui.banner.gameObject.SetActive(!_uiHidden && !_adsOff);
+            // the placeholder strip only where the SDK's real banner doesn't run (Editor / PC)
+            if (ui.banner != null) ui.banner.gameObject.SetActive(!_uiHidden && !_adsOff && !Sdk.Live);
             if (ui.handLayer != null) ui.handLayer.gameObject.SetActive(!_uiHidden);
         }
 
@@ -278,12 +343,5 @@ namespace GrillSort
         }
 
         int FaceOverride => _faceOverride;
-#else
-        // phones: no cheat menu, nothing runs
-        void InitCheats() { }
-        void UpdateCheats() { }
-        void CheatsAfterLoad() { }
-        int FaceOverride => -1;
-#endif
     }
 }

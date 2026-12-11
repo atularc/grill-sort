@@ -366,6 +366,46 @@ Goal: a playable portrait prototype that looks like `Docs/Mockups/Grill-Sort-Moc
 
 ---
 
+## iKame SDK (branch `sdk-integration`, 2026-12-11)
+
+Followed iKame's Workspace sheet (tab "SDK + Task") + "IKame SDK Documentation v4.2.x" + cheat-menu spec + QA checklist +
+tracking plan (all downloaded to `Research/Slack/sdk/`, git-ignored).
+- **Packages** (installed by iKame's Initializer, then the Initializer was REMOVED: its fake GUIDs collide with
+  com.ikame.core and froze Unity in a reimport loop; the installer stays in `Research/Slack/sdk/iKameSDK.unitypackage` for
+  updates): com.ikame.core 4.2.3, Firebase app/analytics/crashlytics/remote-config 13.17.0, MAX 8.6.4 (AppLovin SDK
+  13.6.3) + 13 adapters, Adjust 5.6, EDM 1.2.186.
+- **Keys never go in git (public repo):** `Secrets/ikame_sdk_keys.json` + `Secrets/google-services.json` (git-ignored) ->
+  `Grill Sort > SDK > Apply iKame SDK Settings` (`Editor/IKameSdkSetup.cs`) writes the AppLovin key, AdMob App ID, MAX
+  consent flow + privacy URL, IKame Setting (MAX ids, Adjust app/IAP token, Production) and `Assets/google-services.json`,
+  all git-ignored. Every Android build runs it by itself when `Secrets/` is present (`Editor/AndroidBuildAutoFix.cs`);
+  without `Secrets/` the build still succeeds, only MAX logs "SDK key is empty". The sheet's "Paid Ad Impression" / "Subscribe" Adjust tokens have no field
+  in SDK 4.2.3 (asked iKame).
+- **Scenes:** the SDK's PreloadScene first (it starts the SDK, then loads build index 1 = Game). Run Full Setup and the
+  Android build scripts keep that order; the PC build stays Game-only (no SDK there).
+- **Code:** `Scripts/Services/Sdk.cs` is the only door to the SDK (ads, level/booster/currency/UI/loading tracking, user
+  properties, segment-gated ad buttons). `Sdk.Live` = the SDK's services exist; false in the Editor (Game scene opened
+  directly) and on PC, where every call does nothing. Editor SDK test: in Play mode instantiate
+  `Packages/com.ikame.core/IKameSDK.prefab` (package scenes can't be opened); never save it into a scene.
+- **Fresh clone builds with no clicks** (tested 2026-12-11 by deleting every git-ignored file): `AndroidBuildAutoFix`
+  resolves the Android libraries if `Assets/GeneratedLocalRepo` is missing, applies the keys, and escapes spaces in the
+  generated Gradle `file:///` paths (the project path has spaces; EDM's own path setting is left at its machine-independent
+  default, so no computer's path is committed).
+- **Build fixes needed for Android:** Active Input Handling = Both (the SDK debugger's gesture detector uses the old Input
+  class every frame); `android.uniquePackageNames=false`
+  in `Plugins/Android/gradleTemplate.properties` (Pangle ships two `com.bytedance` libraries); `Assets/GrillSort/link.xml`
+  keeps the SDK assemblies (stripping is High); `Assets/Plugins/Android/AndroidManifest.xml` (Unity's GameActivity template +
+  Adjust's 4 permissions) so Adjust's build step finds a manifest instead of looking for its old Assets/Adjust template.
+- **Phone cheat menu:** tap the Settings popup title 8 times + password 20252026 (iKame spec). Win Level, Next / Change
+  Level, +coins, No Ads (SDK ads too), SDK Debugger.
+- **Force update** (Aaron 2026-12-11): Remote Config `min_version_code` (a version code) > this build's Android
+  versionCode -> `UpdatePopup` ("Update" = Play Store page, "Later" = skip; skippable until iKame says otherwise).
+  Checked once per launch after Remote Config fetches (`GameController.CheckForceUpdate`, `Sdk.RemoteInt/VersionCode`).
+  Cheat menu Test row: "Update Popup" shows it on demand. Banner: `KeepBanner` re-asks every 2 s (MAX ignores a
+  ShowBanner before it has started). One-button popups centre the remaining button (win x2 / stuck ad hidden).
+  Gradle heap 6 GB in `gradleTemplate.properties` (AppLovin Ad Review ran out of 4 GB).
+- Test APK (debug key, no version bump): `Grill Sort > SDK > Build SDK Test APK`. The SDK sends no tracking from
+  sideloaded installs (its anti-cheat); install from Play internal testing to see events.
+
 ## Current state of the prototype
 
 **Update 2026-12-07: Aaron's 3 notes (Slack) done, not committed.**
