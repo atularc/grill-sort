@@ -140,7 +140,7 @@ namespace GrillSort
             ui.pauseRestore.onClick.AddListener(() =>
             {
                 Click();
-                Services.Iap.Restore(ok => ShowMessage("Restore Purchases", ok ? "Your purchases are back!" : "There was nothing to restore."));
+                Services.Iap.Restore(ok => ShowMessage("Restore", ok ? "Your purchases are back!" : "There was nothing to restore."));
             });
             ui.pauseRestart.onClick.AddListener(() => { Click(); ClosePopup(ui.pausePopup); Sdk.UiClick("button_restart", "settings_popup"); LeaveLevel(true, null); });
             // v2.1 settings: on/off tiles (Skewer Jam). Off = volume 0; on = the default level back.
@@ -341,7 +341,6 @@ namespace GrillSort
             audioManager.SetAmbience(art.sizzleLoop, false);
             ui.loadingLogo.localScale = Vector3.zero; ui.loadingMascot.localScale = Vector3.zero;
             ui.loadingBarFill.gameObject.SetActive(false);
-            ui.loadingText.text = "0%";
             yield return Tween.Fade(L, 1f, .3f);
             _loadingScreen = true;
             LoadLevel(next);   // behind the screen; the intro waits for _loadingScreen
@@ -367,13 +366,18 @@ namespace GrillSort
             yield return new WaitForSeconds(.15f / speed);
             // silent loading screen (user 2026-12-05): audioManager.Play(art.pop, .8f, .85f);
             StartCoroutine(Tween.Run(.5f / speed, k => GrillView.SetAlpha(ui.loadingRays, k * .22f)));
-            StartCoroutine(Tween.Run(.55f / speed, k =>
+            if (HasLogoParts)
+                yield return LogoBuild(speed);   // Foodie Fever-style build-up: backing, letters, words, foods
+            else
             {
-                float s = Ease.OutBack(k, 2.2f);
-                float sq = Mathf.Sin(k * Mathf.PI * 2f) * .08f * (1f - k);   // squash and stretch as it lands
-                logo.localScale = new Vector3(s * (1f + sq), s * (1f - sq), 1f);
-            }));
-            yield return new WaitForSeconds(.45f / speed);
+                StartCoroutine(Tween.Run(.55f / speed, k =>
+                {
+                    float s = Ease.OutBack(k, 2.2f);
+                    float sq = Mathf.Sin(k * Mathf.PI * 2f) * .08f * (1f - k);   // squash and stretch as it lands
+                    logo.localScale = new Vector3(s * (1f + sq), s * (1f - sq), 1f);
+                }));
+                yield return new WaitForSeconds(.45f / speed);
+            }
             // silent loading screen (user 2026-12-05): audioManager.Play(art.pop, .7f, 1.25f);
             StartCoroutine(Tween.Run(.4f / speed, k => { float s = Ease.OutBack(k, 2.5f); mascot.localScale = new Vector3(s, s, 1f); }));
             yield return new WaitForSeconds(.4f / speed);
@@ -388,10 +392,8 @@ namespace GrillSort
                 float p = Ease.InOutCubic(Mathf.Clamp01(t / dur));
                 ui.loadingBarFill.gameObject.SetActive(p > .02f);
                 ui.loadingBarFill.sizeDelta = new Vector2(Mathf.Lerp(minW, ui.loadingBarMax, p), ui.loadingBarFill.sizeDelta.y);
-                ui.loadingText.text = Mathf.RoundToInt(p * 100f) + "%";   // v2 (Skewer Jam): the percentage inside the bar
                 yield return null;
             }
-            ui.loadingText.text = "100%";
             yield return new WaitForSeconds(.35f / speed);
             // force update (Google's in-app update guidance: check at launch, before play): the app's first loading
             // screen holds at 100% until Remote Config says (6 s at most), and the update popup opens over it. The
@@ -427,6 +429,98 @@ namespace GrillSort
             L.gameObject.SetActive(false);
             mascot.anchoredPosition = mascotHome; mascot.localRotation = Quaternion.identity;
             logo.localScale = Vector3.one; logo.localRotation = Quaternion.identity;
+            ResetLogoParts(1f);
+        }
+
+        // ---- the loading logo, built up piece by piece (user 2026-12-13, after Foodie Fever's: "this part animates
+        // good, not ours"): the backing pops, SIZZLE jumps up letter by letter, the whole word wobbles, STREAK slams in
+        // from big, the SORT foods drop onto the skewer one by one, then the logo gives one rubbery squash.
+        bool HasLogoParts => ui.loadingLogoParts != null && ui.loadingLogoParts.Length > 0;
+        Vector2[] _logoHome;
+
+        void ResetLogoParts(float scale)
+        {
+            if (!HasLogoParts) return;
+            if (_logoHome == null)
+            {
+                _logoHome = new Vector2[ui.loadingLogoParts.Length];
+                for (int i = 0; i < _logoHome.Length; i++) _logoHome[i] = ui.loadingLogoParts[i].anchoredPosition;
+            }
+            for (int i = 0; i < _logoHome.Length; i++)
+            {
+                var rt = ui.loadingLogoParts[i];
+                rt.anchoredPosition = _logoHome[i]; rt.localRotation = Quaternion.identity;
+                rt.localScale = Vector3.one * scale;
+                var g = rt.GetComponent<Graphic>(); var c = g.color; c.a = 1f; g.color = c;
+            }
+        }
+
+        IEnumerator LogoBuild(float speed)
+        {
+            var logo = ui.loadingLogo; var parts = ui.loadingLogoParts; var rows = ui.loadingLogoRows;
+            ResetLogoParts(0f);
+            float T(float x) => x / speed;
+            // 1. the backing pops in with a squash
+            StartCoroutine(Tween.Run(T(.38f), k =>
+            {
+                float s = Ease.OutBack(k, 2.2f);
+                float sq = Mathf.Sin(k * Mathf.PI * 2f) * .07f * (1f - k);
+                logo.localScale = new Vector3(s * (1f + sq), s * (1f - sq), 1f);
+            }));
+            int[] idx = new int[3];
+            for (int i = 0; i < parts.Length; i++)
+            {
+                int row = rows[i], j = idx[row]++;
+                var rt = parts[i]; var home = _logoHome[i];
+                if (row == 0)
+                {
+                    // 2. SIZZLE: each letter jumps up off the plate, turning upright, with an overshoot
+                    float tilt = (j % 2 == 0 ? -1f : 1f) * 14f;
+                    StartCoroutine(Tween.Delay(T(.22f + .075f * j), () => StartCoroutine(Tween.Run(T(.34f), k =>
+                    {
+                        float s = Ease.OutBack(k, 2.8f);
+                        rt.localScale = new Vector3(s, s, 1f);
+                        rt.anchoredPosition = home + new Vector2(0f, -70f * (1f - Ease.OutCubic(k)));
+                        rt.localRotation = Quaternion.Euler(0f, 0f, tilt * (1f - Ease.OutCubic(k)));
+                    }))));
+                }
+                else if (row == 1)
+                {
+                    // 3. STREAK slams in from big, fading in fast
+                    var g = rt.GetComponent<Graphic>();
+                    StartCoroutine(Tween.Delay(T(.78f + .045f * j), () => StartCoroutine(Tween.Run(T(.3f), k =>
+                    {
+                        float s = Mathf.LerpUnclamped(2f, 1f, Ease.OutBack(k, 1.6f));
+                        rt.localScale = new Vector3(s, s, 1f);
+                        var c = g.color; c.a = Mathf.Clamp01(k * 3f); g.color = c;
+                    }))));
+                }
+                else
+                {
+                    // 4. the foods drop onto the skewer with a bounce and a squash as they land
+                    StartCoroutine(Tween.Delay(T(1.08f + .1f * j), () => StartCoroutine(Tween.Run(T(.42f), k =>
+                    {
+                        float drop = 1f - Ease.OutBack(Mathf.Clamp01(k / .7f), 2.4f);
+                        rt.anchoredPosition = home + new Vector2(0f, 150f * drop);
+                        float land = k < .55f ? 0f : Mathf.Sin((k - .55f) / .45f * Mathf.PI) * .12f;
+                        float s = Mathf.Clamp01(k * 4f);
+                        rt.localScale = new Vector3(s * (1f + land), s * (1f - land), 1f);
+                    }))));
+                }
+            }
+            // the whole SIZZLE word wobbles once its letters are in
+            StartCoroutine(Tween.Delay(T(.95f), () => StartCoroutine(Tween.Run(T(.4f), k =>
+            {
+                logo.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(k * Mathf.PI * 2f) * 3.5f * (1f - k));
+            }))));
+            yield return new WaitForSeconds(T(1.65f));
+            // 5. one rubbery squash of the finished logo
+            yield return Tween.Run(T(.28f), k =>
+            {
+                float sq = Mathf.Sin(k * Mathf.PI * 2f) * .05f * (1f - k);
+                logo.localScale = new Vector3(1f + sq, 1f - sq, 1f);
+            });
+            ResetLogoParts(1f);
         }
 
         /// <summary>While loading: the logo breathes and sways a little, the mascot bounces and waves.</summary>
@@ -439,6 +533,12 @@ namespace GrillSort
                 float b = 1f + Mathf.Sin(t * 2.6f) * .025f;
                 logo.localScale = new Vector3(b, b, 1f);
                 logo.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 1.4f) * 1.5f);
+                if (HasLogoParts && _logoHome != null)
+                    for (int i = 0; i < ui.loadingLogoParts.Length; i++)   // a slow wave runs through the letters / foods
+                    {
+                        float w = Mathf.Sin(t * 3.2f - _logoHome[i].x * .012f);
+                        ui.loadingLogoParts[i].anchoredPosition = _logoHome[i] + new Vector2(0f, w * (ui.loadingLogoRows[i] == 2 ? 3f : 4.5f));
+                    }
                 float hop = Mathf.Abs(Mathf.Sin(t * 4.2f));
                 mascot.anchoredPosition = mascotHome + new Vector2(0f, hop * 34f);
                 float sq = (1f - hop) * .08f;   // squash on landing
@@ -470,10 +570,22 @@ namespace GrillSort
             for (int i = 0; i < st.Length; i++) stHome[i] = st[i].rectTransform.anchoredPosition;
             for (int i = 0; i < em.Length; i++) emHome[i] = em[i].rectTransform.anchoredPosition;
             var rays = ui.loadingRays.rectTransform;
+            // snow (2026-12-13): each flake falls the full height of the art in 6-10 s with a slow sway, then starts over
+            var sn = ui.loadingSnow ?? new Image[0];
+            var snHome = new Vector2[sn.Length];
+            for (int i = 0; i < sn.Length; i++) snHome[i] = sn[i].rectTransform.anchoredPosition;
+            float artH = ui.loadingBg.rectTransform.rect.height;
             float t = 0f;
             while (true)
             {
                 t += Time.deltaTime;
+                for (int i = 0; i < sn.Length; i++)
+                {
+                    float ph = (t / (6f + (i % 5)) + i * .173f) % 1f;
+                    sn[i].rectTransform.anchoredPosition = snHome[i] + new Vector2(Mathf.Sin(t * .8f + i * 1.7f) * 24f, -ph * artH);
+                    float fade = Mathf.Min(1f, Mathf.Min(ph, 1f - ph) * 6f);
+                    GrillView.SetAlpha(sn[i], fade * (.55f + (i % 3) * .15f));
+                }
                 rays.localRotation = Quaternion.Euler(0f, 0f, -t * 10f);
                 for (int i = 0; i < st.Length; i++)
                 {
@@ -2068,7 +2180,7 @@ namespace GrillSort
                 StartCoroutine(Tween.Delay(.3f, () =>
                 {
                     LoadLevel(1);
-                    ShowMessage("Demo complete!", "That's all 5 tiers: Easy, Medium, Hard, Very Hard and Super Hard.\nThanks for playing!");
+                    ShowMessage("All Done!", "That's all 5 tiers: Easy, Medium, Hard, Very Hard and Super Hard.\nThanks for playing!");
                 }));
                 yield break;
             }
@@ -2078,7 +2190,7 @@ namespace GrillSort
                 StartCoroutine(Tween.Delay(.3f, () =>
                 {
                     LoadLevel(1);
-                    ShowMessage("Demo complete!", "Thanks for playing the first 10 levels.\nThe full game has many more.");
+                    ShowMessage("All Done!", "Thanks for playing the first 10 levels.\nThe full game has many more.");
                 }));
                 yield break;
             }
@@ -2518,7 +2630,7 @@ namespace GrillSort
             }
             if (ui.stuckReason != null)
                 ui.stuckReason.text = _board.HasAnyMove(moveRule)
-                    ? "These orders can't all be served from here."
+                    ? "These orders can't all be served now."
                     : "No food can move right now.";
             ShowStuckPage(true);
             AllWorried();
@@ -2531,6 +2643,7 @@ namespace GrillSort
             ui.stuckOffer.gameObject.SetActive(offer);
             ui.stuckGiveUp.gameObject.SetActive(!offer);
             ui.stuckTitle.text = offer ? "So Close!" : "Give Up?";
+            FitPlaque(ui.stuckTitle);
             if (ui.stuckReason != null) ui.stuckReason.gameObject.SetActive(offer);
             var rt = offer ? ui.stuckOffer : ui.stuckGiveUp;
             rt.localScale = Vector3.one * .9f;
@@ -2847,13 +2960,17 @@ namespace GrillSort
         bool AnyPopupOpen() => (ui.updatePopup != null && IsOpen(ui.updatePopup)) || IsOpen(ui.winPopup) || IsOpen(ui.pausePopup) || IsOpen(ui.stuckPopup) || IsOpen(ui.messagePopup) || MetaPopupOpen() || (ui.unlockPopup != null && IsOpen(ui.unlockPopup));
         static bool IsOpen(CanvasGroup p) => p.gameObject.activeSelf && p.blocksRaycasts;
 
+        /// <summary>Every S08 popup window is drawn at 0.9 (user 2026-12-13, tried in the Inspector: "we can have this size").
+        /// GrillSortSetup.Popup authors the same scale.</summary>
+        public const float PopupScale = .9f;
+
         void OpenPopup(CanvasGroup p, RectTransform panel)
         {
             p.gameObject.SetActive(true);
             p.alpha = 0f; p.blocksRaycasts = true; p.interactable = true;
             ui.StartCoroutine(Tween.Fade(p, 1f, .2f));
-            panel.localScale = Vector3.one * .6f;
-            ui.StartCoroutine(Tween.Scale(panel, Vector3.one, .35f, t => Ease.OutBack(t)));
+            panel.localScale = Vector3.one * (.6f * PopupScale);
+            ui.StartCoroutine(Tween.Scale(panel, Vector3.one * PopupScale, .35f, t => Ease.OutBack(t)));
         }
 
         void ClosePopup(CanvasGroup p)
@@ -2871,18 +2988,38 @@ namespace GrillSort
 
         static void HidePopupNow(CanvasGroup p) { p.alpha = 0f; p.blocksRaycasts = false; p.interactable = false; p.gameObject.SetActive(false); }
 
+        /// <summary>
+        /// A popup title set at runtime: the plaque behind it (sibling "Header") gets the same rule as in the builder:
+        /// 62.3% of the window, wider for long titles (title width at full size + 130), at most 88% of the window; past
+        /// that the title's auto-size shrinks it (min 80).
+        /// </summary>
+        const float PlaqueW = 598f;
+
+        /// <summary>Every popup keeps the Settings plaque (598 wide); a runtime title shrinks to fit it (TMP autosize).</summary>
+        static void FitPlaque(TMPro.TMP_Text title)
+        {
+            var hdr = title.transform.parent.Find("Header") as RectTransform;
+            if (hdr == null) return;
+            hdr.sizeDelta = new Vector2(PlaqueW, hdr.sizeDelta.y);
+            title.rectTransform.sizeDelta = new Vector2(PlaqueW - 37f, title.rectTransform.sizeDelta.y);
+        }
+
         void ShowMessage(string title, string body)
         {
             ui.messageTitle.text = title;
+            FitPlaque(ui.messageTitle);
             ui.messageBody.text = body;
-            OpenPopup(ui.messagePopup, ui.messagePanel);
+            OpenPopup(ui.messagePopup, ui.messagePanel);   // the body sits in the Settings well (GrillSortSetup.BuildMessagePopup)
         }
 
         float _lastSliderTick;
 
+        bool _contBuilt; Vector2 _contSize, _contPos;
+
         void RefreshPauseTexts()
         {
-            void Tile(Image img, GameObject slash, bool on) { img.sprite = on ? ui.toggleOnSprite : ui.toggleOffSprite; slash.SetActive(!on); }
+            // S08 tiles: each tile keeps its own sprite and an "Off" child (greyed tile + slash) covers it when off
+            void Tile(Image img, GameObject slash, bool on) { if (ui.toggleOnSprite != null) img.sprite = on ? ui.toggleOnSprite : ui.toggleOffSprite; slash.SetActive(!on); }
             Tile(ui.pauseSoundImage, ui.pauseSoundOff, SaveData.SfxVol > 0f);
             Tile(ui.pauseMusicImage, ui.pauseMusicOff, SaveData.MusicVol > 0f);
             Tile(ui.pauseHapticsImage, ui.pauseHapticsOff, SaveData.Haptic);
@@ -2890,11 +3027,13 @@ namespace GrillSort
             // Restore Purchases (a lone half-width button on the right looked odd, user 2026-11-23).
             bool restart = !_homeUp;
             ui.pauseRestart.gameObject.SetActive(restart);
-            var restore = (RectTransform)ui.pauseRestore.transform;
+            // the row geometry comes from Restart (built at x = -(w + gap) / 2), so Continue can take the whole row
+            var rs = (RectTransform)ui.pauseRestart.transform;
             var cont = (RectTransform)ui.pauseResume.transform;
-            float full = restore.sizeDelta.x, half = (full - 24f) / 2f;
-            cont.sizeDelta = new Vector2(restart ? half : full, cont.sizeDelta.y);
-            cont.anchoredPosition = new Vector2(restore.anchoredPosition.x + (restart ? half / 2f + 12f : 0f), cont.anchoredPosition.y);
+            if (!_contBuilt) { _contBuilt = true; _contSize = cont.sizeDelta; _contPos = cont.anchoredPosition; }   // as the builder placed it
+            float half = rs.sizeDelta.x, gap = -2f * rs.anchoredPosition.x - half, full = half * 2f + gap;
+            cont.sizeDelta = restart ? _contSize : new Vector2(full, _contSize.y);
+            cont.anchoredPosition = restart ? _contPos : new Vector2(0f, _contPos.y);
         }
 
         AudioClip CurrentTrack()

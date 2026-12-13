@@ -236,7 +236,7 @@ namespace GrillSort
             OpenPopup(ui.decorPopup, ui.decorPanel);
         }
 
-        static readonly Color32 DecorRowOpen = new Color32(246, 232, 204, 255), DecorRowBuilt = new Color32(222, 238, 196, 255);
+        static readonly Color32 DecorRowOpen = new Color32(238, 220, 186, 255), DecorRowBuilt = new Color32(222, 238, 196, 255);
 
         void RefreshDecorList()
         {
@@ -305,7 +305,7 @@ namespace GrillSort
             _sparkBurst = false;
             RefreshHome(_homeLevel);
             int built = 0; for (int k3 = 0; k3 < ui.homeDecor.Length; k3++) if (SaveData.HasDecor(k3)) built++;
-            if (built == ui.homeDecor.Length) ShowMessage("Stall Complete!", "Your stall looks amazing!\nCustomers love it.");
+            if (built == ui.homeDecor.Length) ShowMessage("Stall Built!", "Your stall looks amazing!\nCustomers love it.");
         }
 
         IEnumerator Burst(Image sp, Vector2 centre, int i)

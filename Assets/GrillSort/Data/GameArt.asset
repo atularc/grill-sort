@@ -260,7 +260,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: edeb0db5314923e438caf8a331e48e1c, type: 3}
   customerNecks:
   - {x: 0.5498, y: 0.3184}
-  - {x: 0.5684, y: 0.2988}
+  - {x: 0.5625, y: 0.3086}
   - {x: 0.5771, y: 0.3281}
   - {x: 0.5244, y: 0.3105}
   - {x: 0.6084, y: 0.3027}
@@ -310,7 +310,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 645785a7169ef784abdbfc8d6aa48e61, type: 3}
   customerBlinkRects:
   - {x: 184, y: 216, z: 153, w: 90}
-  - {x: 178, y: 199, z: 163, w: 99}
+  - {x: 189, y: 217, z: 141, w: 87}
   - {x: 192, y: 244, z: 136, w: 73}
   - {x: 180, y: 209, z: 162, w: 103}
   - {x: 185, y: 223, z: 152, w: 90}
@@ -418,8 +418,8 @@ MonoBehaviour:
   grillHotB: {fileID: 21300000, guid: 58dc310234db2b64d935f95de18e263f, type: 3}
   grillDarkHotA: {fileID: 21300000, guid: f5c200780b881bd49b905c88ebb03e7e, type: 3}
   grillDarkHotB: {fileID: 21300000, guid: 58dc310234db2b64d935f95de18e263f, type: 3}
-  loadingKeyArt: {fileID: 21300000, guid: eca450fc5a09de4428654b85fec304c9, type: 3}
-  logo: {fileID: 21300000, guid: 5dfca4cac11b6c94bb41cb9b27e2fec2, type: 3}
+  loadingKeyArt: {fileID: 21300000, guid: 1d6159461be243d488995d3e617f2c7d, type: 3}
+  logo: {fileID: 21300000, guid: f5d4be1bc840b184a9216ce3aff75d30, type: 3}
   mascot: {fileID: 21300000, guid: d1e8af3b11357b340bf848fc7a3bee2b, type: 3}
   grillHelper: {fileID: 21300000, guid: fb18b8024b331b6469138b94ed1f7de6, type: 3}
   skewer: {fileID: 21300000, guid: 9b38484c52a75ea4b8b128e7cca4cbcc, type: 3}

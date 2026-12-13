@@ -33,7 +33,7 @@ CHIN = {"granny": 460, "ponytail_girl": 474, "curly_lady": 523, "bun_lady": 530,
 CHIN_PAD = 14
 KIND = {"blond_guy": "man", "ponytail_girl": "teen", "hoodie_boy": "teen", "curly_boy": "teen", "bob_girl": "teen",
         "braid_girl": "kid", "ginger_boy": "kid", "pigtails_girl": "kid"}
-SIZE = {"man": (1.1, -14), "woman": (1.0, 0), "teen": (.95, 6), "kid": (.88, 16)}   # eye-spacing factor, eye-line shift
+SIZE = {"man": (.93, -2), "woman": (1.0, 0), "teen": (.95, 6), "kid": (.88, 16)}   # eye-spacing factor, eye-line shift (man was 1.1, -14, then 1.0, -6: user 2026-12-13 found the blond guy too big, twice)
 BOTTOM_ROW = 714   # a clean row of clothes just above the source's bottom edge, repeated downward
 BOTTOM = {"curly_boy": 697}   # striped shirt: repeat a teal row, not the white stripe
 SLOPE_ROWS, SHOULDER_T = 30, 90   # shoulder slope measured over the last 30 source rows; it eases off over ~90 rows

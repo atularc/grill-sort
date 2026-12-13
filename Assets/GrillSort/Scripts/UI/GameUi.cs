@@ -121,8 +121,12 @@ namespace GrillSort
         /// <summary>Full-screen painted scene, cover-fit (sprite set at runtime: theme override or the default key art).</summary>
         public Image loadingBg;
         public RectTransform loadingLogo, loadingMascot;
+        [Tooltip("The logo's letters / foods over its backing (rows: 0 SIZZLE, 1 STREAK, 2 SORT foods), animated in by GameController.LogoBuild")]
+        public RectTransform[] loadingLogoParts; public int[] loadingLogoRows;
         public Image loadingRays;
         public Image[] loadingSteam, loadingEmbers, loadingSparkles;
+        /// <summary>Snow drifting over the winter loading art (2026-12-13).</summary>
+        public Image[] loadingSnow;
         public RectTransform loadingBarFill;
         public float loadingBarMax = 500f;
         public TMP_Text loadingText;

@@ -26,7 +26,7 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _MainTex:
-        m_Texture: {fileID: 6057972330622463644, guid: ea718f13697e852418f20e71b34a762c, type: 2}
+        m_Texture: {fileID: -4485646932686305287, guid: 58e673d693d13294d9b0844586bcc40a, type: 2}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
@@ -65,7 +65,7 @@ Material:
     m_Colors:
     - _ClipRect: {r: -32767, g: -32767, b: 32767, a: 32767}
     - _FaceColor: {r: 1, g: 1, b: 1, a: 1}
-    - _OutlineColor: {r: 0.49411765, g: 0.16470589, b: 0.07058824, a: 1}
-    - _UnderlayColor: {r: 0.49411765, g: 0.16470589, b: 0.07058824, a: 0.8}
+    - _OutlineColor: {r: 0.101960786, g: 0.047058824, b: 0.05490196, a: 1}
+    - _UnderlayColor: {r: 0.101960786, g: 0.047058824, b: 0.05490196, a: 0.8}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

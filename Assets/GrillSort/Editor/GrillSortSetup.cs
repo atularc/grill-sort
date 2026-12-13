@@ -30,6 +30,7 @@ namespace GrillSort.EditorTools
         static readonly Color Cream = new Color32(255, 246, 225, 255);
         static readonly Color Navy = new Color32(28, 46, 104, 255);   // tutorial banner text (like the reference)
 
+        static Material _matS08Title, _matS08Green, _matS08Brown, _matS08Red;
         static Material _matPraise, _matPlain, _matTitleOutline, _matBrownOutline, _matGreenOutline, _matPurpleOutline, _matRedOutline, _matBlueOutline, _matNavyOutline, _matHudOutline;
         static GameArt _art;
 
@@ -77,7 +78,7 @@ namespace GrillSort.EditorTools
                 { Art + "Generated/card_cream.png", new Vector4(72, 72, 72, 72) },
             };
             // v2 kit borders (left, bottom, right, top), written by Tools/ArtPipeline/make_ui_v2.py
-            foreach (var kit in new[] { V2Ui, V2UiRef })
+            foreach (var kit in new[] { V2Ui, V2UiRef, V2UiKit })
             {
                 string bj = Art + kit + "borders.json";
                 if (File.Exists(bj))
@@ -164,8 +165,14 @@ namespace GrillSort.EditorTools
         static float[] QueueX => CustomerView.QueueX;
         public const float QueueBody = 270f;   // queue faces ~60% of the row, a step lower and dimmed (Foodie Fever; user 2026-12-05)
         public const float QueueSink = 30f;
-        /// <summary>Button label size as a share of the button height (popup reference: ~0.38).</summary>
-        const float ButtonFont = .38f;
+        // Popup type scale (user 2026-12-13: "check the theories for the size, check other games"): one modular scale,
+        // ratio 1.25 (major third) from a 46 px body: 37 small (version, links) / 46 body + tile labels / 72 button labels /
+        // 90 titles, the same on every popup. Checked against Foodie Fever's shipped popup (ff2.jpg, cap heights, Fredoka
+        // cap = 0.70 em): body cap 3.6% of the window (ours 3.6%), button cap 31% of the pill (ours 29%), title cap 46% of
+        // a slim ~4:1 plaque (ours 64 / 140). Button labels shrink only to keep 80% of the pill width.
+        const float ButtonFont = 72f / 191f, TypeTitle = 103f, TypeBody = 46f, TypeSmall = 37f;
+        /// <summary>Teal kit text colour on the cream well / turquoise face (mockup labels: near-black navy).</summary>
+        static readonly Color32 PopupInk = new Color32(16, 30, 48, 255);
         /// <summary>Hard start card: centre y (safe-area px from the middle), panel width, the "x2" chip on the band.</summary>
         const float HardCardY = 60f, HardPanelW = 900f, HardCoinsX = 430f;
         /// <summary>Kokoro voice folder under Audio/Voice (af_heart = warm, af_nicole = softer and closer).</summary>
@@ -215,6 +222,11 @@ namespace GrillSort.EditorTools
         // blue panel + cream rim, yellow-orange header tab, red round close (paper clip removed, user 2026-12-05), blue toggle tiles, chunky
         // buttons. Same file names as the v2 kit; popups read it first. Made by Tools/ArtPipeline/make_ui_ref.py.
         const string V2UiRef = V2 + "UI_Ref/";
+        // Popup kit "Teal" (user pick 2026-12-13: "exact like this ... all popups the same", local Qwen-Image mockup
+        // ArtSource/V2/settings_final/S_teal_raw.png, its gingham clip left out): turquoise window, cream rim, coral-red
+        // title plaque, blue toggle tiles in a cream well, green / orange pill buttons. Same file names again; read
+        // before UI_Ref. Made by Tools/ArtPipeline/make_ui_teal.py. (UI_S03, the orange kit, stays on disk unused.)
+        const string V2UiKit = V2 + "UI_S08/";   // S08 mockup cut 1:1 (Tools/ArtPipeline/cut_ui_s08.py); UI_Teal / UI_S03 moved out 2026-12-13 (../GrillSort_removed_2026-12-13)
         // Korean skewer foods drawn over existing food ids (same colour family / look-alike group), so the 50 baked levels,
         // the solver and the level curve stay exactly as they are; the other ids keep their FoodFinal art.
         static readonly Dictionary<string, string> KoreanSkin = new Dictionary<string, string>
@@ -234,7 +246,7 @@ namespace GrillSort.EditorTools
 
         static readonly string[] AtlasFolders = { Art + UiDir, Art + CustomerDir, Art + "VFX/", Art + FoodDir, Art + ShadowDir, Art + RawDir, Art + RawShadowDir, Art + MetaDir,
             Art + FoodOverrides[0].food, Art + FoodOverrides[0].shadow, Art + FoodOverrides[1].food, Art + FoodOverrides[1].shadow,
-            Art + V2Ui, Art + V2UiRef, Art + V2 + "Food/", Art + V2 + "Shadows/", Art + V2 + "Customers5/", Art + V2 + "Customers5Rig/", Art + V2 + "CookFx/", Art + V2 + "CookFx/sear/", Art + V2 + "CookFx/sauce/" };
+            Art + V2Ui, Art + V2UiRef, Art + V2UiKit, Art + V2 + "Food/", Art + V2 + "Shadows/", Art + V2 + "Customers5/", Art + V2 + "Customers5Rig/", Art + V2 + "CookFx/", Art + V2 + "CookFx/sear/", Art + V2 + "CookFx/sauce/" };
         static readonly string[] AtlasFiles = { "foil_wrap.png", "lock_chains_v2.png", "lock_chains_v3.png", "lock_glass_v3.png", "lock_padlock_v3.png", "lock_padlock_v4.png", "badge.png", "disc.png", "rounded.png", BarFill, "bar_track.png", "glow.png", "soft_rect.png", "rays.png", "bar_track_clean.png", "glow_hd.png", "rays_hd.png" };
 
         // Atlased sprites = the ones the last build packed (Data/AtlasedSprites.txt, written by MakeAtlases). Before the
@@ -253,26 +265,34 @@ namespace GrillSort.EditorTools
         // ------------------------------------------------------------------ fonts
         static void MakeFonts()
         {
-            string fa = Root + "Fonts/Fredoka-Bold SDF.asset";
+            // Game font (user 2026-12-13: "use this all over"): M PLUS Rounded 1c Black, the closest free match to the S08
+            // mockup's lettering. SIL Open Font License 1.1 (commercial use and embedding allowed): full font + licence in
+            // ArtSource/Fonts/mplus-rounded/, the shipped file is a Latin-only subset (44 KB, fontTools) + its OFL text.
+            // Its caps are 730/1000 em against Fredoka's 691, so the face is scaled .947: every size in the layout (all
+            // measured with Fredoka) keeps the same cap height. Fredoka-Bold SDF stays on disk, unused.
+            string fa = Root + "Fonts/MPLUSRounded1c-Black SDF.asset";
             var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(fa);
             if (font == null)
             {
-                var ttf = Load<UnityEngine.Font>(Root + "Fonts/Fredoka-Bold.ttf");
+                var ttf = Load<UnityEngine.Font>(Root + "Fonts/MPLUSRounded1c-Black.ttf");
                 font = TMP_FontAsset.CreateFontAsset(ttf, 90, 9, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic, true);
-                font.name = "Fredoka-Bold SDF";
+                font.name = "MPLUSRounded1c-Black SDF";
                 AssetDatabase.CreateAsset(font, fa);
-                font.atlasTextures[0].name = "Fredoka-Bold SDF Atlas";
+                font.atlasTextures[0].name = "MPLUSRounded1c-Black SDF Atlas";
                 AssetDatabase.AddObjectToAsset(font.atlasTextures[0], font);
-                font.material.name = "Fredoka-Bold SDF Material";
+                font.material.name = "MPLUSRounded1c-Black SDF Material";
                 AssetDatabase.AddObjectToAsset(font.material, font);
                 font.TryAddCharacters(" ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,:;!?'\"/+-x()&%#@");
-                EditorUtility.SetDirty(font);
-                AssetDatabase.SaveAssets();
             }
+            var face = font.faceInfo;
+            face.scale = 691f / 730f;
+            font.faceInfo = face;
+            EditorUtility.SetDirty(font);
+            AssetDatabase.SaveAssets();
             UiKit.Font = font;
             _matPlain = font.material;
             _matBrownOutline = FontMat("Fredoka Outline Brown", font, new Color32(78, 38, 16, 255), .22f);
-            _matTitleOutline = FontMat("Fredoka Outline Title", font, new Color32(126, 42, 18, 255), .4f);     // popup titles: thick red-brown, like the reference
+            _matTitleOutline = FontMat("Fredoka Outline Title", font, new Color32(26, 12, 14, 255), .4f);      // popup titles: near-black outline, as on the teal mockup's red plaque
             _matGreenOutline = FontMat("Fredoka Outline Green", font, new Color32(40, 70, 20, 255), .2f);
             _matPurpleOutline = FontMat("Fredoka Outline Purple", font, new Color32(70, 30, 120, 255), .2f);   // v2 praise sticker
             _matPraise = PraiseMat(font);
@@ -280,6 +300,24 @@ namespace GrillSort.EditorTools
             _matBlueOutline = FontMat("Fredoka Outline Blue", font, new Color32(34, 70, 170, 255), .22f);       // v2 win reward amount
             _matHudOutline = FontMat("Fredoka Outline Hud", font, new Color32(28, 12, 6, 255), .3f);           // v2.1 HUD numbers (more depth)
             _matNavyOutline = FontMat("Fredoka Outline Navy", font, new Color32(40, 40, 70, 255), .22f);        // v2 X2..X5 labels
+            // S08 mockup lettering, colours measured on the render: no face dilation (the sizes were measured on the bare glyphs)
+            _matS08Title = S08Mat(FontMat("Fredoka S08 Title", font, new Color32(28, 16, 20, 255), S08TitleOutline), .55f);
+            _matS08Green = S08Mat(FontMat("Fredoka S08 Green", font, new Color32(21, 97, 26, 255), S08BtnOutline), .35f);
+            _matS08Brown = S08Mat(FontMat("Fredoka S08 Brown", font, new Color32(117, 64, 13, 255), S08BtnOutline * .9f), .3f);
+            _matS08Red = S08Mat(FontMat("Fredoka S08 Red", font, new Color32(122, 24, 16, 255), S08BtnOutline), .3f);   // the red pill (make_s08_red.py)
+        }
+
+        const float S08TitleOutline = .32f, S08BtnOutline = .5f;
+
+        static Material S08Mat(Material m, float underlayY)
+        {
+            m.SetFloat("_FaceDilate", m.GetFloat("_OutlineWidth") * .5f);   // TMP draws the outline half inside the glyph: give that half back
+            m.SetFloat("_UnderlayOffsetY", -underlayY);
+            m.SetFloat("_UnderlayDilate", m.GetFloat("_OutlineWidth"));
+            m.SetColor("_UnderlayColor", m.GetColor("_OutlineColor"));
+            m.SetFloat("_UnderlaySoftness", 0f);
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         static Material FontMat(string name, TMP_FontAsset font, Color outline, float width)
@@ -451,9 +489,14 @@ namespace GrillSort.EditorTools
             // beach key art (Loading/keyart_default.png) stays on disk.
             // user 2026-12-04: that busy stall was "too overwhelming" -> calm Skewer Jam-style scene (blurred street, one
             // round grill with a few skewers on a table); keyart_korean.png stays on disk, unused
-            a.loadingKeyArt = Load<Sprite>(Art + V2 + "Loading/keyart_korean_sj4.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_sj.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_calm.png");   // v2.1: Skewer Jam-level picnic grill
+            // 2026-12-13 (user pick L04, local Qwen-Image-Edit after the Foodie Fever reference): our granny in a snowy
+            // village lane, soft 3D painted, medium shot over a table; keyart_korean_sj4.png stays on disk
+            // 2026-12-13 (user pick F06, Tools/ArtPipeline/gen_local_loading_ff.py, Foodie Fever-style blurred scene): our bun
+            // lady with a plate of skewers on an evening beach; the winter L04 art was moved out (../GrillSort_removed_2026-12-13)
+            a.loadingKeyArt = Load<Sprite>(Art + V2 + "Loading/keyart_beach_bun_f06.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_sj4.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_sj.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_calm.png");   // v2.1: Skewer Jam-level picnic grill
             // "Sizzle Streak Sort" logo (2026-12-01, Tools/ArtPipeline/make_logo_sss.py); the old "Grill Sort" one is Loading/logo.png
-            a.logo = Load<Sprite>(Art + "Loading/logo_sss_v2.png") ?? Load<Sprite>(Art + "Loading/logo_sss.png");   // v2 2026-12-04: warm wordmark + "SORT" ribbon (make_logo_v2.py)
+            // 2026-12-13: the app-icon wordmark (Icon/logo_07_v2_final.png, cropped), as in the approved L04 mockup
+            a.logo = Load<Sprite>(Art + "Loading/logo_sss_v3.png") ?? Load<Sprite>(Art + "Loading/logo_sss_v2.png") ?? Load<Sprite>(Art + "Loading/logo_sss.png");   // v2 2026-12-04: warm wordmark + "SORT" ribbon (make_logo_v2.py)
             a.mascot = Load<Sprite>(Art + "Loading/mascot.png");
             // v2.1 bamboo skewer (user 2026-12-04: "this stick can also be better"), same size as skewer_cartoon
             a.skewer = Load<Sprite>(Art + V2 + "Board/skewer_v2.png") ?? Load<Sprite>(Art + "Board/skewer_cartoon.png");
@@ -737,9 +780,11 @@ namespace GrillSort.EditorTools
             return Load<Sprite>(Art + rel);
         }
         /// <summary>A v2 kit sprite by file name.</summary>
-        static Sprite V(string file) => File.Exists(Art + V2UiRef + file) ? Load<Sprite>(Art + V2UiRef + file) : Load<Sprite>(Art + V2Ui + file);
+        static Sprite V(string file) => File.Exists(Art + V2UiKit + file) ? Load<Sprite>(Art + V2UiKit + file)
+            : File.Exists(Art + V2UiRef + file) ? Load<Sprite>(Art + V2UiRef + file) : Load<Sprite>(Art + V2Ui + file);
         /// <summary>A popup button sprite ("btn_green" ...): the reference-style kit first.</summary>
-        static Sprite PB(string sprite) => File.Exists(Art + V2UiRef + sprite + ".png") ? Load<Sprite>(Art + V2UiRef + sprite + ".png") : S("UI/Buttons/" + sprite + ".png");
+        static Sprite PB(string sprite) => File.Exists(Art + V2UiKit + sprite + ".png") ? Load<Sprite>(Art + V2UiKit + sprite + ".png")
+            : File.Exists(Art + V2UiRef + sprite + ".png") ? Load<Sprite>(Art + V2UiRef + sprite + ".png") : S("UI/Buttons/" + sprite + ".png");
 
         static void BuildScene(LevelBank bank)
         {
@@ -1244,7 +1289,36 @@ namespace GrillSort.EditorTools
         // by Claude 2026-11-22: logo = iKame Flame Mascot Logo, background = Loading/splash_bg.png (purple + glow, from the
         // client's reference). Run Full Setup does NOT touch it, so changes made there stay.
         // places on keyart_korean_sj4 (fraction of its height from the top), measured against Skewer Jam's loading screen
-        const float LoadingLogoY = .245f, LoadingBarY = .865f;
+        // 2026-12-13 L04 key art (approved mockup): the logo over the sky, centred 17.5% from the top; the bar on the table
+        const float LoadingLogoY = .175f, LoadingBarY = .895f;
+
+        [System.Serializable] class LogoPart { public string name; public int row; public float x, y; public int w, h; }
+        [System.Serializable] class LogoParts { public int w, h; public LogoPart[] parts; }
+
+        /// <summary>
+        /// The loading logo as layers (user 2026-12-13: Foodie Fever's logo builds itself up, ours didn't move): the logo
+        /// image shows the backing (LogoParts/plate.png) and every letter / food is a child image at its place
+        /// (Tools/ArtPipeline/split_logo_parts.py, parts.json in the logo's px). GameController.LogoBuild animates them.
+        /// No parts on disk = the old single logo.
+        /// </summary>
+        static void BuildLogoParts(GameUi ui)
+        {
+            string dir = Art + "Loading/LogoParts/";
+            var plate = Load<Sprite>(dir + "plate.png");
+            if (plate == null || !File.Exists(dir + "parts.json")) { ui.loadingLogoParts = new RectTransform[0]; ui.loadingLogoRows = new int[0]; return; }
+            var js = JsonUtility.FromJson<LogoParts>(File.ReadAllText(dir + "parts.json"));
+            ui.loadingLogo.GetComponent<Image>().sprite = plate;
+            float k = ui.loadingLogo.sizeDelta.x / js.w;
+            int n = js.parts.Length;
+            ui.loadingLogoParts = new RectTransform[n]; ui.loadingLogoRows = new int[n];
+            for (int i = 0; i < n; i++)
+            {
+                var p = js.parts[i];
+                var im = Img(p.name, ui.loadingLogo, Load<Sprite>(dir + p.name + ".png"), new Vector2(p.w, p.h) * k,
+                    new Vector2((p.x - js.w / 2f) * k, (js.h / 2f - p.y) * k));
+                ui.loadingLogoParts[i] = im.rectTransform; ui.loadingLogoRows[i] = p.row;
+            }
+        }
 
         static void BuildLoading(GameUi ui, Transform croot)
         {
@@ -1291,6 +1365,7 @@ namespace GrillSort.EditorTools
             // anchored to the key art (normalised coords), so they keep Skewer Jam's places on every screen shape: logo
             // centred at 24.5% from the top (~66% of a phone's width), bar ON the table's front edge (86.5%), version under it
             ui.loadingLogo = Img("Logo", bg, _art.logo, _art.logo != null ? new Vector2(740, 740 * _art.logo.rect.height / _art.logo.rect.width) : new Vector2(700, 450), Vector2.zero, new Vector2(.5f, 1f - LoadingLogoY)).rectTransform;
+            BuildLogoParts(ui);
             var mascotImg = Img("Mascot", content, _art.mascot, new Vector2(210, 346), new Vector2(370, -660), top);
             mascotImg.enabled = false;
             ui.loadingMascot = mascotImg.rectTransform;
@@ -1309,14 +1384,30 @@ namespace GrillSort.EditorTools
             // Skewer Jam's bar: thick orange frame, dark track, glossy blue fill, white % inside
             const float barW = 660f, barH = 76f;
             var bar = Sliced("Bar", bg, V("loading_frame.png"), new Vector2(barW, barH), Vector2.zero, new Vector2(.5f, 1f - LoadingBarY));
-            var fill = Sliced("Fill", bar.transform, V("bar_fill_blue.png"), new Vector2(60, barH - 28), Vector2.zero);
+            var fillSprite = File.Exists(Art + V2UiKit + "bar_fill_green.png") ? V("bar_fill_green.png") : V("bar_fill_blue.png");   // S03: green fill
+            var fill = Sliced("Fill", bar.transform, fillSprite, new Vector2(60, barH - 28), Vector2.zero);
             var frt = fill.rectTransform;
             frt.anchorMin = frt.anchorMax = new Vector2(0, .5f); frt.pivot = new Vector2(0, .5f);
             frt.anchoredPosition = new Vector2(14, 0);
             ui.loadingBarFill = frt;
             ui.loadingBarMax = barW - 28f;
-            ui.loadingText = Text("Text", bar.transform, "0%", 38, Color.white, new Vector2(300, barH), new Vector2(0, 2), _matNavyOutline);
+            // 2026-12-13 (reference + approved mockup): "Loading..." sits above the bar, no percentage
+            // centred on the bar's centre line (anchor = the bar's middle), static text like the reference
+            ui.loadingText = Text("Text", bar.transform, "Loading...", 52, Color.white, new Vector2(barW, 70), new Vector2(0, barH / 2 + 44), _matBrownOutline);
             ui.loadingText.textWrappingMode = TextWrappingModes.NoWrap;
+            ui.loadingText.alignment = TextAlignmentOptions.Center;
+            // gentle snowfall over the winter key art (the reference's loading screen has drifting snow too)
+            var flake = S("Generated/glow.png");
+            bool winterArt = _art.loadingKeyArt != null && _art.loadingKeyArt.name.Contains("winter");   // no snow on the beach
+            ui.loadingSnow = new Image[winterArt ? 22 : 0];
+            for (int i = 0; i < ui.loadingSnow.Length; i++)
+            {
+                float sz = 14 + (i * 7) % 16;
+                ui.loadingSnow[i] = Img($"Snow{i}", bg, flake, new Vector2(sz, sz), Vector2.zero, new Vector2(((i * .618f) % 1f) * .96f + .02f, 1f - ((i * .377f) % 1f)));
+                ui.loadingSnow[i].color = new Color(1f, 1f, 1f, 0f);
+                ui.loadingSnow[i].raycastTarget = false;
+            }
+            ui.loadingLogo.SetAsLastSibling();
             var ver = Text("Version", bg, "Version: " + PlayerSettings.bundleVersion, 32, Color.white, new Vector2(600, 50), new Vector2(0, -86), _matBrownOutline, new Vector2(.5f, 1f - LoadingBarY));
             ver.textWrappingMode = TextWrappingModes.NoWrap;
         }
@@ -1390,14 +1481,14 @@ namespace GrillSort.EditorTools
         }
 
         /// <summary>
-        /// Popup on popup_panel. <paramref name="height"/> 0 = the art's own aspect; taller = 9-sliced (only the plain
-        /// wood/cream middle stretches). The usable cream area is then <see cref="PopupInner"/>.
-        /// </summary>
-        /// <summary>
-        /// v2 popup (Skewer Jam, 2026-12-04): matte cream panel with an orange outline (9-sliced, any height), a yellow
-        /// folder-tab header with the brown title over its top edge, and the red round close button at its top-right.
-        /// <paramref name="height"/> 0 = the old art's aspect (keeps every popup's content grid). Panels sit a little
-        /// above the centre so they clear the banner ad.
+        /// Every popup is the Settings popup's frame (S08 mockup, user 2026-12-13: "make all the other popups exactly like
+        /// this one"): the same window art (UI_S08/panel.png, 938 wide, 9-sliced at its native pixels so only the flat
+        /// middle stretches for a shorter or taller popup), the same red plaque, title and close button at the same
+        /// offsets from the window's top, the same pills (<see cref="S08Pill"/>), cream wells (<see cref="S08Well"/>),
+        /// ink and text sizes. Content runs from the plaque's visible bottom (<see cref="S08PlaqueBottom"/> under the
+        /// window top) to the face's bottom (<see cref="S08FaceBottom"/> over the window bottom) with
+        /// <see cref="S08Gap"/> (the Settings gap under the plaque) between every block; <see cref="S08Height"/> sizes a
+        /// popup from its content. <paramref name="width"/> is ignored (all popups are 938 wide).
         /// </summary>
         static (CanvasGroup group, RectTransform panel) Popup(string name, Transform parent, float width, string title, out TextMeshProUGUI titleText, float height = 0f)
         {
@@ -1406,35 +1497,141 @@ namespace GrillSort.EditorTools
             var dim = Img("Dim", root, null, Vector2.zero, Vector2.zero, null, true);
             var drt = dim.rectTransform; drt.anchorMin = Vector2.zero; drt.anchorMax = Vector2.one; drt.offsetMin = drt.offsetMax = Vector2.zero;
             dim.color = new Color(.05f, .02f, 0f, .8f);
-            float h = height > 0f ? height : width * 1027f / 946f;
-            var panel = Rect("Panel", root, new Vector2(width, h), new Vector2(0, BannerH * .5f - 10f));
+            float h = height > 0f ? height : S08PanelH;
+            // the Settings window's place on a 1080 x 1920 screen: left 67, centre y 982 (local -4, -22)
+            var panel = Rect("Panel", root, new Vector2(S08W, h), new Vector2(-4f, -22f));
             var pimg = panel.gameObject.AddComponent<Image>(); pimg.sprite = V("panel.png"); pimg.raycastTarget = true;
             pimg.type = Image.Type.Sliced; pimg.pixelsPerUnitMultiplier = 1f;
-            // reference style: the tab is ~60% of the panel, half over its top edge; the title is white with a dark outline
-            var tab = V("header_tab.png");
-            float tabW = Mathf.Min(660f, width * .66f), tabH = 178f;
-            var tabImg = Sliced("Header", panel, tab, new Vector2(tabW, tabH), new Vector2(0, h / 2 + 14f));
-            tabImg.pixelsPerUnitMultiplier = 1f;
-            titleText = Text("Title", panel, title, 88, Color.white, new Vector2(tabW - 80, 130), new Vector2(0, h / 2 + 26f), _matTitleOutline);   // big like the reference, centred on the tab face
-            float need = titleText.GetPreferredValues(title, 4000f, 200f).x + 150f;                          // long titles widen the tab
-            if (need > tabW) { tabW = Mathf.Min(need, width * .88f); tabImg.rectTransform.sizeDelta = new Vector2(tabW, tabH); titleText.rectTransform.sizeDelta = new Vector2(tabW - 90, 110); }
-            titleText.enableAutoSizing = true; titleText.fontSizeMin = 50; titleText.fontSizeMax = 88;          // runtime titles never spill out
-            titleText.textWrappingMode = TextWrappingModes.NoWrap;
+            panel.localScale = Vector3.one * GameController.PopupScale;   // user 2026-12-13: every popup at 0.9 (OpenPopup tweens to it)
+            var tabImg = Img("Header", panel, V("header_tab.png"), new Vector2(S08PlaqueW, 211f), new Vector2(8.5f, h / 2f - 67.5f));
+            tabImg.type = Image.Type.Sliced; tabImg.pixelsPerUnitMultiplier = 1f;   // native size = the Settings plaque; wider titles stretch only its middle
+            titleText = Text("Title", panel, title, S08TitleSize, Color.white, new Vector2(S08PlaqueW - 37f, 150f), Vector2.zero, _matS08Title);
+            S08Text(titleText, panel, 0, 0, S08TitleSize, new Vector2(S08PlaqueW - 37f, 150f), _matS08Title, Color.white);
+            titleText.rectTransform.anchoredPosition = new Vector2(.9f, h / 2f - 59.5f);
+            titleText.fontSizeMin = 70f;
+            // one plaque size on every popup (the Settings one): a long title shrinks (autosize, down to 70) to fit it
             root.gameObject.SetActive(false);
             return (cg, panel);
         }
 
-        /// <summary>The red round close button on a v2 popup's header (top-right corner).</summary>
-        static UnityEngine.UI.Button CloseBtn(RectTransform panel) =>
-            Button(ImgW("Close", panel, V("close_red.png"), 136, new Vector2(panel.sizeDelta.x / 2 - 2, panel.sizeDelta.y / 2 + 24), null, true));
+        /// <summary>The red round close button, where it sits on the Settings window (150 x 148 sprite, 90 under the top).</summary>
+        static UnityEngine.UI.Button CloseBtn(RectTransform panel)
+        {
+            var img = Img("Close", panel, V("close_red.png"), new Vector2(150f, 148f), new Vector2(400f, panel.sizeDelta.y / 2f - 90f), null, true);
+            return Button(img);
+        }
 
-        /// <summary>
-        /// The cream area content can use, in the panel's local units: under the header tab and inside the outline.
-        /// </summary>
+        // S08 frame, measured on the Settings popup at screen scale (UI_S08/layout.json + the sprites' visible edges):
+        // window 938 x 1044; plaque 597 x 211 (visible bottom 160 under the window top); face bottom 32 over the window
+        // bottom; the gap under the plaque 43; pills 373 x 186 visible, Restart / Continue centres at x -199 / +193.5;
+        // the cream well 756 wide visible; label ink S08Ink at 50, small text 37, pill labels 63.5, title 106.
+        const float S08W = 938f, S08PanelH = 1044f, S08PlaqueW = 598f, S08PlaqueBottom = 160f, S08FaceBottom = 32f, S08Gap = 43f,
+            S08PillW = 373f, S08PillH = 186f, S08PillL = -199f, S08PillR = 193.5f, S08PillC = -2.75f, S08WellW = 756f,
+            S08TitleSize = 106f, S08Label = 50f, S08PillText = 63.5f;
+        // old names still used by a few layouts
+        const float PlaqueH = 211f, PlaqueY = 40f, PlaqueBottom = S08PlaqueBottom, FaceInset = S08FaceBottom, TitleFaceY = 2f, PlaqueRaise = 0f;
+
+        /// <summary>Window height for <paramref name="content"/> px of blocks: plaque bottom + gap + content + gap + face bottom.</summary>
+        static float S08Height(float content) => S08PlaqueBottom + S08Gap + content + S08Gap + S08FaceBottom;
+
+        /// <summary>Top of the content (one gap under the plaque), in the panel's local units.</summary>
+        static float S08Top(RectTransform panel) => panel.sizeDelta.y / 2f - S08PlaqueBottom - S08Gap;
+
+        /// <summary>The usable face: plaque bottom, face bottom, half the well width.</summary>
         static (float top, float bottom, float half) PopupInner(RectTransform panel)
         {
-            float w = panel.sizeDelta.x, h = panel.sizeDelta.y;
-            return (h / 2 - 104f, -h / 2 + 50f, w / 2 - 54f);
+            float h = panel.sizeDelta.y;
+            return (h / 2 - S08PlaqueBottom, -h / 2 + S08FaceBottom, S08WellW / 2f);
+        }
+
+        // The Settings grid, as distances DOWN from the window's top edge (user 2026-12-13: "the sizes and all the things
+        // are not correct"): every popup copies it. Cream well (visible) from 203 down; inside it the tiles start 42 under
+        // its top and the labels sit 294.9 under its top; the pills' visible centre 92.5 + 93 under the well; the band under
+        // the pills is 185 (Restore 53.5 and Version 115.5 under the pills' visible bottom); with no band the window ends
+        // 92.5 + 32 under the pills (the gap above them, then the face's bottom rim). Wide blocks (756) stay out of the
+        // curved bottom corners this way, as on Settings.
+        const float S08WellTop = 203f, S08WellH = 378f, S08TileIn = 42f, S08LabelIn = 294.9f, S08PillGap = 92f, S08Band = 185f,
+            S08BandLine1 = 53.5f, S08BandLine2 = 115.5f, S08BandMid = 85f;
+
+        /// <summary>Window height for a well of <paramref name="wellH"/> (visible), a pill row or not, a bottom band or not.</summary>
+        static float S08H(float wellH, bool pills = true, bool band = true) =>
+            S08WellTop + wellH + (pills ? S08PillGap + S08PillH : 0f) + (band ? S08Band : S08PillGap + S08FaceBottom);
+
+        /// <summary>A distance down from the window top, as the panel's local y.</summary>
+        static float Down(RectTransform panel, float d) => panel.sizeDelta.y / 2f - d;
+
+        /// <summary>The Settings well (visible 756 x <paramref name="wellH"/>) at its Settings place; returns its top's local y.</summary>
+        static float GridWell(RectTransform panel, Transform parent, float wellH, string name = "Well")
+        {
+            S08Well(name, parent, new Vector2(S08WellW, wellH), new Vector2(.5f, Down(panel, S08WellTop + wellH / 2f)));
+            return Down(panel, S08WellTop);
+        }
+
+        /// <summary>The pills' visible-centre local y under a well of <paramref name="wellH"/>.</summary>
+        static float GridPillY(RectTransform panel, float wellH) => Down(panel, S08WellTop + wellH + S08PillGap + S08PillH / 2f);
+
+        /// <summary>A small band line (Restore / Version style) <paramref name="under"/> px under the block above the band.</summary>
+        static TextMeshProUGUI BandLine(string name, Transform parent, RectTransform panel, string text, float blockBottom, float under)
+        {
+            var t = S08Copy(name, parent, text, TypeSmall, new Vector2(700f, 52f), new Vector2(0f, Down(panel, blockBottom + under)));
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            return t;
+        }
+
+        /// <summary>
+        /// A Settings pill ("green" = Restart, "orange" = Continue, "red" = the orange pill turned red,
+        /// make_s08_red.py) whose VISIBLE centre is <paramref name="vis"/>; the label sits 6 px above that centre (the
+        /// darker lip is at the bottom), Fredoka with the pill's own outline, exactly as on Settings. Children placed
+        /// with <see cref="PillLocal"/> use visible-centre coordinates too.
+        /// </summary>
+        static UnityEngine.UI.Button S08Pill(string name, Transform parent, string kind, string label, Vector2 vis, out TextMeshProUGUI text)
+        {
+            bool green = kind == "green";
+            var img = Img(name, parent, V(green ? "btn_green.png" : kind == "red" ? "btn_red_s08.png" : "btn_orange.png"),
+                green ? new Vector2(397f, 219f) : new Vector2(395f, 206f), vis + PillOff(kind), null, true);
+            var mat = green ? _matS08Green : kind == "red" ? _matS08Red : _matS08Brown;
+            text = Text("Label", img.transform, label, S08PillText, Color.white, new Vector2(S08PillW - 60f, 90f), PillLocal(kind, 0f, 6f), mat);
+            text.alignment = TextAlignmentOptions.CenterGeoAligned;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.enableAutoSizing = true; text.fontSizeMin = 34f; text.fontSizeMax = S08PillText;
+            return Button(img);
+        }
+
+        static Vector2 PillOff(string kind) => kind == "green" ? new Vector2(.5f, -1f) : new Vector2(-1f, -7f);   // sprite centre - visible centre
+
+        /// <summary>A point given from the pill's visible centre, in the pill image's local units.</summary>
+        static Vector2 PillLocal(string kind, float x, float y) => new Vector2(x, y) - PillOff(kind);
+
+        /// <summary>The Settings cream well (9-sliced) with its VISIBLE box <paramref name="vis"/> centred at <paramref name="c"/>.</summary>
+        static Image S08Well(string name, Transform parent, Vector2 vis, Vector2 c)
+        {
+            var w = Img(name, parent, V("well.png"), vis + new Vector2(10f, 18f), c + new Vector2(.5f, -3.5f));
+            w.type = Image.Type.Sliced; w.pixelsPerUnitMultiplier = 1f;
+            return w;
+        }
+
+        /// <summary>Popup copy: Fredoka, the Settings label ink, centred on its glyphs.</summary>
+        static TextMeshProUGUI S08Copy(string name, Transform parent, string text, float size, Vector2 box, Vector2 pos)
+        {
+            var t = Text(name, parent, text, size, S08Ink, box, pos, _matPlain);
+            t.alignment = TextAlignmentOptions.CenterGeoAligned;
+            t.enableAutoSizing = true; t.fontSizeMax = size; t.fontSizeMin = size * .75f;
+            return t;
+        }
+
+        /// <summary>
+        /// S03 balance (user 2026-12-13: "the spacing from left, right, top and bottom should be equal"): moves a popup's
+        /// content (every child but the plaque, title, close button and chef hat) up by <paramref name="dy"/> so the gap
+        /// under the plaque equals the gap above the bottom rim. Visible area on the S03 panel: plaque bottom h/2-50 to
+        /// rim -h/2+48. Each dy was measured in Play mode on the visible edges of the art (sprite padding excluded).
+        /// </summary>
+        static void ShiftContent(RectTransform panel, float dy)
+        {
+            foreach (RectTransform ch in panel)
+            {
+                if (ch.name == "Header" || ch.name == "Title" || ch.name == "Close" || ch.name == "ChefHat") continue;
+                ch.anchoredPosition += new Vector2(0, dy + PlaqueRaise / 2f);
+            }
         }
 
         static UnityEngine.UI.Button WideButton(string name, Transform parent, string sprite, string label, Vector2 size, Vector2 pos, out TextMeshProUGUI text)
@@ -1445,9 +1642,9 @@ namespace GrillSort.EditorTools
             // label rule (user 2026-12-05, measured on the popup reference): the font is ~38% of the button height, centred
             // on the FACE (the bottom ~12% is the darker lip, so the label sits a little high), with at least ~0.45x the
             // height of free space at each end; long labels shrink, never touch the rim
-            text = Text("Label", img.transform, label, size.y * ButtonFont, Color.white, new Vector2(size.x - size.y * .9f, size.y * .6f), new Vector2(0, size.y * .06f), mat);
+            text = Text("Label", img.transform, label, size.y * ButtonFont, Color.white, new Vector2((size.x - 18f) * .8f, size.y * .6f), new Vector2(0, 8f * Mathf.Min(1f, size.y / 124f)), mat);
             text.textWrappingMode = TextWrappingModes.NoWrap;
-            text.enableAutoSizing = true; text.fontSizeMin = size.y * .26f; text.fontSizeMax = size.y * ButtonFont;
+            text.enableAutoSizing = true; text.fontSizeMin = size.y * .30f; text.fontSizeMax = size.y * ButtonFont;
             return Button(img);
         }
 
@@ -1572,27 +1769,28 @@ namespace GrillSort.EditorTools
         // well with a few foods around it, one line on what it does, and Claim (gives the free uses).
         static void BuildUnlockPopup(GameUi ui, Transform parent)
         {
-            // grid (user 2026-12-04: Claim hung off the panel, the name sat on the well's edge): panel 960 x 800, cream area
-            // y +304..-360. Well 820 x 420 (top 280): name 68 below its top, icon + glow in the middle, the line 45 above
-            // its bottom; Claim 420 x 150 sits 36 under the well, 34 above the panel's inner bottom.
-            var (cg, panel) = Popup("UnlockPopup", parent, 960, "Booster Unlocked", out _, 800);
+            // S08 frame: a 756 x 420 well (the booster's name 68 under its top, icon + glow in the middle, the line under
+            // them), then Claim (the Settings green pill), the Settings gap between every block
+            // Settings grid: the well (name at the top, icon + foods where the tiles are, the line on the label row),
+            // Claim on the pill row, one band line
+            var (cg, panel) = Popup("UnlockPopup", parent, S08W, "Unlocked!", out _, S08H(S08WellH));
             ui.unlockPopup = cg; ui.unlockPanel = panel;
-            var well = Sliced("Well", panel, V("well.png"), new Vector2(820, 420), new Vector2(0, 70));
-            well.pixelsPerUnitMultiplier = 1f;
-            ui.unlockName = Text("Name", panel, "Shuffle", 74, Color.white, new Vector2(760, 96), new Vector2(0, 212), _matBrownOutline);
+            float wt = GridWell(panel, panel, S08WellH), wc = wt - 168f;
+            ui.unlockName = Text("Name", panel, "Shuffle", 70, Color.white, new Vector2(700, 90), new Vector2(0, wt - 70f), _matBrownOutline);
             ui.unlockName.textWrappingMode = TextWrappingModes.NoWrap;
             ui.unlockName.enableVertexGradient = true;
             ui.unlockName.colorGradient = new VertexGradient(new Color32(255, 242, 120, 255), new Color32(255, 242, 120, 255), new Color32(252, 196, 40, 255), new Color32(252, 196, 40, 255));
-            var g = Img("Glow", panel, S("Generated/glow_hd.png"), new Vector2(400, 400), new Vector2(0, 40));
+            var g = Img("Glow", panel, S("Generated/glow_hd.png"), new Vector2(330, 330), new Vector2(0, wc));
             g.color = new Color(1f, .93f, .62f, .9f);
-            ui.unlockIcon = Img("Icon", panel, _art.boosterIcons[2], new Vector2(200, 200), new Vector2(0, 40));
+            ui.unlockIcon = Img("Icon", panel, _art.boosterIcons[2], new Vector2(172, 172), new Vector2(0, wc));
             ui.unlockIcon.preserveAspect = true;
-            var foods = new (float x, float y, string f)[] { (-250, 100, "tomato"), (250, 110, "halloumi"), (-200, -8, "chicken"), (200, -14, "bacon") };
-            foreach (var f in foods) Img("Food", panel, _art.foods[FoodCatalog.Id(f.f)].grilled, new Vector2(92, 92), new Vector2(f.x, f.y));
-            ui.unlockDesc = Text("Desc", panel, "Mix up all the food", 44, new Color32(140, 80, 44, 255), new Vector2(760, 56), new Vector2(0, -102), _matPlain);
+            var foods = new (float x, float y, string f)[] { (-235, 26, "tomato"), (235, 30, "halloumi"), (-175, -40, "chicken"), (175, -44, "bacon") };
+            foreach (var f in foods) Img("Food", panel, _art.foods[FoodCatalog.Id(f.f)].grilled, new Vector2(84, 84), new Vector2(f.x, wc + f.y));
+            ui.unlockDesc = S08Copy("Desc", panel, "Mix up all the food", S08Label, new Vector2(700, 64), new Vector2(0, wt - S08LabelIn));
             ui.unlockDesc.textWrappingMode = TextWrappingModes.NoWrap;
-            // equal gaps (user): well bottom -140 .. cream bottom -380 = 240; button 150 -> 45 above and 45 below
-            ui.unlockClaim = WideButton("Claim", panel, "btn_green", "Claim", new Vector2(420, 150), new Vector2(0, -260), out _);
+            ui.unlockClaim = S08Pill("Claim", panel, "green", "Claim", new Vector2(S08PillC, GridPillY(panel, S08WellH)), out _);
+            float pb = S08WellTop + S08WellH + S08PillGap + S08PillH;
+            BandLine("Hint", panel, panel, "Find it in the bottom bar", pb, S08BandMid);
         }
 
         // Banner ad strip (v2): the adaptive banner's place at the bottom of every screen, over popups and the win screen
@@ -1675,43 +1873,108 @@ namespace GrillSort.EditorTools
         // red slash = off), then Restore Purchases (blue, full width), then Restart (red) + Continue (green), version line.
         static void BuildPausePopup(GameUi ui, Transform parent)
         {
-            const float W = 900f, H = 920f, colW = 660f;
-            var (cg, panel) = Popup("PausePopup", parent, W, "Settings", out var pauseTitle, H);
+            // Teal mockup grid (user 2026-12-13: "the shape and size everything should be exact like this"), measured on
+            // ArtSource/V2/settings_final/S_teal_raw.png and scaled x1.111 (810 -> 900): window 900 x 970, well 736 x 369
+            // with its centre 341 under the window top, three 192 tiles 232 apart, labels 445 under the top, Restart (green)
+            // + Continue (orange) pills 359 x 173 with their centres 704 under the top. The mockup's empty band under the
+            // buttons holds Restore Purchases + the version (iOS needs Restore), spaced evenly there.
+            // S08 mockup, pixel for pixel (user 2026-12-13: "pixel by pixel exact same"): every image is a sprite cut from
+            // the mockup's own render by Tools/ArtPipeline/cut_ui_s08.py at screen scale, drawn 1:1 at the rect the mockup
+            // had on a 1080 x 1920 screen (UI_S08/layout.json, numbers copied below: left, top, width, height in screen
+            // px). Texts are TMP Fredoka Bold (the mockup's lettering) at the measured centres and sizes.
+            var (cg, panel) = Popup("PausePopup", parent, 938f, "Settings", out var pauseTitle, 1044f);
+            Place(panel, 67, 460, 938, 1044, null);
+            panel.GetComponent<Image>().type = Image.Type.Simple;
             ui.pausePopup = cg; ui.pausePanel = panel;
+            var header = (RectTransform)panel.Find("Header");
+            Place(header, 246, 422, 598, 211, panel);
+            header.GetComponent<Image>().type = Image.Type.Simple;
+            S08Text(pauseTitle, panel, 536.9f, 519.5f, 106f, new Vector2(560, 150), _matS08Title, Color.white);
             // iKame cheat spec: the debug menu opens after 8 taps on "Setting" (+ password); the title takes the taps
             pauseTitle.raycastTarget = true;
             ui.pauseTitleTap = pauseTitle.gameObject.AddComponent<UnityEngine.UI.Button>();
             ui.pauseTitleTap.transition = Selectable.Transition.None;
             var tnav = ui.pauseTitleTap.navigation; tnav.mode = Navigation.Mode.None; ui.pauseTitleTap.navigation = tnav;
             ui.pauseClose = CloseBtn(panel);
-            var (top, bottom, _) = PopupInner(panel);
+            var close = (RectTransform)ui.pauseClose.transform;
+            Place(close, 861, 476, 150, 148, panel);
+            close.GetComponent<Image>().preserveAspect = false;
 
-            float wellH = 280f, wellY = top - 34f - wellH / 2f;
-            var well = Sliced("Toggles", panel, V("well.png"), new Vector2(colW + 60f, wellH), new Vector2(0, wellY));
-            ui.toggleOnSprite = V("toggle_on.png"); ui.toggleOffSprite = V("toggle_off.png");
-            UnityEngine.UI.Button Tile(string n, string glyph, float x, out Image img, out GameObject slash)
+            var well = Img("Toggles", panel, V("well.png"), Vector2.zero, Vector2.zero);
+            Place(well.rectTransform, 154, 657, 766, 396, panel);
+            ui.toggleOnSprite = null; ui.toggleOffSprite = null;   // each tile keeps its own sprite; "Off" covers it
+            UnityEngine.UI.Button Tile(string n, string file, int x, int y, int w, int h, float tx, out Image img, out GameObject off)
             {
-                img = Img(n, well.transform, ui.toggleOnSprite, new Vector2(150, 150), new Vector2(x, 30), null, true);
-                var lab = Text("Label", well.transform, n == "Vibration" ? "Haptic" : n, 42, new Color32(46, 53, 96, 255), new Vector2(190, 56), new Vector2(x, -94), _matPlain);
-                lab.textWrappingMode = TextWrappingModes.NoWrap;
-                Img("Glyph", img.transform, V("glyph_" + glyph + ".png"), new Vector2(110, 110), new Vector2(0, 6));
-                slash = Img("Off", img.transform, V("toggle_slash.png"), new Vector2(150, 150), new Vector2(0, 4)).gameObject;
-                slash.SetActive(false);
+                img = Img(n, well.transform, V(file + ".png"), Vector2.zero, Vector2.zero, null, true);
+                Place(img.rectTransform, x, y, w, h, well.rectTransform, panel);
+                var offImg = Img("Off", img.transform, V(file + "_off.png"), new Vector2(w, h), Vector2.zero);
+                Img("Slash", offImg.transform, V("toggle_slash.png"), new Vector2(184, 184), new Vector2(0, 4));
+                off = offImg.gameObject; off.SetActive(false);
+                var lab = Text("Label", well.transform, n, 48.5f, S08Ink, new Vector2(260, 70), Vector2.zero, _matPlain);
+                S08Text(lab, well.rectTransform, tx, 957.9f, 50.2f, new Vector2(260, 70), _matPlain, S08Ink, panel);
                 img.gameObject.AddComponent<PressScale>();
                 return Button(img);
             }
-            ui.pauseSound = Tile("Sound", "sound", -200f, out ui.pauseSoundImage, out ui.pauseSoundOff);
-            ui.pauseMusic = Tile("Music", "music", 0f, out ui.pauseMusicImage, out ui.pauseMusicOff);
-            ui.pauseHaptics = Tile("Vibration", "vibrate", 200f, out ui.pauseHapticsImage, out ui.pauseHapticsOff);
+            ui.pauseSound = Tile("Sound", "tile_sound", 194, 705, 205, 208, 295.1f, out ui.pauseSoundImage, out ui.pauseSoundOff);
+            ui.pauseMusic = Tile("Music", "tile_music", 435, 704, 204, 209, 539.4f, out ui.pauseMusicImage, out ui.pauseMusicOff);
+            ui.pauseHaptics = Tile("Vibration", "tile_vibrate", 676, 705, 203, 208, 772.3f, out ui.pauseHapticsImage, out ui.pauseHapticsOff);
 
-            float bh = 140f, y1 = wellY - wellH / 2f - 36f - bh / 2f;
-            ui.pauseRestore = WideButton("Restore", panel, "btn_gold", "Restore Purchases", new Vector2(colW, bh), new Vector2(0, y1), out _);
-            float bw = (colW - 24f) / 2f, y2 = y1 - bh - 22f;
-            ui.pauseRestart = WideButton("Restart", panel, "btn_red", "Restart", new Vector2(bw, bh), new Vector2(-bw / 2 - 12, y2), out _);
-            ui.pauseResume = WideButton("Continue", panel, "btn_green", "Continue", new Vector2(bw, bh), new Vector2(bw / 2 + 12, y2), out _);
-            var ver = Text("Version", panel, "v" + PlayerSettings.bundleVersion, 34, new Color32(14, 50, 120, 255), new Vector2(300, 50),
-                new Vector2(0, y2 - bh / 2f - 46f), _matPlain);
-            ver.fontStyle = FontStyles.Underline;
+            UnityEngine.UI.Button Pill(string n, string file, string label, int x, int y, int w, int h, float tx, Material mat)
+            {
+                var b = WideButton(n, panel, file, label, new Vector2(w, h), Vector2.zero, out var t);
+                var rt = (RectTransform)b.transform;
+                Place(rt, x, y, w, h, panel);
+                rt.GetComponent<Image>().type = Image.Type.Simple;
+                S08Text(t, rt, tx, 1220.2f, 63.5f, new Vector2(w - 60, 90), mat, Color.white, panel);
+                return b;
+            }
+            ui.pauseRestart = Pill("Restart", "btn_green", "Restart", 139, 1118, 397, 219, 337.0f, _matS08Green);
+            ui.pauseResume = Pill("Continue", "btn_orange", "Continue", 531, 1130, 395, 206, 734.2f, _matS08Brown);
+
+            // the mockup's empty band under the pills (pill bottom 1324 .. face bottom 1484) holds Restore Purchases (iOS
+            // needs it) and the version, the three gaps equal
+            var restore = Text("Restore", panel, "Restore Purchases", TypeSmall, S08Ink, new Vector2(440, 52), Vector2.zero, _matPlain);
+            S08Text(restore, panel, 540f, 1373f, TypeSmall, new Vector2(440, 52), _matPlain, S08Ink);
+            restore.raycastTarget = true;
+            ui.pauseRestore = restore.gameObject.AddComponent<UnityEngine.UI.Button>();
+            ui.pauseRestore.transition = Selectable.Transition.None;
+            var ver = Text("Version", panel, "Version " + PlayerSettings.bundleVersion, TypeSmall, S08Ink, new Vector2(440, 46), Vector2.zero, _matPlain);
+            S08Text(ver, panel, 540f, 1435f, TypeSmall, new Vector2(440, 46), _matPlain, S08Ink);
+            ver.textWrappingMode = TextWrappingModes.NoWrap;
+        }
+
+        static readonly Color32 S08Ink = new Color32(15, 31, 46, 255);   // the mockup's label ink
+
+        /// <summary>Puts <paramref name="rt"/> on a screen rect (left, top, width, height in 1080 x 1920 px, y down). Its
+        /// parent's own screen centre comes from <paramref name="parentRt"/> (null = the full-screen popup root).</summary>
+        static void Place(RectTransform rt, float left, float top, float w, float h, RectTransform parentRt, RectTransform panelForParent = null)
+        {
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(.5f, .5f);
+            rt.sizeDelta = new Vector2(w, h);
+            rt.anchoredPosition = ScreenToLocal(left + w / 2f, top + h / 2f, parentRt, panelForParent);
+        }
+
+        /// <summary>Screen px (y down, 1080 x 1920) -> anchored position under <paramref name="parentRt"/> (the panel, or a
+        /// child of the panel when <paramref name="panel"/> is given).</summary>
+        static Vector2 ScreenToLocal(float sx, float sy, RectTransform parentRt, RectTransform panel = null)
+        {
+            var p = new Vector2(sx - 540f, 960f - sy);
+            if (parentRt == null) return p;
+            var origin = panel != null ? panel.anchoredPosition + parentRt.anchoredPosition : parentRt.anchoredPosition;
+            return p - origin;
+        }
+
+        /// <summary>A popup text centred (on its glyphs) at a screen point, Fredoka at the mockup's measured size.</summary>
+        static void S08Text(TextMeshProUGUI t, RectTransform parentRt, float sx, float sy, float size, Vector2 box, Material mat, Color color, RectTransform panel = null)
+        {
+            var rt = t.rectTransform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(.5f, .5f);
+            rt.sizeDelta = box;
+            rt.anchoredPosition = ScreenToLocal(sx, sy, parentRt, panel);
+            t.fontSize = size; t.enableAutoSizing = true; t.fontSizeMax = size; t.fontSizeMin = size * .7f;
+            t.alignment = TextAlignmentOptions.CenterGeoAligned;
+            t.fontSharedMaterial = mat; t.color = color;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
         }
 
         /// <summary>One volume row on the settings grid: icon (left edge) | slider | value (right-aligned to the right edge).</summary>
@@ -1756,58 +2019,61 @@ namespace GrillSort.EditorTools
 
         static void BuildStuckPopup(GameUi ui, Transform parent)
         {
-            // "You're Stuck!" (was "Out of Moves!": the game has no move counter, user 2026-11-23) + a line saying WHY.
-            // The panel is 9-sliced 110 taller than the art to make room for that line; the pages sit 80 lower.
-            var (cg, panel) = Popup("StuckPopup", parent, 860, "So Close!", out var title, 850f);
+            // Settings grid on both pages. Offer: the well holds the rescue item (where the tiles are) and its caption
+            // (label row); coin price | AD Free on the pill row; the band holds the reason and "Undo last move" where
+            // Settings has Restore Purchases and the version. Give up: the well (heart + "You'll restart this level"),
+            // Retry (red) | Resume (green), one band line.
+            var (cg, panel) = Popup("StuckPopup", parent, S08W, "So Close!", out var title, S08H(S08WellH));
             ui.stuckPopup = cg; ui.stuckPanel = panel; ui.stuckTitle = title;
             float h = panel.sizeDelta.y;
             ui.stuckClose = CloseBtn(panel);
-            const float cx = -1.5f, cw = 572f, pageY = -65f;
-            var (innerTop, _, _) = PopupInner(panel);
-            ui.stuckReason = Text("Reason", panel, "These orders can't all be filled anymore.", 34, Color.white, new Vector2(cw + 60, 90), new Vector2(cx, innerTop - 16 - 45), _matNavyOutline);
+            float pillY = GridPillY(panel, S08WellH), pb = S08WellTop + S08WellH + S08PillGap + S08PillH;
 
-            // ---- offer page
-            var offer = Rect("Offer", panel, new Vector2(860, 700), new Vector2(0, pageY));
+            // ---- offer page (panel-sized, so its children use the panel's coordinates)
+            var offer = Rect("Offer", panel, new Vector2(S08W, h), Vector2.zero);
             ui.stuckOffer = offer;
-            var card = Sliced("Card", offer, S("Generated/rounded.png"), new Vector2(cw, 280), new Vector2(cx, 108));
-            card.color = new Color32(247, 238, 221, 255);
-            var tile = Sliced("Tile", offer, S("Generated/rounded.png"), new Vector2(190, 160), new Vector2(cx, 150));
+            float wt = GridWell(panel, offer, S08WellH, "Card"), ic = wt - S08TileIn - 104f;
+            var tile = Sliced("Tile", offer, S("Generated/rounded.png"), new Vector2(208, 208), new Vector2(0, ic));
             tile.color = new Color32(214, 186, 140, 255);
-            ui.stuckIcon = ImgW("Icon", offer, S("UI/Icons/icon_add_skewer.png"), 128, new Vector2(cx, 152));
-            var x1 = Text("x1", offer, "x1", 46, Color.white, new Vector2(100, 60), new Vector2(cx + 92, 92), _matBrownOutline);
+            ui.stuckIcon = ImgW("Icon", offer, S("UI/Icons/icon_add_skewer.png"), 150, new Vector2(0, ic + 4f));
+            var x1 = Text("x1", offer, "x1", 50, Color.white, new Vector2(100, 64), new Vector2(118f, ic - 76f), _matBrownOutline);
             x1.textWrappingMode = TextWrappingModes.NoWrap;
-            ui.stuckCaption = Text("Caption", offer, "Add 1 Tray and Continue", 36, Brown, new Vector2(cw - 40, 56), new Vector2(cx, 18), _matPlain);
+            ui.stuckCaption = S08Copy("Caption", offer, "Add 1 Tray and Continue", S08Label, new Vector2(S08WellW - 60f, 64f), new Vector2(0, wt - S08LabelIn));
             ui.stuckCaption.textWrappingMode = TextWrappingModes.NoWrap;
 
-            float bw = (cw - 24f) / 2f;
-            var buy = Sliced("Buy", offer, PB("btn_green"), new Vector2(bw, 116), new Vector2(cx - bw / 2 - 12, -112), null, true);
-            ImgW("Coin", buy.transform, S("UI/Icons/icon_coin.png"), 54, new Vector2(-56, 7));
-            ui.stuckPrice = Text("Price", buy.transform, StuckPrice.ToString(), 116 * ButtonFont, Color.white, new Vector2(150, 70), new Vector2(34, 7), _matBrownOutline);
-            ui.stuckPrice.textWrappingMode = TextWrappingModes.NoWrap;
-            ui.stuckBuy = Button(buy);
-            var ad = Sliced("Free", offer, PB("btn_orange"), new Vector2(bw, 116), new Vector2(cx + bw / 2 + 12, -112), null, true);
-            var tag = Sliced("AdTag", ad.transform, S("Generated/rounded.png"), new Vector2(66, 38), new Vector2(-62, 7));
+            // [coin 150] on the green pill, [AD Free] on the orange one: icon + text measured as one centred group
+            var buy = S08Pill("Buy", offer, "green", StuckPrice.ToString(), new Vector2(S08PillL, pillY), out var price);
+            ImgW("Coin", buy.transform, S("UI/Icons/icon_coin.png"), 74, PillLocal("green", -60f, 6f));
+            price.rectTransform.anchoredPosition = PillLocal("green", 42f, 6f);
+            price.rectTransform.sizeDelta = new Vector2(150f, 90f);
+            ui.stuckPrice = price;
+            ui.stuckBuy = buy;
+            var ad = S08Pill("Free", offer, "orange", "Free", new Vector2(S08PillR, pillY), out var free);
+            free.rectTransform.anchoredPosition = PillLocal("orange", 48f, 6f);
+            free.rectTransform.sizeDelta = new Vector2(160f, 90f);
+            var tag = Sliced("AdTag", ad.transform, S("Generated/rounded.png"), new Vector2(84, 48), PillLocal("orange", -71f, 6f));
             tag.color = new Color32(214, 40, 40, 255);
-            Text("Text", tag.transform, "AD", 24, Color.white, new Vector2(70, 42), new Vector2(0, 1), _matPlain);
-            var ft = Text("Label", ad.transform, "Free", 116 * ButtonFont, Color.white, new Vector2(150, 70), new Vector2(40, 7), _matBrownOutline);
-            ft.textWrappingMode = TextWrappingModes.NoWrap;
-            ui.stuckAd = Button(ad);
+            Text("Text", tag.transform, "AD", 30, Color.white, new Vector2(88, 52), new Vector2(0, 1), _matPlain);
+            ui.stuckAd = ad;
 
-            var undo = Text("Undo", offer, "<u>Undo last move</u>", 36, Color.white, new Vector2(360, 64), new Vector2(cx, -232), _matNavyOutline);
+            ui.stuckReason = BandLine("Reason", panel, panel, "These orders can't all be served now.", pb, S08BandLine1);
+            var undo = BandLine("Undo", offer, panel, "Undo last move", pb, S08BandLine2);
+            undo.rectTransform.sizeDelta = new Vector2(420f, 52f);
             undo.raycastTarget = true;
             ui.stuckUndo = undo.gameObject.AddComponent<UnityEngine.UI.Button>();
             ui.stuckUndo.transition = Selectable.Transition.None;
 
-            // ---- give-up page
-            var quit = Rect("GiveUp", panel, new Vector2(860, 700), new Vector2(0, pageY));
+            // ---- give-up page (the reason line is hidden there)
+            var quit = Rect("GiveUp", panel, new Vector2(S08W, h), Vector2.zero);
             ui.stuckGiveUp = quit;
-            var qcard = Sliced("Card", quit, S("Generated/rounded.png"), new Vector2(cw, 280), new Vector2(cx, 108));
-            qcard.color = new Color32(247, 238, 221, 255);
-            ImgW("Icon", quit, S("UI/Icons/icon_heart.png"), 120, new Vector2(cx, 152));
-            var qt = Text("Caption", quit, "You'll restart this level", 38, new Color32(200, 40, 30, 255), new Vector2(cw - 40, 56), new Vector2(cx, 18), _matPlain);
+            GridWell(panel, quit, S08WellH, "Card");
+            ImgW("Icon", quit, S("UI/Icons/icon_heart.png"), 170, new Vector2(0, ic));
+            var qt = S08Copy("Caption", quit, "You'll restart this level", S08Label, new Vector2(S08WellW - 60f, 64f), new Vector2(0, wt - S08LabelIn));
+            qt.color = new Color32(200, 40, 30, 255);
             qt.textWrappingMode = TextWrappingModes.NoWrap;
-            ui.stuckRetry = WideButton("Retry", quit, "btn_red", "Retry", new Vector2(bw, 116), new Vector2(cx - bw / 2 - 12, -112), out _);
-            ui.stuckKeep = WideButton("Keep", quit, "btn_green", "Resume", new Vector2(bw, 116), new Vector2(cx + bw / 2 + 12, -112), out _);
+            ui.stuckRetry = S08Pill("Retry", quit, "red", "Retry", new Vector2(S08PillL, pillY), out _);
+            ui.stuckKeep = S08Pill("Keep", quit, "green", "Resume", new Vector2(S08PillR, pillY), out _);
+            BandLine("Note", quit, panel, "Resume keeps your progress", pb, S08BandMid);
             quit.gameObject.SetActive(false);
         }
 
@@ -1970,91 +2236,88 @@ namespace GrillSort.EditorTools
             return Button(bg);
         }
 
-        // Meta popups (user 2026-11-23: "a little space from the top ... box size same in all the items ... proper spacing
-        // top, bottom, left and right"): the panel is 9-sliced taller than the art so the content gets the same padding
-        // (MetaPad) on every side of the cream area, and every tile / row is the same size.
-        const float MetaPopupW = 960f, MetaPad = 36f;
-
-        static (CanvasGroup, RectTransform) MetaPopup(string name, string title, float content, Transform parent)
-        {
-            var (cg, panel) = Popup(name, parent, MetaPopupW, title, out _, content + 2 * MetaPad + 154f + 24f);   // 154 = PopupInner top + bottom
-            return (cg, panel);
-        }
+        // Meta popups: the S08 frame and the Settings grid like every popup (well 203 under the top, pills, band).
+        static (CanvasGroup, RectTransform) MetaPopup(string name, string title, float height, Transform parent) =>
+            Popup(name, parent, S08W, title, out _, height);
 
         static UnityEngine.UI.Button PopupClose(RectTransform panel) => CloseBtn(panel);
 
-        // Daily reward: 7 equal tiles (4 + 3, centred), today glows and pulses, claimed days get a check, Claim below.
+        // Daily reward: 7 equal tiles (4 + 3, centred) in the Settings well, today glows and pulses, claimed days get a
+        // check; Claim on the pill row; one band line.
         static void BuildDailyPopup(GameUi ui, Transform parent)
         {
             var tileSize = new Vector2(160, 206);
-            const float gapX = 14f, gapY = 16f, gapButton = 48f, buttonH = 120f;
-            var (cg, panel) = MetaPopup("DailyPopup", "Daily Reward", tileSize.y * 2 + gapY + gapButton + buttonH, parent);
+            const float gapX = 14f, gapY = 16f;
+            float wellH = S08TileIn * 2f + tileSize.y * 2f + gapY;
+            var (cg, panel) = MetaPopup("DailyPopup", "Daily Gift", S08H(wellH), parent);
             ui.dailyPopup = cg; ui.dailyPanel = panel;
             ui.dailyClose = PopupClose(panel);
-            var (top, _, _) = PopupInner(panel);
+            float wt = GridWell(panel, panel, wellH);
             string[] icons = { "reward_coins_small", "reward_coins_small", "reward_gift", "reward_coins_big", "reward_gift", "reward_coins_big", "reward_chest" };
             int n = icons.Length;
             ui.dailyTiles = new Image[n]; ui.dailyIcons = new Image[n]; ui.dailyChecks = new Image[n];
             ui.dailyAmounts = new TMP_Text[n]; ui.dailyDays = new TMP_Text[n];
             var check = S("UI/Icons/icon_check.png");
             float stepX = tileSize.x + gapX;
-            float row1Y = top - MetaPad - tileSize.y / 2, row2Y = row1Y - tileSize.y - gapY;
+            float row1Y = wt - S08TileIn - tileSize.y / 2, row2Y = row1Y - tileSize.y - gapY;
             for (int i = 0; i < n; i++)
             {
                 bool row1 = i < 4;
                 float x = row1 ? (i - 1.5f) * stepX : (i - 5) * stepX;
                 var tile = Sliced($"Day{i + 1}", panel, S("Generated/rounded.png"), tileSize, new Vector2(x, row1 ? row1Y : row2Y));
-                tile.color = new Color32(246, 232, 204, 255);
+                tile.color = new Color32(238, 220, 186, 255);
                 ui.dailyTiles[i] = tile;
                 float ty = tileSize.y / 2;
-                ui.dailyDays[i] = Text("Day", tile.transform, $"Day {i + 1}", 30, Brown, new Vector2(tileSize.x - 16, 38), new Vector2(0, ty - 16 - 19), _matPlain);
+                ui.dailyDays[i] = Text("Day", tile.transform, $"Day {i + 1}", 30, S08Ink, new Vector2(tileSize.x - 16, 38), new Vector2(0, ty - 16 - 19), _matPlain);
                 ui.dailyDays[i].textWrappingMode = TextWrappingModes.NoWrap;
                 ui.dailyIcons[i] = Img("Icon", tile.transform, S(MetaDir + icons[i] + ".png"), new Vector2(112, 92), new Vector2(0, 2));
                 ui.dailyIcons[i].preserveAspect = true;
-                var amt = Text("Amount", tile.transform, GameController.DailyTileLabel(i), 32, Color.white, new Vector2(tileSize.x - 16, 42), new Vector2(0, -ty + 16 + 21), _matBrownOutline);
+                var amt = Text("Amount", tile.transform, GameController.DailyTileLabel(i), 32, S08Ink, new Vector2(tileSize.x - 16, 42), new Vector2(0, -ty + 16 + 21), _matPlain);
                 amt.textWrappingMode = TextWrappingModes.NoWrap;
                 amt.enableAutoSizing = true; amt.fontSizeMin = 22; amt.fontSizeMax = 32;
                 ui.dailyAmounts[i] = amt;
                 ui.dailyChecks[i] = ImgW("Check", tile.transform, check, 64, new Vector2(tileSize.x / 2 - 20, -ty + 24));
                 ui.dailyChecks[i].gameObject.SetActive(false);
             }
-            float buttonY = row2Y - tileSize.y / 2 - gapButton - buttonH / 2;
-            ui.dailyClaim = WideButton("Claim", panel, "btn_green", "Claim!", new Vector2(520, buttonH), new Vector2(0, buttonY), out var ct);
+            ui.dailyClaim = S08Pill("Claim", panel, "green", "Claim!", new Vector2(S08PillC, GridPillY(panel, wellH)), out var ct);
+            ct.fontSizeMin = 26f;   // "Come back tomorrow!" fits the pill
             ui.dailyClaimText = ct;
+            BandLine("Note", panel, panel, "A new gift every day", S08WellTop + wellH + S08PillGap + S08PillH, S08BandMid);
         }
 
-        // Decorate ("My Stall"): one equal row per decoration: picture on a round plate | name | [coin price] or a check.
+        // Decorate ("My Stall"): the Settings well holds one equal row per decoration (picture on a round plate | name |
+        // [coin price] on a small Settings green pill, or a check); the band holds "Stall built: x / 6".
         static void BuildDecorPopup(GameUi ui, Transform parent)
         {
             int n = HomeDecor.Length;
-            const float rowH = 104f, gap = 12f, headH = 40f, headGap = 20f;
-            var (cg, panel) = MetaPopup("DecorPopup", "My Stall", headH + headGap + n * rowH + (n - 1) * gap, parent);
+            const float rowH = 104f, gap = 10f, pad = 28f;
+            float wellH = pad * 2f + n * rowH + (n - 1) * gap;
+            var (cg, panel) = MetaPopup("DecorPopup", "My Stall", S08H(wellH, false), parent);
             ui.decorPopup = cg; ui.decorPanel = panel;
             ui.decorClose = PopupClose(panel);
-            var (top, _, half) = PopupInner(panel);
-            float rowW = 2 * (half - MetaPad), inset = 16f;
-            ui.decorProgress = Text("Progress", panel, "Stall built: 0 / 6", 36, Color.white, new Vector2(rowW, headH), new Vector2(0, top - MetaPad - headH / 2), _matNavyOutline);
-            ui.decorProgress.textWrappingMode = TextWrappingModes.NoWrap;
-            float rowsTop = top - MetaPad - headH - headGap;
+            float wt = GridWell(panel, panel, wellH);
+            float rowW = S08WellW - pad * 2f, inset = 14f;
+            ui.decorProgress = BandLine("Progress", panel, panel, "Stall built: 0 / 6", S08WellTop + wellH, S08BandMid);
             ui.decorBuy = new UnityEngine.UI.Button[n]; ui.decorPrice = new TMP_Text[n]; ui.decorBuilt = new Image[n];
             for (int i = 0; i < n; i++)
             {
-                float y = rowsTop - rowH / 2 - i * (rowH + gap);
-                var row = Sliced($"Row{i}", panel, S("Generated/rounded.png"), new Vector2(rowW, rowH), new Vector2(0, y));
-                row.color = new Color32(246, 232, 204, 255);
+                float y = wt - pad - rowH / 2 - i * (rowH + gap);
+                var row = Sliced($"Row{i}", panel, S("Generated/rounded.png"), new Vector2(rowW, rowH), new Vector2(.5f, y));
+                row.color = new Color32(238, 220, 186, 255);
                 float plateX = -rowW / 2 + inset + 40;
                 var plate = Img("Plate", row.transform, S("Generated/disc.png"), new Vector2(80, 80), new Vector2(plateX, 0));
                 plate.color = new Color32(255, 250, 238, 255);
                 var pic = Img("Pic", row.transform, S(MetaDir + HomeDecor[i].file + ".png"), new Vector2(66, 66), new Vector2(plateX, 0));
                 pic.preserveAspect = true;
-                const float buyW = 200f;
-                float buyX = rowW / 2 - inset - buyW / 2;
-                float nameL = plateX + 40 + 22, nameR = buyX - buyW / 2 - 16;
-                var name = Text("Name", row.transform, GameController.DecorNames[i], 38, Brown, new Vector2(nameR - nameL, rowH), new Vector2((nameL + nameR) / 2, 2), _matPlain);
+                // the Settings green pill at 0.47 (visible ~175 x 87)
+                const float k = .47f, buyVisW = S08PillW * k;
+                float buyX = rowW / 2 - inset - buyVisW / 2;
+                float nameL = plateX + 40 + 22, nameR = buyX - buyVisW / 2 - 16;
+                var name = Text("Name", row.transform, GameController.DecorNames[i], 40, S08Ink, new Vector2(nameR - nameL, rowH), new Vector2((nameL + nameR) / 2, 2), _matPlain);
                 name.alignment = TextAlignmentOptions.Left; name.textWrappingMode = TextWrappingModes.NoWrap;
-                var buy = Sliced("Buy", row.transform, PB("btn_green_small"), new Vector2(buyW, 82), new Vector2(buyX, 0), null, true);
-                ImgW("Coin", buy.transform, S("UI/Icons/icon_coin.png"), 50, new Vector2(-52, 3));
-                ui.decorPrice[i] = Text("Price", buy.transform, GameController.DecorCost[i].ToString(), 40, Color.white, new Vector2(110, 60), new Vector2(26, 4), _matBrownOutline);
+                var buy = Img("Buy", row.transform, V("btn_green.png"), new Vector2(397f, 219f) * k, new Vector2(buyX, 0) + new Vector2(.5f, -1f) * k, null, true);
+                ImgW("Coin", buy.transform, S("UI/Icons/icon_coin.png"), 46, new Vector2(-38, 4));
+                ui.decorPrice[i] = Text("Price", buy.transform, GameController.DecorCost[i].ToString(), 38, Color.white, new Vector2(100, 56), new Vector2(26, 5), _matS08Green);
                 ui.decorPrice[i].textWrappingMode = TextWrappingModes.NoWrap;
                 ui.decorBuy[i] = Button(buy);
                 ui.decorBuilt[i] = ImgW("Built", row.transform, S("UI/Icons/icon_check.png"), 66, new Vector2(buyX, 0));
@@ -2064,35 +2327,39 @@ namespace GrillSort.EditorTools
 
         static void BuildMessagePopup(GameUi ui, Transform parent)
         {
-            var (cg, panel) = Popup("MessagePopup", parent, 760, "Hello", out var title);
+            // Settings grid: the body in the well (up to 4 lines at the Settings label size), OK on the pill row; no band,
+            // so the window ends one pill gap + the rim under OK
+            var (cg, panel) = Popup("MessagePopup", parent, S08W, "Hello", out var title, S08H(S08WellH, true, false));
             ui.messagePopup = cg; ui.messagePanel = panel; ui.messageTitle = title;
-            ui.messageBody = Text("Body", panel, "Message", 42, Color.white, new Vector2(600, 300), new Vector2(0, 60), _matNavyOutline);
-            ui.messageOk = WideButton("Ok", panel, "btn_green", "OK", new Vector2(280, 100), new Vector2(0, -200), out _);
+            float wt = GridWell(panel, panel, S08WellH);
+            ui.messageBody = S08Copy("Body", panel, "Message", S08Label, new Vector2(S08WellW - 80f, S08WellH - 60f), new Vector2(0, wt - S08WellH / 2f));
+            ui.messageBody.lineSpacing = 6f;
+            ui.messageOk = S08Pill("Ok", panel, "green", "OK", new Vector2(S08PillC, GridPillY(panel, S08WellH)), out _);
         }
 
         // Force update (iKame QA checklist + Aaron 2026-12-11): Remote Config "min_version_code" above the installed
         // version code -> this popup. "Update" opens the store page, "Later" skips it (skippable for now, per Aaron).
-        // Same grid as the unlock popup: panel 900 x 800, a well with the logo, one line of text, two buttons.
         static void BuildUpdatePopup(GameUi ui, Transform parent)
         {
-            const float W = 900f, H = 800f;
-            var (cg, panel) = Popup("UpdatePopup", parent, W, "Update Available", out _, H);
+            // Settings grid: the well (logo where the tiles are, "A new version is ready!" on the label row), Later
+            // (orange) | Update (green) where Settings has Restart | Continue, one band line
+            var (cg, panel) = Popup("UpdatePopup", parent, S08W, "Update!", out _, S08H(S08WellH));
             ui.updatePopup = cg; ui.updatePanel = panel;
-            var well = Sliced("Well", panel, V("well.png"), new Vector2(760, 330), new Vector2(0, 120));
-            well.pixelsPerUnitMultiplier = 1f;
-            var g = Img("Glow", panel, S("Generated/glow_hd.png"), new Vector2(380, 380), new Vector2(0, 120));
+            float wt = GridWell(panel, panel, S08WellH), lc = wt - S08TileIn - 104f;
+            var g = Img("Glow", panel, S("Generated/glow_hd.png"), new Vector2(330, 300), new Vector2(0, lc));
             g.color = new Color(1f, .93f, .62f, .8f);
             if (_art.logo != null)
-                Img("Logo", panel, _art.logo, new Vector2(560, 560 * _art.logo.rect.height / _art.logo.rect.width), new Vector2(0, 120)).preserveAspect = true;
-            // white with the navy outline on the blue panel, like the stuck popup's reason line
-            var body = Text("Body", panel, "A new version is ready!\nUpdate now for the latest fixes.", 42,
-                Color.white, new Vector2(700, 120), new Vector2(0, -112), _matNavyOutline);
-            body.enableAutoSizing = true; body.fontSizeMin = 30; body.fontSizeMax = 42;
-            float bw = 320f, bh = 136f, by = -268f;
-            ui.updateLater = WideButton("Later", panel, "btn_orange", "Later", new Vector2(bw, bh), new Vector2(-bw / 2 - 14, by), out _);
-            ui.updateNow = WideButton("Update", panel, "btn_green", "Update", new Vector2(bw, bh), new Vector2(bw / 2 + 14, by), out _);
+            {
+                float lh = 200f, lw = lh * _art.logo.rect.width / _art.logo.rect.height;
+                if (lw > 600f) { lh *= 600f / lw; lw = 600f; }
+                Img("Logo", panel, _art.logo, new Vector2(lw, lh), new Vector2(0, lc)).preserveAspect = true;
+            }
+            S08Copy("Body", panel, "A new version is ready!", S08Label, new Vector2(S08WellW - 60f, 64f), new Vector2(0, wt - S08LabelIn)).textWrappingMode = TextWrappingModes.NoWrap;
+            float by = GridPillY(panel, S08WellH);
+            ui.updateLater = S08Pill("Later", panel, "orange", "Later", new Vector2(S08PillL, by), out _);
+            ui.updateNow = S08Pill("Update", panel, "green", "Update", new Vector2(S08PillR, by), out _);
+            BandLine("Note", panel, panel, "Get the newest fixes and features", S08WellTop + S08WellH + S08PillGap + S08PillH, S08BandMid);
         }
-
         // PC creative build (iKame Workspace > "PC Build" tab, 2026-12-09): the F12 cheat menu for recording ads.
         // Phones (iKame "In-Game Debug & Cheat Menu" spec, 2026-12-11): the same panel, opened by tapping the Settings
         // title 8 times + password, with Win Level and the SDK debugger. A plain dark debug panel (not player-facing).
