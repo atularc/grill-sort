@@ -234,8 +234,8 @@ namespace GrillSort
         void ApplyUiVisibility()
         {
             if (ui.layout != null && ui.layout.safeArea != null) ui.layout.safeArea.gameObject.SetActive(!_uiHidden);   // HUD, boosters, tips, toasts
-            // the placeholder strip only where the SDK's real banner doesn't run (Editor / PC)
-            if (ui.banner != null) ui.banner.gameObject.SetActive(!_uiHidden && !_adsOff && !Sdk.Live);
+            // the brown banner band stays on every device (the SDK's real banner sits on it); "No Ads" / Hide UI remove it
+            if (ui.banner != null) ui.banner.gameObject.SetActive(!_uiHidden && !_adsOff);
             if (ui.handLayer != null) ui.handLayer.gameObject.SetActive(!_uiHidden);
         }
 

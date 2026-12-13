@@ -127,6 +127,8 @@ namespace GrillSort
         public Image[] loadingSteam, loadingEmbers, loadingSparkles;
         /// <summary>Snow drifting over the winter loading art (2026-12-13).</summary>
         public Image[] loadingSnow;
+        [Tooltip("The loading hero on her own layer (behind the table layer); breathes gently. Null = painted into the art.")]
+        public RectTransform loadingHero;
         public RectTransform loadingBarFill;
         public float loadingBarMax = 500f;
         public TMP_Text loadingText;

@@ -110,9 +110,12 @@ namespace GrillSort
         public Board CurrentBoard => _board;
 
         // ------------------------------------------------------------------ setup
+        float _logoK = 1f;
+
         void Start()
         {
             Application.targetFrameRate = 60;
+            _logoK = ui.loadingLogo.localScale.x;   // the logo size set in the scene (user: 0.75); the animations scale relative to it
             // iKame SDK: on phones its PreloadScene started the app, so ads go through it; Editor / PC keep the placeholder
             if (Sdk.Live) Services.Ads = new IKameAds();
             Services.Ads.Init();
@@ -226,7 +229,10 @@ namespace GrillSort
             // the real banner replaces the placeholder strip (its space stays reserved at the bottom)
             if (Sdk.Live)
             {
-                if (ui.banner != null) ui.banner.gameObject.SetActive(false);
+                // keep the brown banner band (Skewer Jam: the band is there with or without an ad); the SDK's banner sits on it.
+                // Only our placeholder creative and its red x go (Remove Ads has no IAP yet).
+                if (ui.bannerPlaceholder != null) ui.bannerPlaceholder.SetActive(false);
+                if (ui.bannerRemove != null) ui.bannerRemove.gameObject.SetActive(false);
                 ui.StartCoroutine(KeepBanner());
             }
             ui.StartCoroutine(CheckForceUpdate());
@@ -281,10 +287,18 @@ namespace GrillSort
         /// </summary>
         IEnumerator KeepBanner()
         {
-            var wait = new WaitForSecondsRealtime(2f);
+            // no banner while a loading screen is up (Skewer Jam): hidden as soon as it shows, back as soon as it lifts
+            var wait = new WaitForSecondsRealtime(.1f);
+            float nextShow = 0f;
             while (true)
             {
-                if (!Sdk.AdsOff && !Sdk.BannerShowing) Sdk.ShowBanner();
+                bool loading = ui.loading != null && ui.loading.gameObject.activeInHierarchy;
+                if (loading || Sdk.AdsOff) { if (Sdk.BannerShowing) Sdk.HideBanner(); nextShow = 0f; }
+                else if (!Sdk.BannerShowing && Time.realtimeSinceStartup >= nextShow)
+                {
+                    Sdk.ShowBanner();
+                    nextShow = Time.realtimeSinceStartup + 2f;   // MAX ignores a ShowBanner before it has started: ask again in 2 s
+                }
                 yield return wait;
             }
         }
@@ -374,7 +388,7 @@ namespace GrillSort
                 {
                     float s = Ease.OutBack(k, 2.2f);
                     float sq = Mathf.Sin(k * Mathf.PI * 2f) * .08f * (1f - k);   // squash and stretch as it lands
-                    logo.localScale = new Vector3(s * (1f + sq), s * (1f - sq), 1f);
+                    logo.localScale = new Vector3(s * (1f + sq), s * (1f - sq), 1f) * _logoK;
                 }));
                 yield return new WaitForSeconds(.45f / speed);
             }
@@ -417,7 +431,7 @@ namespace GrillSort
             StartCoroutine(Tween.Delay(.2f / speed, () => StartCoroutine(Tween.Run(.3f / speed, k =>
             {
                 float s = k < .3f ? 1f + k * .4f : Mathf.Lerp(1.12f, 0f, (k - .3f) / .7f);
-                logo.localScale = new Vector3(s, s, 1f);
+                logo.localScale = new Vector3(s, s, 1f) * _logoK;
             }))));
             yield return new WaitForSeconds(.55f / speed);
             _loadingScreen = false;   // the level intro starts under the fade
@@ -428,7 +442,7 @@ namespace GrillSort
             L.blocksRaycasts = false;
             L.gameObject.SetActive(false);
             mascot.anchoredPosition = mascotHome; mascot.localRotation = Quaternion.identity;
-            logo.localScale = Vector3.one; logo.localRotation = Quaternion.identity;
+            logo.localScale = new Vector3(_logoK, _logoK, 1f); logo.localRotation = Quaternion.identity;
             ResetLogoParts(1f);
         }
 
@@ -465,7 +479,7 @@ namespace GrillSort
             {
                 float s = Ease.OutBack(k, 2.2f);
                 float sq = Mathf.Sin(k * Mathf.PI * 2f) * .07f * (1f - k);
-                logo.localScale = new Vector3(s * (1f + sq), s * (1f - sq), 1f);
+                logo.localScale = new Vector3(s * (1f + sq), s * (1f - sq), 1f) * _logoK;
             }));
             int[] idx = new int[3];
             for (int i = 0; i < parts.Length; i++)
@@ -518,7 +532,7 @@ namespace GrillSort
             yield return Tween.Run(T(.28f), k =>
             {
                 float sq = Mathf.Sin(k * Mathf.PI * 2f) * .05f * (1f - k);
-                logo.localScale = new Vector3(1f + sq, 1f - sq, 1f);
+                logo.localScale = new Vector3(1f + sq, 1f - sq, 1f) * _logoK;
             });
             ResetLogoParts(1f);
         }
@@ -531,7 +545,7 @@ namespace GrillSort
             {
                 t += Time.deltaTime;
                 float b = 1f + Mathf.Sin(t * 2.6f) * .025f;
-                logo.localScale = new Vector3(b, b, 1f);
+                logo.localScale = new Vector3(b, b, 1f) * _logoK;
                 logo.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 1.4f) * 1.5f);
                 if (HasLogoParts && _logoHome != null)
                     for (int i = 0; i < ui.loadingLogoParts.Length; i++)   // a slow wave runs through the letters / foods
@@ -576,9 +590,18 @@ namespace GrillSort
             for (int i = 0; i < sn.Length; i++) snHome[i] = sn[i].rectTransform.anchoredPosition;
             float artH = ui.loadingBg.rectTransform.rect.height;
             float t = 0f;
+            var hero = ui.loadingHero;   // her own layer (2026-12-13): rises in from behind the table, then breathes
+            Vector2 heroHome = hero != null ? hero.anchoredPosition : Vector2.zero;
             while (true)
             {
                 t += Time.deltaTime;
+                if (hero != null)
+                {
+                    float k = Ease.OutBack(Mathf.Clamp01(t / .55f));
+                    hero.anchoredPosition = heroHome + new Vector2(0f, (1f - k) * -90f);
+                    float br = Mathf.Sin(t * 2.4f) * .008f;
+                    hero.localScale = new Vector3(1f - br * .5f, 1f + br, 1f);
+                }
                 for (int i = 0; i < sn.Length; i++)
                 {
                     float ph = (t / (6f + (i % 5)) + i * .173f) % 1f;

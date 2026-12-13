@@ -493,7 +493,9 @@ namespace GrillSort.EditorTools
             // village lane, soft 3D painted, medium shot over a table; keyart_korean_sj4.png stays on disk
             // 2026-12-13 (user pick F06, Tools/ArtPipeline/gen_local_loading_ff.py, Foodie Fever-style blurred scene): our bun
             // lady with a plate of skewers on an evening beach; the winter L04 art was moved out (../GrillSort_removed_2026-12-13)
-            a.loadingKeyArt = Load<Sprite>(Art + V2 + "Loading/keyart_beach_bun_f06.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_sj4.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_sj.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_calm.png");   // v2.1: Skewer Jam-level picnic grill
+            // 2026-12-13 (user pick R1, Tools/ArtPipeline/gen_local_loading_refs.py + make_loading_layers.py): the bright kitchen
+            // as 3 layers - r1_plate (kitchen without her) here, r1_hero + r1_front added by BuildLoadingLayers
+            a.loadingKeyArt = Load<Sprite>(Art + V2 + "Loading/r1_plate.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_beach_bun_f06.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_sj4.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_sj.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_calm.png");   // v2.1: Skewer Jam-level picnic grill
             // "Sizzle Streak Sort" logo (2026-12-01, Tools/ArtPipeline/make_logo_sss.py); the old "Grill Sort" one is Loading/logo.png
             // 2026-12-13: the app-icon wordmark (Icon/logo_07_v2_final.png, cropped), as in the approved L04 mockup
             a.logo = Load<Sprite>(Art + "Loading/logo_sss_v3.png") ?? Load<Sprite>(Art + "Loading/logo_sss_v2.png") ?? Load<Sprite>(Art + "Loading/logo_sss.png");   // v2 2026-12-04: warm wordmark + "SORT" ribbon (make_logo_v2.py)
@@ -742,9 +744,11 @@ namespace GrillSort.EditorTools
             // make_v2_game_art.py). The previous icon is app_icon.png.
             // NOW (user, 2026-12-08: "use this on all icons"): the "Sizzle Streak Sort" wordmark logo_07_v2_final.png on a warm
             // gradient, composed by Tools/ArtPipeline/compose_icon_logo07.py -> app_icon_v4*.png. The 12-05 sausage icon = app_icon.png.
-            var icon = Tex("app_icon_v4.png");
+            // NOW (user, 2026-12-13: picked IC2): the same wordmark on a sky-blue sunburst with sparkles,
+            // Tools/ArtPipeline/compose_icon_variants.py final IC2 -> app_icon_v5*.png (v4 = the orange gradient, kept).
+            var icon = Tex("app_icon_v5.png");
             if (icon == null) { Debug.LogWarning("[Grill Sort] No app icon at " + IconDir); return; }
-            var round = Tex("app_icon_v4_round.png") ?? icon;
+            var round = Tex("app_icon_v5_round.png") ?? icon;
             // default icon: iOS and every size Unity derives from it
             PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
             // Android: legacy = full icon, round = smaller logo (circle crop); adaptive (Android 8+) = gradient + logo layers
@@ -755,7 +759,7 @@ namespace GrillSort.EditorTools
                 foreach (var ic in icons) ic.SetTexture(kind == UnityEditor.Android.AndroidPlatformIconKind.Round ? round : icon);
                 PlayerSettings.SetPlatformIcons(android, kind, icons);
             }
-            var bg = Tex("app_icon_v4_adaptive_bg.png"); var fg = Tex("app_icon_v4_adaptive_fg.png");
+            var bg = Tex("app_icon_v5_adaptive_bg.png"); var fg = Tex("app_icon_v5_adaptive_fg.png");
             if (bg != null && fg != null)
             {
                 var kind = UnityEditor.Android.AndroidPlatformIconKind.Adaptive;
@@ -1292,6 +1296,36 @@ namespace GrillSort.EditorTools
         // 2026-12-13 L04 key art (approved mockup): the logo over the sky, centred 17.5% from the top; the bar on the table
         const float LoadingLogoY = .175f, LoadingBarY = .895f;
 
+        [System.Serializable] class LayerRect { public float w, h, x, y, rw, rh, frontY; }
+
+        /// <summary>
+        /// The loading hero as her own layer (user 2026-12-13: "make sure to have the character separate"): the key art is
+        /// the kitchen without her (r1_plate), she is a child image at her place (r1_layers.json, normalised so it follows
+        /// the cover-fit), and the table (r1_front) is drawn over her so she stands behind it. Tools/ArtPipeline/
+        /// make_loading_layers.py. No files = the single key art, no hero.
+        /// </summary>
+        static void BuildLoadingLayers(GameUi ui, RectTransform bg)
+        {
+            string dir = Art + V2 + "Loading/";
+            var hero = Load<Sprite>(dir + "r1_hero.png"); var front = Load<Sprite>(dir + "r1_front.png");
+            ui.loadingHero = null;
+            if (hero == null || front == null || !File.Exists(dir + "r1_layers.json") || _art.loadingKeyArt == null
+                || !_art.loadingKeyArt.name.StartsWith("r1_")) return;
+            var r = JsonUtility.FromJson<LayerRect>(File.ReadAllText(dir + "r1_layers.json"));
+            RectTransform Place(string name, Sprite sp, float x, float y, float w, float h, Vector2 pivot)
+            {
+                var im = Img(name, bg, sp, Vector2.zero, Vector2.zero);
+                var rt = im.rectTransform;
+                rt.anchorMin = new Vector2(x / r.w, 1f - (y + h) / r.h);
+                rt.anchorMax = new Vector2((x + w) / r.w, 1f - y / r.h);
+                rt.offsetMin = rt.offsetMax = Vector2.zero; rt.pivot = pivot;
+                im.raycastTarget = false;
+                return rt;
+            }
+            ui.loadingHero = Place("Hero", hero, r.x, r.y, r.rw, r.rh, new Vector2(.5f, 0f));   // pivot at her feet: breathing
+            Place("Front", front, 0, r.frontY, r.w, r.h - r.frontY, new Vector2(.5f, .5f));
+        }
+
         [System.Serializable] class LogoPart { public string name; public int row; public float x, y; public int w, h; }
         [System.Serializable] class LogoParts { public int w, h; public LogoPart[] parts; }
 
@@ -1333,6 +1367,7 @@ namespace GrillSort.EditorTools
             var ka = _art.loadingKeyArt;
             fit.aspectRatio = ka != null ? ka.rect.width / ka.rect.height : 1024f / 1536f;
             var bg = ui.loadingBg.rectTransform;
+            BuildLoadingLayers(ui, bg);
             // steam + embers over the painted grill (normalised art coords, from the bottom-left)
             var steam = S("VFX/fx_steam.png");
             ui.loadingSteam = new Image[4];
