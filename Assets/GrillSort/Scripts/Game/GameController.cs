@@ -110,12 +110,15 @@ namespace GrillSort
         public Board CurrentBoard => _board;
 
         // ------------------------------------------------------------------ setup
+        [Tooltip("Show the game logo on the loading screen (user 2026-12-14: off for now). Its size in the scene stays untouched.")]
+        public bool showLoadingLogo = false;
         float _logoK = 1f;
 
         void Start()
         {
             Application.targetFrameRate = 60;
             _logoK = ui.loadingLogo.localScale.x;   // the logo size set in the scene (user: 0.75); the animations scale relative to it
+            ui.loadingLogo.gameObject.SetActive(showLoadingLogo);   // user 2026-12-14: "disable it for now" (its size stays as set)
             // iKame SDK: on phones its PreloadScene started the app, so ads go through it; Editor / PC keep the placeholder
             if (Sdk.Live) Services.Ads = new IKameAds();
             Services.Ads.Init();
@@ -592,9 +595,19 @@ namespace GrillSort
             float t = 0f;
             var hero = ui.loadingHero;   // her own layer (2026-12-13): rises in from behind the table, then breathes
             Vector2 heroHome = hero != null ? hero.anchoredPosition : Vector2.zero;
+            var leaves = ui.loadingLeaves ?? new RectTransform[0];   // palm leaves in a soft sea breeze (2026-12-14)
             while (true)
             {
                 t += Time.deltaTime;
+                for (int i = 0; i < leaves.Length; i++)
+                {
+                    float side = leaves[i].pivot.x < .5f ? 1f : -1f, ph = i * 1.9f;
+                    // a slow gust + a quicker flutter; the fronds bend down / outward and back
+                    float a = Mathf.Sin(t * 1.05f + ph) * 2.4f + Mathf.Sin(t * 2.6f + ph * 1.7f) * .8f;
+                    leaves[i].localRotation = Quaternion.Euler(0f, 0f, -side * a);
+                    float sq = Mathf.Sin(t * 1.6f + ph) * .012f;
+                    leaves[i].localScale = new Vector3(1f + sq, 1f - sq * .6f, 1f);
+                }
                 if (hero != null)
                 {
                     float k = Ease.OutBack(Mathf.Clamp01(t / .55f));
@@ -612,9 +625,14 @@ namespace GrillSort
                 rays.localRotation = Quaternion.Euler(0f, 0f, -t * 10f);
                 for (int i = 0; i < st.Length; i++)
                 {
-                    float ph = (t * .45f + i * .27f) % 1f;
-                    st[i].rectTransform.anchoredPosition = stHome[i] + new Vector2(Mathf.Sin((t + i) * 2.2f) * 16f, ph * 220f);
-                    GrillView.SetAlpha(st[i], Mathf.Sin(ph * Mathf.PI) * .5f);
+                    // a puff: rises slowly, drifts and curls, spreads out and thins away (2.6-3.4 s each, out of step)
+                    float ph = (t / (2.6f + (i % 3) * .4f) + i * .37f) % 1f;
+                    float curl = Mathf.Sin(ph * 5f + i * 2.1f) * 22f * ph + Mathf.Sin(t * .7f + i) * 10f;
+                    st[i].rectTransform.anchoredPosition = stHome[i] + new Vector2(curl, ph * 330f);
+                    float sc = .75f + ph * 1.35f;
+                    st[i].rectTransform.localScale = new Vector3(sc * (1f + ph * .25f), sc, 1f);
+                    st[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(ph * 3f + i) * 12f);
+                    GrillView.SetAlpha(st[i], Mathf.Sin(Mathf.Sqrt(ph) * Mathf.PI) * .85f);
                 }
                 for (int i = 0; i < em.Length; i++)
                 {

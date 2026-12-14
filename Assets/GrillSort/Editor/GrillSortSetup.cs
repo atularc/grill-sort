@@ -495,7 +495,9 @@ namespace GrillSort.EditorTools
             // lady with a plate of skewers on an evening beach; the winter L04 art was moved out (../GrillSort_removed_2026-12-13)
             // 2026-12-13 (user pick R1, Tools/ArtPipeline/gen_local_loading_refs.py + make_loading_layers.py): the bright kitchen
             // as 3 layers - r1_plate (kitchen without her) here, r1_hero + r1_front added by BuildLoadingLayers
-            a.loadingKeyArt = Load<Sprite>(Art + V2 + "Loading/r1_plate.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_beach_bun_f06.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_sj4.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_sj.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_calm.png");   // v2.1: Skewer Jam-level picnic grill
+            // 2026-12-14 (user pick N2, Tools/ArtPipeline/gen_local_loading_v6.py + make_beach_layers.py): the bright beach
+            // shack; its two palm-leaf clusters are their own sprites (BuildLeafLayers) so they sway. R1 kitchen = fallback.
+            a.loadingKeyArt = Load<Sprite>(Art + V2 + "Loading/beach_n2_plate.png") ?? Load<Sprite>(Art + V2 + "Loading/r1_plate.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_beach_bun_f06.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_sj4.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_sj.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_calm.png");   // v2.1: Skewer Jam-level picnic grill
             // "Sizzle Streak Sort" logo (2026-12-01, Tools/ArtPipeline/make_logo_sss.py); the old "Grill Sort" one is Loading/logo.png
             // 2026-12-13: the app-icon wordmark (Icon/logo_07_v2_final.png, cropped), as in the approved L04 mockup
             a.logo = Load<Sprite>(Art + "Loading/logo_sss_v3.png") ?? Load<Sprite>(Art + "Loading/logo_sss_v2.png") ?? Load<Sprite>(Art + "Loading/logo_sss.png");   // v2 2026-12-04: warm wordmark + "SORT" ribbon (make_logo_v2.py)
@@ -1294,7 +1296,7 @@ namespace GrillSort.EditorTools
         // client's reference). Run Full Setup does NOT touch it, so changes made there stay.
         // places on keyart_korean_sj4 (fraction of its height from the top), measured against Skewer Jam's loading screen
         // 2026-12-13 L04 key art (approved mockup): the logo over the sky, centred 17.5% from the top; the bar on the table
-        const float LoadingLogoY = .175f, LoadingBarY = .895f;
+        const float LoadingLogoY = .175f, LoadingBarY = .895f, LoadingLogoScale = .75f;
 
         [System.Serializable] class LayerRect { public float w, h, x, y, rw, rh, frontY; }
 
@@ -1324,6 +1326,38 @@ namespace GrillSort.EditorTools
             }
             ui.loadingHero = Place("Hero", hero, r.x, r.y, r.rw, r.rh, new Vector2(.5f, 0f));   // pivot at her feet: breathing
             Place("Front", front, 0, r.frontY, r.w, r.h - r.frontY, new Vector2(.5f, .5f));
+        }
+
+        [System.Serializable] class LeafRect { public string name; public float x, y, w, h, px, py; }
+        [System.Serializable] class LeafLayers { public float w, h; public LeafRect[] leaves; }
+
+        /// <summary>
+        /// Palm leaves as their own layers over the beach key art (user 2026-12-14: "the back leaves flowing a bit like
+        /// real"): beach_n2_layers.json gives each cluster's rect in the art's px (y from the top) and its pivot (where the
+        /// fronds grow from, Unity pivot space); GameController.LoadingAmbient sways them. Tools/ArtPipeline/make_beach_layers.py.
+        /// </summary>
+        static void BuildLeafLayers(GameUi ui, RectTransform bg)
+        {
+            string dir = Art + V2 + "Loading/";
+            ui.loadingLeaves = new RectTransform[0];
+            if (_art.loadingKeyArt == null || !_art.loadingKeyArt.name.StartsWith("beach_n2") || !File.Exists(dir + "beach_n2_layers.json")) return;
+            var js = JsonUtility.FromJson<LeafLayers>(File.ReadAllText(dir + "beach_n2_layers.json"));
+            var list = new List<RectTransform>();
+            foreach (var l in js.leaves)
+            {
+                var sp = Load<Sprite>(dir + l.name + ".png");
+                if (sp == null) continue;
+                var im = Img("Leaf_" + l.name, bg, sp, Vector2.zero, Vector2.zero);
+                var rt = im.rectTransform;
+                rt.anchorMin = new Vector2(l.x / js.w, 1f - (l.y + l.h) / js.h);
+                rt.anchorMax = new Vector2((l.x + l.w) / js.w, 1f - l.y / js.h);
+                rt.offsetMin = rt.offsetMax = Vector2.zero;
+                // a pivot change keeps the rect where the anchors put it (offsets are recomputed from the new pivot)
+                rt.pivot = new Vector2(l.px, l.py); rt.offsetMin = rt.offsetMax = Vector2.zero;
+                im.raycastTarget = false;
+                list.Add(rt);
+            }
+            ui.loadingLeaves = list.ToArray();
         }
 
         [System.Serializable] class LogoPart { public string name; public int row; public float x, y; public int w, h; }
@@ -1368,14 +1402,18 @@ namespace GrillSort.EditorTools
             fit.aspectRatio = ka != null ? ka.rect.width / ka.rect.height : 1024f / 1536f;
             var bg = ui.loadingBg.rectTransform;
             BuildLoadingLayers(ui, bg);
+            BuildLeafLayers(ui, bg);
             // steam + embers over the painted grill (normalised art coords, from the bottom-left)
             var steam = S("VFX/fx_steam.png");
-            ui.loadingSteam = new Image[4];
+            // beach art (user 2026-12-14: "real steam here as well"): 6 soft puffs rising off the food on the grill
+            bool beach = _art.loadingKeyArt != null && _art.loadingKeyArt.name.StartsWith("beach_n2");
+            ui.loadingSteam = new Image[beach ? 6 : 4];
             for (int i = 0; i < ui.loadingSteam.Length; i++)
             {
-                ui.loadingSteam[i] = ImgH($"Steam{i}", bg, steam, 200, Vector2.zero, new Vector2(.38f + i * .08f, .34f));
+                var at = beach ? new Vector2(.27f + i * .1f, .37f) : new Vector2(.38f + i * .08f, .34f);
+                ui.loadingSteam[i] = ImgH($"Steam{i}", bg, steam, beach ? 230 : 200, Vector2.zero, at);
                 ui.loadingSteam[i].color = new Color(1, 1, 1, 0);
-                ui.loadingSteam[i].enabled = false;   // user 2026-12-04: match Skewer Jam's still, calm screen
+                ui.loadingSteam[i].enabled = beach;   // user 2026-12-04: Skewer Jam's still screen; the beach grill steams
             }
             var ember = S("Generated/glow.png");
             ui.loadingEmbers = new Image[12];
@@ -1400,6 +1438,8 @@ namespace GrillSort.EditorTools
             // anchored to the key art (normalised coords), so they keep Skewer Jam's places on every screen shape: logo
             // centred at 24.5% from the top (~66% of a phone's width), bar ON the table's front edge (86.5%), version under it
             ui.loadingLogo = Img("Logo", bg, _art.logo, _art.logo != null ? new Vector2(740, 740 * _art.logo.rect.height / _art.logo.rect.width) : new Vector2(700, 450), Vector2.zero, new Vector2(.5f, 1f - LoadingLogoY)).rectTransform;
+            // the user's own size (2026-12-13, set by hand to 0.75; LayoutKeeper doesn't track this object, so it is built in)
+            ui.loadingLogo.localScale = new Vector3(LoadingLogoScale, LoadingLogoScale, 1f);
             BuildLogoParts(ui);
             var mascotImg = Img("Mascot", content, _art.mascot, new Vector2(210, 346), new Vector2(370, -660), top);
             mascotImg.enabled = false;
