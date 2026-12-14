@@ -331,6 +331,7 @@ MonoBehaviour:
     background: {fileID: 21300000, guid: 4fa5e3aefc963fa42a0e09c4e1528b9d, type: 3}
     backgroundCalm: {fileID: 0}
     front: {fileID: 21300000, guid: 3ba24d363c4dd1c4f9851714ef6c8f68, type: 3}
+    backgroundTop: {fileID: 21300000, guid: eb20961572085d84b9213682b8bb5695, type: 3}
     counterTop: 394
     counterBottom: 504
     unlockLevel: 1
@@ -343,6 +344,7 @@ MonoBehaviour:
     background: {fileID: 21300000, guid: 7e353649bda5ee04babcb44c5e3238b3, type: 3}
     backgroundCalm: {fileID: 0}
     front: {fileID: 21300000, guid: 153b33336b5025b48998c2d99cbac30c, type: 3}
+    backgroundTop: {fileID: 0}
     counterTop: 452
     counterBottom: 553
     unlockLevel: 51
@@ -355,6 +357,7 @@ MonoBehaviour:
     background: {fileID: 21300000, guid: f7034531f26d2da4d8f596ac886d43d8, type: 3}
     backgroundCalm: {fileID: 21300000, guid: e2cec6d9d2acb944fa24caf5d55ff6c4, type: 3}
     front: {fileID: 21300000, guid: cb4125217c111064fad03b5291828289, type: 3}
+    backgroundTop: {fileID: 0}
     counterTop: 500
     counterBottom: 619
     unlockLevel: 61
@@ -367,6 +370,7 @@ MonoBehaviour:
     background: {fileID: 21300000, guid: 50305e4381f57394eb4c580d2753a204, type: 3}
     backgroundCalm: {fileID: 21300000, guid: c4eb9f952ccdbdd4694ba5a4ca3e6163, type: 3}
     front: {fileID: 21300000, guid: dc012808a39afda49bfebb4830fae9a4, type: 3}
+    backgroundTop: {fileID: 0}
     counterTop: 527
     counterBottom: 606
     unlockLevel: 71
@@ -379,6 +383,7 @@ MonoBehaviour:
     background: {fileID: 21300000, guid: f60e9586d0480ee42a4b9166166c4c20, type: 3}
     backgroundCalm: {fileID: 21300000, guid: 2e3eb8e5bf670954f8aa02ec8b3db33b, type: 3}
     front: {fileID: 21300000, guid: beba57a6325259f4d855abd6056dca95, type: 3}
+    backgroundTop: {fileID: 0}
     counterTop: 538
     counterBottom: 612
     unlockLevel: 81
@@ -391,6 +396,7 @@ MonoBehaviour:
     background: {fileID: 21300000, guid: 21e8aae38c721914281f3b87accc7a82, type: 3}
     backgroundCalm: {fileID: 0}
     front: {fileID: 21300000, guid: 083e46b03b5d2974b8202df2a950c5df, type: 3}
+    backgroundTop: {fileID: 0}
     counterTop: 528
     counterBottom: 612
     unlockLevel: 91
@@ -403,6 +409,7 @@ MonoBehaviour:
     background: {fileID: 21300000, guid: 668eda97026700541a8ffa280466dda9, type: 3}
     backgroundCalm: {fileID: 21300000, guid: 89b5b12be327ca54c9a32e00d0598423, type: 3}
     front: {fileID: 21300000, guid: fea918bb38a229740b3ff305b58e2c93, type: 3}
+    backgroundTop: {fileID: 0}
     counterTop: 520
     counterBottom: 598
     unlockLevel: 101
@@ -418,7 +425,7 @@ MonoBehaviour:
   grillHotB: {fileID: 21300000, guid: 58dc310234db2b64d935f95de18e263f, type: 3}
   grillDarkHotA: {fileID: 21300000, guid: f5c200780b881bd49b905c88ebb03e7e, type: 3}
   grillDarkHotB: {fileID: 21300000, guid: 58dc310234db2b64d935f95de18e263f, type: 3}
-  loadingKeyArt: {fileID: 21300000, guid: e85fe1c1fbf79f645bfb5caf188dcd10, type: 3}
+  loadingKeyArt: {fileID: 21300000, guid: a4be3a3da5016284f8783f07f8fd8e28, type: 3}
   logo: {fileID: 21300000, guid: f5d4be1bc840b184a9216ce3aff75d30, type: 3}
   mascot: {fileID: 21300000, guid: d1e8af3b11357b340bf848fc7a3bee2b, type: 3}
   grillHelper: {fileID: 21300000, guid: fb18b8024b331b6469138b94ed1f7de6, type: 3}
@@ -452,7 +459,7 @@ MonoBehaviour:
   pop: {fileID: 8300000, guid: 2c25811fc09613c41bb2afbe77e0994b, type: 3}
   fail: {fileID: 8300000, guid: 5d85e7d73f8ea41459033d919942b3e7, type: 3}
   sizzleLoop: {fileID: 8300000, guid: 9b56022160e7bfe4992ae9c7d20b52a8, type: 3}
-  music: {fileID: 8300000, guid: 080e275df1572414fa74a53c590faf44, type: 3}
+  music: {fileID: 8300000, guid: d9b63ed7c07b1c54ead68f0f503a2383, type: 3}
   popup: {fileID: 8300000, guid: cdb1c9f939f6a6548bd1ea9df177cca1, type: 3}
   praiseVoice:
   - {fileID: 8300000, guid: 35f2ce4f5c7bcc44eb18553b4090a87a, type: 3}
@@ -473,6 +480,6 @@ MonoBehaviour:
   - {fileID: 8300000, guid: fa32d82a1abeb434c9f2224e4fa5a6c1, type: 3}
   goodLuckVoice: {fileID: 8300000, guid: b98c3fed080d97840b189da1a0febdbc, type: 3}
   musicTracks:
-  - {fileID: 8300000, guid: 080e275df1572414fa74a53c590faf44, type: 3}
+  - {fileID: 8300000, guid: d9b63ed7c07b1c54ead68f0f503a2383, type: 3}
   musicNames:
   - On

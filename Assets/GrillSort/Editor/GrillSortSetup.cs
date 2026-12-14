@@ -497,7 +497,7 @@ namespace GrillSort.EditorTools
             // as 3 layers - r1_plate (kitchen without her) here, r1_hero + r1_front added by BuildLoadingLayers
             // 2026-12-14 (user pick N2, Tools/ArtPipeline/gen_local_loading_v6.py + make_beach_layers.py): the bright beach
             // shack; its two palm-leaf clusters are their own sprites (BuildLeafLayers) so they sway. R1 kitchen = fallback.
-            a.loadingKeyArt = Load<Sprite>(Art + V2 + "Loading/beach_n2_plate.png") ?? Load<Sprite>(Art + V2 + "Loading/r1_plate.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_beach_bun_f06.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_sj4.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_sj.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_calm.png");   // v2.1: Skewer Jam-level picnic grill
+            a.loadingKeyArt = Load<Sprite>(Art + V2 + "Loading/street_z5_plate.png") ?? Load<Sprite>(Art + V2 + "Loading/beach_n2_plate.png") ?? Load<Sprite>(Art + V2 + "Loading/r1_plate.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_beach_bun_f06.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_sj4.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_sj.png") ?? Load<Sprite>(Art + V2 + "Loading/keyart_korean_calm.png");   // v2.1: Skewer Jam-level picnic grill
             // "Sizzle Streak Sort" logo (2026-12-01, Tools/ArtPipeline/make_logo_sss.py); the old "Grill Sort" one is Loading/logo.png
             // 2026-12-13: the app-icon wordmark (Icon/logo_07_v2_final.png, cropped), as in the approved L04 mockup
             a.logo = Load<Sprite>(Art + "Loading/logo_sss_v3.png") ?? Load<Sprite>(Art + "Loading/logo_sss_v2.png") ?? Load<Sprite>(Art + "Loading/logo_sss.png");   // v2 2026-12-04: warm wordmark + "SORT" ribbon (make_logo_v2.py)
@@ -529,7 +529,7 @@ namespace GrillSort.EditorTools
             a.star = Load<AudioClip>(au + "star.ogg"); a.whoosh = Load<AudioClip>(au + "whoosh.ogg");
             a.pop = Load<AudioClip>(au + "pop.ogg"); a.fail = Load<AudioClip>(au + "fail.ogg");
             a.sizzleLoop = Load<AudioClip>(au + "sizzle_loop.ogg");
-            a.music = Load<AudioClip>(Root + "Audio/Music/bgm_soul_kitchens.ogg");   // user 2026-12-05: "Soul Kitchens" (alexguz, Pixabay), looped at 173.2 s, same loudness as the old track; the old mustard track (bgm_main.ogg) stays on disk
+            a.music = Load<AudioClip>(Root + "Audio/Music/bgm_mountain_food.ogg");   // user 2026-12-14: "Food" (the_mountain, Pixabay 645574), looped at 68.57 s (it repeats its opening there, before the fade-out), same loudness as before; "Soul Kitchens" (bgm_soul_kitchens.ogg) and the mustard track (bgm_main.ogg) stay on disk
             // one track, looped seamlessly by make_audio.py
             a.musicTracks = new[] { a.music }; a.musicNames = new[] { "On" };
             EditorUtility.SetDirty(a);
@@ -595,6 +595,72 @@ namespace GrillSort.EditorTools
             return ThemeV2("Park", "City Park", 400, 532, 1);
         }
 
+        const string TopBandDir = Art + V2 + "TopBand/";
+        /// <summary>Sign size on screen at scale 1 (design px); the sign art keeps its aspect inside it.</summary>
+        static readonly Vector2 TopSignSize = new Vector2(520f, StageLayout.TopSignH);
+        // slate 222 tall, group = title 48 + gap 16 + foods 80 = 144, so 39 above and below
+        const float TopSignTitleY = 47f, TopSignFoodY = -33f;
+
+        /// <summary>The hanging sign + string lights (top band). Lights run along the band's top edge, the sign hangs in
+        /// its middle with the level's food icons under the title.</summary>
+        static RectTransform BuildTopBand(RectTransform world, GameUi ui, StageLayout layout)
+        {
+            var band = Rect("TopBand", world, new Vector2(1080, 400), Vector2.zero);
+            // the light wire runs into both screen corners with a few bulbs (user 2026-12-14 on the phone: hooks "holding
+            // air" made no sense), at its own aspect, behind the sign
+            var garland = Img("Lights", band, Load<Sprite>(TopBandDir + "wire_lights.png"), new Vector2(StageLayout.TopWireW, StageLayout.TopWireH),
+                new Vector2(0f, -StageLayout.TopLightsY), new Vector2(.5f, 1f));
+            garland.preserveAspect = true;
+            garland.rectTransform.pivot = new Vector2(.5f, 1f);
+            garland.rectTransform.anchoredPosition = new Vector2(0f, -StageLayout.TopLightsY);
+            var sign = Rect("Sign", band, TopSignSize, new Vector2(0, -200), new Vector2(.5f, 1f));
+            // ropes up to the light wire, behind the board (its own rope tops + knots draw over their ends); tiled so the
+            // twist keeps its look at any length. StageLayout.PlaceTopBand sets the length.
+            var ropeSp = Load<Sprite>(TopBandDir + "rope.png");
+            float ropeW = ropeSp != null ? ropeSp.rect.width * TopSignSize.x / 1048f : 27f;
+            layout.topRopes = new RectTransform[2];
+            for (int s = 0; s < 2; s++)
+            {
+                var rope = Img(s == 0 ? "RopeL" : "RopeR", sign, ropeSp, new Vector2(ropeW, 60f), Vector2.zero);
+                rope.type = Image.Type.Tiled;
+                if (ropeSp != null) rope.pixelsPerUnitMultiplier = ropeSp.rect.width / ropeW;
+                var rr = rope.rectTransform;
+                rr.anchorMin = rr.anchorMax = new Vector2(.5f, .5f); rr.pivot = new Vector2(.5f, 0f);
+                rr.anchoredPosition = new Vector2((s == 0 ? -1f : 1f) * StageLayout.TopRopeX, StageLayout.TopRopeTop - StageLayout.TopRopeOverlap);
+                layout.topRopes[s] = rr;
+            }
+            // user 2026-12-14: the chalkboard menu (local AI, ArtSource/V2/top_band/style_chalk.png); sign.png = the old wood board
+            var board = Img("Board", sign, Load<Sprite>(TopBandDir + "sign_chalk.png"), TopSignSize, Vector2.zero);
+            board.preserveAspect = true;
+            // readable on the wood (user 2026-12-14: "visibility of items and text on the board is too low"): the title in the
+            // HUD's white + thick dark outline, the foods bigger on a cream strip
+            // title + foods centred as one group on the slate (447x222 sign units, centre y -1) with equal room above
+            // and below (user 2026-12-14: "text and items in centre, proper spacing from all sides")
+            ui.topSignText = UiKit.Text("Title", sign, "TODAY'S GRILL", 48, Color.white, new Vector2(400, 56),
+                new Vector2(0, TopSignTitleY), _matHudOutline);
+            // the cream strip was for the wood board; on the chalkboard the foods sit on the slate (kept, hidden)
+            Sliced("FoodStrip", sign, S("Generated/card_cream.png"), new Vector2(448, 100), new Vector2(0, -74)).gameObject.SetActive(false);
+            ui.topSignFoods = new Image[8];
+            for (int i = 0; i < ui.topSignFoods.Length; i++)
+            {
+                var f = Img($"Food{i}", sign, _art.foods[i % _art.foods.Length].grilled, new Vector2(80, 80), new Vector2((i - 3.5f) * 52f, TopSignFoodY));
+                f.preserveAspect = true;
+                ui.topSignFoods[i] = f;
+            }
+            // the knots that tie the ropes on, drawn over the wire (StageLayout.PlaceTopBand puts them on it)
+            var knotSp = Load<Sprite>(TopBandDir + "knot.png");
+            layout.topKnots = new RectTransform[2];
+            for (int s = 0; s < 2; s++)
+            {
+                var kn = Img(s == 0 ? "KnotL" : "KnotR", band, knotSp,
+                    knotSp != null ? knotSp.rect.size * TopSignSize.x / 1048f : new Vector2(28, 21), Vector2.zero, new Vector2(.5f, 1f));
+                kn.rectTransform.pivot = new Vector2(.5f, .62f);   // the wire runs through the knot's upper middle
+                layout.topKnots[s] = kn.rectTransform;
+            }
+            band.gameObject.SetActive(false);
+            return band;
+        }
+
         static GameArt.ThemeDef ThemeV2(string folder, string display, float counterTop, float counterBottom, int unlock, string name = null)
         {
             string p = $"{Art}{V2}Backgrounds/{folder}/";
@@ -605,6 +671,7 @@ namespace GrillSort.EditorTools
                 // tile floor (make_bg_korean_v2.py); falls back to the first v2 stall
                 background = Load<Sprite>(p + First(p, "background_v3.png", "background_v2.png", "background.png")),
                 front = Load<Sprite>(p + First(p, "layer_front_v2.png", "layer_front.png")),
+                backgroundTop = File.Exists(p + "background_top.png") ? Load<Sprite>(p + "background_top.png") : null,
                 counterTop = counterTop, counterBottom = counterBottom, unlockLevel = unlock,
                 // theme kit: every Korean-stall tray is the same honey-wood grill (lit when finished, unlit = helper)
                 tray = Load<Sprite>($"{Art}Generated/tray_wood_fire_dim_front.png"), trayLit = Load<Sprite>($"{Art}Generated/tray_wood_fire_front.png"),
@@ -844,6 +911,12 @@ namespace GrillSort.EditorTools
             layout.world = world;
             var theme = _art.themes[0];
             var bg = Img("Background", world, theme.Back, new Vector2(1280, 1920), Vector2.zero);
+            // top band (user 2026-12-14): on a tall phone the stage comes down; the background continued upward covers the
+            // strip above it, and a hanging sign + string lights fill the band between the HUD and the order bubbles
+            // (StageLayout.PlaceTopBand shows / sizes them; GameController.FillTopSign puts this level's foods on the sign)
+            var bgTop = Img("BackgroundTop", world, theme.backgroundTop, new Vector2(1280, 320), Vector2.zero);
+            bgTop.gameObject.SetActive(false);
+            var band = BuildTopBand(world, ui, layout);
             var customers = Rect("Customers", world, new Vector2(1080, 10), Vector2.zero);
             var front = Img("FrontLayer", world, theme.front, new Vector2(1280, 1920), Vector2.zero);
             // the plates' layer is drawn BEFORE the grills: the served skewer flies in the grills' fly layer and must stay
@@ -854,6 +927,9 @@ namespace GrillSort.EditorTools
             layout.background = bg.rectTransform; layout.front = front.rectTransform;
             layout.customers = customers; layout.counterOverlay = counterOverlay; layout.grills = grills;
             layout.counterTop = theme.counterTop; layout.counterBottom = theme.counterBottom;
+            ui.backgroundTop = bgTop; layout.backgroundTop = bgTop.rectTransform; layout.topBand = band;
+            layout.topSign = band.Find("Sign") as RectTransform;
+            layout.topExtension = theme.backgroundTop != null ? theme.backgroundTop.rect.height * 1024f / theme.backgroundTop.rect.width : 0f;
 
             // customers (positions relative to the counter line, design px)
             var bubbleSp = S("UI/Panels/bubble_order.png"); var check = S("UI/Icons/icon_check.png");
@@ -1296,7 +1372,7 @@ namespace GrillSort.EditorTools
         // client's reference). Run Full Setup does NOT touch it, so changes made there stay.
         // places on keyart_korean_sj4 (fraction of its height from the top), measured against Skewer Jam's loading screen
         // 2026-12-13 L04 key art (approved mockup): the logo over the sky, centred 17.5% from the top; the bar on the table
-        const float LoadingLogoY = .175f, LoadingBarY = .895f, LoadingLogoScale = .75f;
+        const float LoadingLogoY = .175f, LoadingBarY = .895f, LoadingLogoScale = .75f, LoadingFocusX = .1f;
 
         [System.Serializable] class LayerRect { public float w, h, x, y, rw, rh, frontY; }
 
@@ -1310,7 +1386,7 @@ namespace GrillSort.EditorTools
         {
             string dir = Art + V2 + "Loading/";
             var hero = Load<Sprite>(dir + "r1_hero.png"); var front = Load<Sprite>(dir + "r1_front.png");
-            ui.loadingHero = null;
+            ui.loadingHero = null; ui.loadingHeroRises = false;
             if (hero == null || front == null || !File.Exists(dir + "r1_layers.json") || _art.loadingKeyArt == null
                 || !_art.loadingKeyArt.name.StartsWith("r1_")) return;
             var r = JsonUtility.FromJson<LayerRect>(File.ReadAllText(dir + "r1_layers.json"));
@@ -1325,29 +1401,43 @@ namespace GrillSort.EditorTools
                 return rt;
             }
             ui.loadingHero = Place("Hero", hero, r.x, r.y, r.rw, r.rh, new Vector2(.5f, 0f));   // pivot at her feet: breathing
+            ui.loadingHeroRises = true;
             Place("Front", front, 0, r.frontY, r.w, r.h - r.frontY, new Vector2(.5f, .5f));
         }
 
         [System.Serializable] class LeafRect { public string name; public float x, y, w, h, px, py; }
-        [System.Serializable] class LeafLayers { public float w, h; public LeafRect[] leaves; }
+        [System.Serializable] class Spot { public float x, y, s; }
+        [System.Serializable] class GrillLine { public float x0, x1, y; }
+        [System.Serializable] class LeafLayers { public float w, h; public LeafRect[] leaves; public LeafRect hero; public Spot[] lights, steam; public GrillLine grill; }
+
+        /// <summary>The layer file of the loading key art: "&lt;art&gt;_layers.json" where the art is "&lt;art&gt;_plate.png" (beach_n2, street_z5).</summary>
+        static LeafLayers LoadingLayers(out string prefix)
+        {
+            prefix = null;
+            if (_art.loadingKeyArt == null || !_art.loadingKeyArt.name.EndsWith("_plate") || _art.loadingKeyArt.name.StartsWith("r1_")) return null;
+            prefix = _art.loadingKeyArt.name.Substring(0, _art.loadingKeyArt.name.Length - "_plate".Length);
+            string path = Art + V2 + "Loading/" + prefix + "_layers.json";
+            return File.Exists(path) ? JsonUtility.FromJson<LeafLayers>(File.ReadAllText(path)) : null;
+        }
 
         /// <summary>
-        /// Palm leaves as their own layers over the beach key art (user 2026-12-14: "the back leaves flowing a bit like
-        /// real"): beach_n2_layers.json gives each cluster's rect in the art's px (y from the top) and its pivot (where the
-        /// fronds grow from, Unity pivot space); GameController.LoadingAmbient sways them. Tools/ArtPipeline/make_beach_layers.py.
+        /// Parts of the loading key art on their own layers (Tools/ArtPipeline/make_beach_layers.py, make_street_layers.py):
+        /// "&lt;art&gt;_layers.json" gives each piece's rect in the art's px (y from the top) and its pivot (Unity pivot space).
+        /// leaves = palm fronds / tree crowns swayed by the wind (user 2026-12-14: "flowing a bit like real"); hero = the
+        /// street vendor, breathing; lights = warm twinkles over the bulbs. GameController.LoadingAmbient animates them.
         /// </summary>
         static void BuildLeafLayers(GameUi ui, RectTransform bg)
         {
             string dir = Art + V2 + "Loading/";
             ui.loadingLeaves = new RectTransform[0];
-            if (_art.loadingKeyArt == null || !_art.loadingKeyArt.name.StartsWith("beach_n2") || !File.Exists(dir + "beach_n2_layers.json")) return;
-            var js = JsonUtility.FromJson<LeafLayers>(File.ReadAllText(dir + "beach_n2_layers.json"));
-            var list = new List<RectTransform>();
-            foreach (var l in js.leaves)
+            ui.loadingLights = new Image[0];
+            var js = LoadingLayers(out _);
+            if (js == null) return;
+            RectTransform Place(LeafRect l, string label)
             {
                 var sp = Load<Sprite>(dir + l.name + ".png");
-                if (sp == null) continue;
-                var im = Img("Leaf_" + l.name, bg, sp, Vector2.zero, Vector2.zero);
+                if (sp == null) return null;
+                var im = Img(label + l.name, bg, sp, Vector2.zero, Vector2.zero);
                 var rt = im.rectTransform;
                 rt.anchorMin = new Vector2(l.x / js.w, 1f - (l.y + l.h) / js.h);
                 rt.anchorMax = new Vector2((l.x + l.w) / js.w, 1f - l.y / js.h);
@@ -1355,9 +1445,32 @@ namespace GrillSort.EditorTools
                 // a pivot change keeps the rect where the anchors put it (offsets are recomputed from the new pivot)
                 rt.pivot = new Vector2(l.px, l.py); rt.offsetMin = rt.offsetMax = Vector2.zero;
                 im.raycastTarget = false;
-                list.Add(rt);
+                return rt;
             }
+            if (js.hero != null && !string.IsNullOrEmpty(js.hero.name))
+            {
+                ui.loadingHero = Place(js.hero, "Hero_");
+                ui.loadingHeroRises = false;
+            }
+            var list = new List<RectTransform>();
+            foreach (var l in js.leaves ?? new LeafRect[0]) { var rt = Place(l, "Leaf_"); if (rt != null) list.Add(rt); }
             ui.loadingLeaves = list.ToArray();
+        }
+
+        /// <summary>Warm bulb twinkles over the key art (after the steam so they draw on top); art px -> normalised anchors.</summary>
+        static void BuildLoadingLights(GameUi ui, RectTransform bg)
+        {
+            var js = LoadingLayers(out _);
+            var spots = js?.lights ?? new Spot[0];
+            ui.loadingLights = new Image[spots.Length];
+            var glow = S("Generated/glow.png");
+            for (int i = 0; i < spots.Length; i++)
+            {
+                float sz = spots[i].s * 1.44f * 2.8f;   // ~1080 / 752 canvas px per art px, a soft halo ~3x the bulb
+                ui.loadingLights[i] = Img($"Bulb{i}", bg, glow, new Vector2(sz, sz), Vector2.zero, new Vector2(spots[i].x / js.w, 1f - spots[i].y / js.h));
+                ui.loadingLights[i].color = new Color(1f, .82f, .45f, 0f);
+                ui.loadingLights[i].raycastTarget = false;
+            }
         }
 
         [System.Serializable] class LogoPart { public string name; public int row; public float x, y; public int w, h; }
@@ -1401,19 +1514,26 @@ namespace GrillSort.EditorTools
             var ka = _art.loadingKeyArt;
             fit.aspectRatio = ka != null ? ka.rect.width / ka.rect.height : 1024f / 1536f;
             var bg = ui.loadingBg.rectTransform;
+            // street cart art (user 2026-12-14: "the trolley a little right, the flower pot more visible"): on screens
+            // narrower than the art the crop comes mostly off the RIGHT side (pivot x .1 of the spare width on the left);
+            // GameController.CenterLoadingUi keeps the logo / bar / version centred on the screen
+            if (ka != null && ka.name.StartsWith("street_")) bg.pivot = new Vector2(LoadingFocusX, .5f);
             BuildLoadingLayers(ui, bg);
             BuildLeafLayers(ui, bg);
             // steam + embers over the painted grill (normalised art coords, from the bottom-left)
             var steam = S("VFX/fx_steam.png");
             // beach art (user 2026-12-14: "real steam here as well"): 6 soft puffs rising off the food on the grill
             bool beach = _art.loadingKeyArt != null && _art.loadingKeyArt.name.StartsWith("beach_n2");
-            ui.loadingSteam = new Image[beach ? 6 : 4];
+            var lay = LoadingLayers(out _);
+            var steamSpots = lay?.steam ?? new Spot[0];   // street cart (2026-12-14): the pot + along the grill
+            ui.loadingSteam = new Image[steamSpots.Length > 0 ? steamSpots.Length : beach ? 6 : 4];
             for (int i = 0; i < ui.loadingSteam.Length; i++)
             {
-                var at = beach ? new Vector2(.27f + i * .1f, .37f) : new Vector2(.38f + i * .08f, .34f);
-                ui.loadingSteam[i] = ImgH($"Steam{i}", bg, steam, beach ? 230 : 200, Vector2.zero, at);
+                var at = steamSpots.Length > 0 ? new Vector2(steamSpots[i].x / lay.w, 1f - steamSpots[i].y / lay.h)
+                    : beach ? new Vector2(.27f + i * .1f, .37f) : new Vector2(.38f + i * .08f, .34f);
+                ui.loadingSteam[i] = ImgH($"Steam{i}", bg, steam, steamSpots.Length > 0 ? 170 : beach ? 230 : 200, Vector2.zero, at);
                 ui.loadingSteam[i].color = new Color(1, 1, 1, 0);
-                ui.loadingSteam[i].enabled = beach;   // user 2026-12-04: Skewer Jam's still screen; the beach grill steams
+                ui.loadingSteam[i].enabled = beach || steamSpots.Length > 0;   // user 2026-12-04: Skewer Jam's still screen; the beach grill steams
             }
             var ember = S("Generated/glow.png");
             ui.loadingEmbers = new Image[12];
@@ -1422,7 +1542,17 @@ namespace GrillSort.EditorTools
                 ui.loadingEmbers[i] = Img($"Ember{i}", bg, ember, Vector2.one * (20 + (i * 7) % 18), Vector2.zero, new Vector2(.3f + (i * .037f) % .4f, .56f));
                 ui.loadingEmbers[i].color = new Color(1f, .62f, .18f, 0f);
                 ui.loadingEmbers[i].enabled = false;   // v2 calm loading (Skewer Jam): no embers
+                if (lay?.grill != null && lay.grill.x1 > lay.grill.x0)
+                {
+                    // street cart (2026-12-14): little sparks rise off the grill
+                    float gx = lay.grill.x0 + (lay.grill.x1 - lay.grill.x0) * ((i * .618f) % 1f);
+                    var ert = ui.loadingEmbers[i].rectTransform;
+                    ert.anchorMin = ert.anchorMax = new Vector2(gx / lay.w, 1f - lay.grill.y / lay.h);
+                    ert.sizeDelta = Vector2.one * (10 + (i * 5) % 9);
+                    ui.loadingEmbers[i].enabled = true;
+                }
             }
+            BuildLoadingLights(ui, bg);
 
             var content = Stretch("Content", root);
             content.gameObject.AddComponent<SafeArea>();

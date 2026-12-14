@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 namespace GrillSort
 {
@@ -110,8 +111,8 @@ namespace GrillSort
         public Board CurrentBoard => _board;
 
         // ------------------------------------------------------------------ setup
-        [Tooltip("Show the game logo on the loading screen (user 2026-12-14: off for now). Its size in the scene stays untouched.")]
-        public bool showLoadingLogo = false;
+        [Tooltip("Show the game logo on the loading screen (user 2026-12-14: off for a while, back on the same day). Its size in the scene stays untouched.")]
+        public bool showLoadingLogo = true;
         float _logoK = 1f;
 
         void Start()
@@ -579,6 +580,28 @@ namespace GrillSort
             }, Ease.InCubic);
         }
 
+        /// <summary>
+        /// The loading art may be cropped off one side more than the other (its pivot x, e.g. the street cart keeps its
+        /// left side): the logo, the bar and the version line are anchored to the art, so they are moved back to the
+        /// SCREEN's centre line here (anchors only; the tweens use anchoredPosition).
+        /// </summary>
+        void CenterLoadingUi()
+        {
+            var bg = ui.loadingBg.rectTransform;
+            var par = bg.parent as RectTransform;
+            float wb = bg.rect.width, w = par != null ? par.rect.width : wb;
+            if (wb <= 1f) return;
+            float ax = .5f + (bg.pivot.x - .5f) * Mathf.Max(0f, wb - w) / wb;
+            void Fix(RectTransform rt)
+            {
+                if (rt == null || rt.parent != bg) return;
+                rt.anchorMin = new Vector2(ax, rt.anchorMin.y); rt.anchorMax = new Vector2(ax, rt.anchorMax.y);
+            }
+            Fix(ui.loadingLogo);
+            Fix(ui.loadingBarFill != null ? ui.loadingBarFill.parent as RectTransform : null);
+            Fix(bg.Find("Version") as RectTransform);
+        }
+
         /// <summary>Loading screen life: turning rays, steam and embers off the painted grill, twinkling sparkles.</summary>
         IEnumerator LoadingAmbient()
         {
@@ -596,24 +619,46 @@ namespace GrillSort
             var hero = ui.loadingHero;   // her own layer (2026-12-13): rises in from behind the table, then breathes
             Vector2 heroHome = hero != null ? hero.anchoredPosition : Vector2.zero;
             var leaves = ui.loadingLeaves ?? new RectTransform[0];   // palm leaves in a soft sea breeze (2026-12-14)
+            var lights = ui.loadingLights ?? new Image[0];           // street cart bulbs (2026-12-14)
             while (true)
             {
                 t += Time.deltaTime;
+                CenterLoadingUi();
                 for (int i = 0; i < leaves.Length; i++)
                 {
                     float side = leaves[i].pivot.x < .5f ? 1f : -1f, ph = i * 1.9f;
                     // a slow gust + a quicker flutter; the fronds bend down / outward and back
                     float a = Mathf.Sin(t * 1.05f + ph) * 2.4f + Mathf.Sin(t * 2.6f + ph * 1.7f) * .8f;
+                    if (leaves[i].name.Contains("_tree_"))
+                    {
+                        // street tree crowns run off the screen edge (user 2026-12-14: turning them showed the cut edge):
+                        // they only stretch / squash from that edge, so it never leaves the border
+                        leaves[i].localScale = new Vector3(1f + a * .011f, 1f - a * .004f, 1f);
+                        continue;
+                    }
                     leaves[i].localRotation = Quaternion.Euler(0f, 0f, -side * a);
                     float sq = Mathf.Sin(t * 1.6f + ph) * .012f;
                     leaves[i].localScale = new Vector3(1f + sq, 1f - sq * .6f, 1f);
                 }
                 if (hero != null)
                 {
-                    float k = Ease.OutBack(Mathf.Clamp01(t / .55f));
-                    hero.anchoredPosition = heroHome + new Vector2(0f, (1f - k) * -90f);
-                    float br = Mathf.Sin(t * 2.4f) * .008f;
+                    if (ui.loadingHeroRises)
+                    {
+                        float k = Ease.OutBack(Mathf.Clamp01(t / .55f));
+                        hero.anchoredPosition = heroHome + new Vector2(0f, (1f - k) * -90f);
+                    }
+                    else   // the street vendor (2026-12-14): stays at the grill, sways a little while she works
+                        hero.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 1.3f) * 1.1f + Mathf.Sin(t * 3.1f) * .35f);
+                    float br = Mathf.Sin(t * 2.4f) * .012f;
                     hero.localScale = new Vector3(1f - br * .5f, 1f + br, 1f);
+                }
+                for (int i = 0; i < lights.Length; i++)
+                {
+                    // string-light bulbs: a soft glow that breathes, each out of step, now and then a brighter flicker
+                    float ph = t * (1.1f + (i % 4) * .23f) + i * 1.7f;
+                    float a = .38f + Mathf.Sin(ph) * .22f + Mathf.Max(0f, Mathf.Sin(ph * 2.7f + i)) * .25f;
+                    GrillView.SetAlpha(lights[i], a);
+                    lights[i].rectTransform.localScale = Vector3.one * (.9f + a * .3f);
                 }
                 for (int i = 0; i < sn.Length; i++)
                 {
@@ -637,7 +682,7 @@ namespace GrillSort
                 for (int i = 0; i < em.Length; i++)
                 {
                     float ph = (t * (.35f + (i % 3) * .08f) + i * .137f) % 1f;
-                    em[i].rectTransform.anchoredPosition = emHome[i] + new Vector2(Mathf.Sin((t * 1.7f + i) * 1.3f) * 30f, ph * 480f);
+                    em[i].rectTransform.anchoredPosition = emHome[i] + new Vector2(Mathf.Sin((t * 1.7f + i) * 1.3f) * 22f, ph * 300f);
                     GrillView.SetAlpha(em[i], Mathf.Sin(ph * Mathf.PI) * .95f);
                 }
                 for (int i = 0; i < sp.Length; i++)
@@ -700,6 +745,7 @@ namespace GrillSort
             }
 
             ApplyTheme();
+            FillTopSign();
 
             for (int i = 0; i < ui.grills.Length; i++)
             {
@@ -737,6 +783,30 @@ namespace GrillSort
             Sdk.LevelStart(_levelNumber, LevelMode);
         }
 
+        /// <summary>The hanging sign on tall screens (StageLayout.topBand) shows the foods this level serves.</summary>
+        void FillTopSign()
+        {
+            if (ui.topSignFoods == null || ui.topSignFoods.Length == 0) return;
+            var foods = new List<int>();
+            void Add(int[] ids) { if (ids != null) foreach (int f in ids) if (f >= 0 && f < art.foods.Length && !foods.Contains(f)) foods.Add(f); }
+            Add(_level.orders); Add(_level.queueOrders);
+            for (int i = 0; i < ui.topSignFoods.Length; i++)
+            {
+                var img = ui.topSignFoods[i];
+                if (img == null) continue;
+                bool on = i < foods.Count;
+                img.gameObject.SetActive(on);
+                if (!on) continue;
+                img.sprite = art.foods[foods[i]].grilled;
+                // the icons share the sign's width, centred
+                int n = Mathf.Min(foods.Count, ui.topSignFoods.Length);
+                float step = Mathf.Min(TopSignFoodStep, TopSignFoodRow / Mathf.Max(1, n));
+                img.rectTransform.anchoredPosition = new Vector2((i - (n - 1) * .5f) * step, img.rectTransform.anchoredPosition.y);
+                img.rectTransform.localScale = Vector3.one * Mathf.Min(1f, step / TopSignFoodStep);
+            }
+        }
+        const float TopSignFoodStep = 86f, TopSignFoodRow = 360f;   // the row stays >= ~45 px inside the chalkboard slate (447 wide)
+
         void ApplyTheme()
         {
             var theme = art.ThemeForLevel(_levelNumber);
@@ -745,6 +815,9 @@ namespace GrillSort
             ui.front.sprite = theme.front;
             ui.layout.counterTop = theme.counterTop;
             ui.layout.counterBottom = theme.counterBottom;
+            if (ui.backgroundTop != null) ui.backgroundTop.sprite = theme.backgroundTop;
+            ui.layout.topExtension = theme.backgroundTop != null && ui.backgroundTop != null
+                ? theme.backgroundTop.rect.height * 1024f / theme.backgroundTop.rect.width : 0f;
             ui.layout.Apply();
             int idx = System.Array.IndexOf(art.themes, theme);
             if (idx != SaveData.LastTheme)
@@ -2928,6 +3001,7 @@ namespace GrillSort
             if (special != null)
             {
                 ui.tipText.text = special;
+                FitMsg(ui.tip, ui.tipText);
                 _tipCo = StartCoroutine(TipAnim());
                 return;
             }
@@ -2936,6 +3010,7 @@ namespace GrillSort
             if (PlayerPrefs.GetInt(key, 0) == 1 && !useTestLevel) return;
             PlayerPrefs.SetInt(key, 1);
             ui.tipText.text = Tips[_levelNumber - 1];
+            FitMsg(ui.tip, ui.tipText);
             _tipCo = StartCoroutine(TipAnim());
         }
 
@@ -2975,7 +3050,31 @@ namespace GrillSort
             else HideTip();
             if (_toastCo != null) ui.StopCoroutine(_toastCo);
             ui.toastText.text = msg;
+            FitMsg(ui.toast, ui.toastText);
             _toastCo = ui.StartCoroutine(ToastAnim(hold));
+        }
+
+        // message pill padding (user 2026-12-14: "spacing top / bottom / left / right and in between should be correct"):
+        // the pill hugs its text with the same 24 px above / below and 44 px at the sides (rounded ends need more), one or
+        // two lines, never wider than the strip; its bottom edge stays put so a 2-line pill grows UP, away from the boosters
+        const float MsgPadX = 44f, MsgPadY = 24f, MsgMaxW = 860f, MsgMinW = 320f;
+        readonly Dictionary<RectTransform, Vector2> _msgHome = new Dictionary<RectTransform, Vector2>();
+
+        void FitMsg(CanvasGroup pill, TMP_Text text)
+        {
+            var root = (RectTransform)pill.transform;
+            if (!_msgHome.TryGetValue(root, out var home)) _msgHome[root] = home = new Vector2(root.anchoredPosition.y, root.sizeDelta.y);
+            text.enableAutoSizing = false;
+            text.lineSpacing = -6f;   // the rounded font's tall line box left a wide gap between two lines
+            var pref = text.GetPreferredValues(text.text, MsgMaxW - MsgPadX * 2f, 0f);
+            float tw = Mathf.Min(pref.x, MsgMaxW - MsgPadX * 2f), th = pref.y;
+            var size = new Vector2(Mathf.Max(MsgMinW, tw + MsgPadX * 2f), th + MsgPadY * 2f);
+            root.sizeDelta = size;
+            root.anchoredPosition = new Vector2(root.anchoredPosition.x, home.x + (size.y - home.y) / 2f);
+            foreach (RectTransform c in root)
+                if (c != text.rectTransform) c.sizeDelta = size;           // Bg + Shadow
+            text.rectTransform.sizeDelta = new Vector2(size.x - MsgPadX * 2f, th);
+            text.rectTransform.anchoredPosition = Vector2.zero;
         }
 
         IEnumerator TipAside()

@@ -408,6 +408,18 @@ tracking plan (all downloaded to `Research/Slack/sdk/`, git-ignored).
 
 ## Current state of the prototype
 
+**Update 2026-12-14: tall-screen top band (user, on 1080x2340: "too much space ... counter a little low and at the top
+introduce something").** Not committed. Past `maxZoom` the leftover height now brings the background, people and
+counter DOWN (same size; worked out for the 5-piece frame grill, so identical on every level; `StageLayout.StageDrop`),
+the strip uncovered above shows `background_top.png` (the diner continued 240 px upward, local ComfyUI outpaint,
+`ThemeDef.backgroundTop`; a theme without one never drops), and the band between the HUD and the order bubbles holds a
+hanging "TODAY'S GRILL" sign with this level's foods (`GameController.FillTopSign`), centred in the band with at
+least `TopSignGap` 24 px to the HUD / bubbles (safe area counted), hung on two ropes that run up into the window
+awning's scallops (`TopAwningRow`, background.png row). The string lights (`Lights`) and knots stay in the scene but
+are hidden (user: no lights, don't delete them). `Art/V2/TopBand/`, `StageLayout.PlaceTopBand`, hidden under
+`minTopBand` 280 px: 16:9 and tablets are unchanged.
+Art: `Tools/ArtPipeline/gen_local_top_band.py` (sources `ArtSource/V2/top_band/`) + `cut_top_band.py`.
+
 **Update 2026-12-07: Aaron's 3 notes (Slack) done, not committed.**
 1. "Board shorter, characters bigger": `StageLayout.trayStep` 122 (slot spacing, trays only as tall as their pieces)
    + `foodWidth` 112 = the 6-piece Level 42 look the user called "the best I have ever seen" (every level uses it; a
@@ -601,7 +613,9 @@ Not done from the review: per-theme grate variation (tinting the red enamel look
   - Pick and drop are synthesized soft pops: the user found the pluck and thud versions bad. A dragged stack plays one pop.
   - The sizzle and the sizzle ambience are synthesized too.
   - `AudioManager` has 8 voices, each with its own pitch, plus a music source and an ambience source with fades.
-  - Music (user pick): "Which Brand of Mustard Shall I Buy?" (CC0) → `Audio/Music/bgm_main.ogg`. It's cut at 123.15 s, where it repeats its opening, just before the file's fade-out, and the seam is crossfaded so it loops with no dip. Volume 0.30 (user: "lower the music a little"). Music button = On/Off. The other candidate tracks stay in `ArtSource/Audio/Music`, outside the build.
+  - Music NOW (2026-12-14, user pick): "Food" by the_mountain (Pixabay) → `Audio/Music/bgm_mountain_food.ogg`, looped at
+    68.57 s, same loudness; details in `ArtSource/Audio/LICENSES.md`. Before: "Soul Kitchens" (`bgm_soul_kitchens.ogg`).
+  - Music (first pick): "Which Brand of Mustard Shall I Buy?" (CC0) → `Audio/Music/bgm_main.ogg`. It's cut at 123.15 s, where it repeats its opening, just before the file's fade-out, and the seam is crossfaded so it loops with no dip. Volume 0.30 (user: "lower the music a little"). Music button = On/Off. The other candidate tracks stay in `ArtSource/Audio/Music`, outside the build.
   - The constant sizzle ambience is OFF (`AudioManager.ambienceOn`, user: "not good").
 - **Fit for many trays / tall phones** (user 2026-11-22, device screenshots: with 7 trays everything shrank to 0.74 and left a big empty band above the boosters). `StageLayout`:
   - With more than 5 trays: tighter columns (`Spacing` 186 instead of 200), side margins 16 instead of 40, and food ×`manyTraysFoodBoost` 1.08.

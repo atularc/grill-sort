@@ -10,6 +10,11 @@ namespace GrillSort
         [Header("Stage")]
         public Image background;
         public Image front;
+        /// <summary>The theme's background continued upward (StageLayout.backgroundTop).</summary>
+        public Image backgroundTop;
+        /// <summary>Top band sign: this level's foods (GameController.FillTopSign).</summary>
+        public Image[] topSignFoods;
+        public TextMeshProUGUI topSignText;
         public StageLayout layout;
         public GrillView[] grills;
         public CustomerView[] customers;
@@ -131,6 +136,10 @@ namespace GrillSort
         public RectTransform loadingHero;
         [Tooltip("Palm-leaf clusters over the beach loading art, swayed by the wind (2026-12-14). Empty = none.")]
         public RectTransform[] loadingLeaves;
+        [Tooltip("True when the hero rises in from behind a table layer (kitchen art); false = she only breathes in place.")]
+        public bool loadingHeroRises;
+        [Tooltip("Warm glows over the string-light bulbs of the street loading art, twinkling (2026-12-14). Empty = none.")]
+        public Image[] loadingLights;
         public RectTransform loadingBarFill;
         public float loadingBarMax = 500f;
         public TMP_Text loadingText;

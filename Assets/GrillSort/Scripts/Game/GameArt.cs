@@ -30,6 +30,9 @@ namespace GrillSort
             public string name;
             public string displayName;
             public Sprite background, backgroundCalm, front;
+            /// <summary>The background continued upward (same width), shown above it when a tall screen brings the stage
+            /// down (StageLayout.backgroundTop). Null = the stage stays at the top.</summary>
+            public Sprite backgroundTop;
             /// <summary>Counter top in px of the 1024x1536 source image.</summary>
             public float counterTop = 528f;
             /// <summary>Bottom of the counter front / curtain in px of the source (0 = unknown: fixed gap).</summary>

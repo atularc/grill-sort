@@ -24,6 +24,52 @@ namespace GrillSort
         /// <summary>Customers in play (the first N grills are order trays; an extra tray has no customer).</summary>
         public int activeCustomers = 4;
         public RectTransform safeArea;
+        // ---- top band (user 2026-12-14, 1080x2340: "too much space ... get the counter a little low and at the top
+        // introduce something"). On a tall phone the frame zoom stops at maxZoom and the leftover height used to sit as
+        // empty board around the trays. Now the background, people and counter come DOWN by that leftover (same size), the
+        // strip uncovered above the background shows backgroundTop (the theme's art continued upward), and the band
+        // between the HUD and the order bubbles holds a hanging sign + string lights (hidden where it is too short).
+        [Tooltip("The theme's background continued upward (shown above the background when the stage comes down)")] public RectTransform backgroundTop;
+        [Tooltip("Hanging sign + string lights between the HUD and the order bubbles")] public RectTransform topBand;
+        [Tooltip("The sign inside the top band (scaled to fit the band)")] public RectTransform topSign;
+        [Tooltip("The sign's two ropes, run up to the light wire (user 2026-12-14: the sign hung in the air)")] public RectTransform[] topRopes;
+        [Tooltip("A knot on the wire where each rope is tied")] public RectTransform[] topKnots;
+        [Tooltip("The HUD bar the sign's ropes run up behind (empty = SafeArea/OrdersBar)")] public RectTransform topRopeAnchor;
+        [Tooltip("Height of backgroundTop in source px (0 = the theme has none: the stage never comes down); set from the theme")] public float topExtension;
+        [Tooltip("Least band height (screen px) that shows the sign and lights")] public float minTopBand = 280f;
+        /// <summary>Design height of the sign (screen px at scale 1).</summary>
+        public const float TopSignH = 297f;
+        /// <summary>Room the string lights take at the band's top (screen px).</summary>
+        public const float TopLightsH = 130f;
+        /// <summary>Largest sign scale (user 2026-12-14: 1.2, .9 and .75 were all still too big).</summary>
+        public const float TopSignMax = .62f;
+        /// <summary>The light wire (wire_lights.png 1664x384, local AI; user 2026-12-14: few bulbs, the wire runs into both
+        /// screen corners, nothing hangs on air): full width, its top TopLightsY under the band top.</summary>
+        public const float TopWireW = 1080f, TopLightsY = 4f;
+        public const float TopWireH = TopWireW * 384f / 1664f;
+        // depth of the wire's upper strand under the image top, as a share of its height, across the image (measured)
+        static readonly float[] WireF = { 0f, .05f, .3f, .4f, .45f, .55f, .6f, .7f, .95f, 1f };
+        static readonly float[] WireD = { 0f, .091f, .396f, .453f, .469f, .464f, .448f, .388f, .078f, 0f };
+        static float WireAt(float f)
+        {
+            f = Mathf.Clamp01(f);
+            for (int i = 1; i < WireF.Length; i++)
+                if (f <= WireF[i]) return Mathf.Lerp(WireD[i - 1], WireD[i], (f - WireF[i - 1]) / (WireF[i] - WireF[i - 1]));
+            return 0f;
+        }
+        /// <summary>Sign units a rope reaches into the sign's own rope (bottom).</summary>
+        public const float TopRopeOverlap = 14f;
+        /// <summary>Sign units of rope between the wire and the sign's own rope tops (user 2026-12-14: "board rope short").</summary>
+        public const float TopRopeShow = 50f;
+        /// <summary>Sign units: x of each rope from the sign centre (sign.png ropes at 18.6% / 81.4% of 1048 px), and the
+        /// rope tops (sign.png row 4 of 598) from the sign centre.</summary>
+        public const float TopRopeX = 158f, TopRopeTop = 141.4f;   // sign_chalk.png: brass rope caps at x 345 / 919 of 945, row 6 of 526
+        /// <summary>Least screen px between the sign and the HUD above / the order bubbles below.</summary>
+        public const float TopSignGap = 24f;
+        /// <summary>Row of background.png (source px) where the ropes meet the awning cloth (its scallops end at ~46).</summary>
+        public const float TopAwningRow = 30f;
+        /// <summary>How far the stage came down this layout (screen px).</summary>
+        public float StageDrop { get; private set; }
 
         [Tooltip("Counter top in px of the 1024x1536 source")] public float counterTop = 528f;
         [Tooltip("Bottom of the counter front (curtain) in px of the 1024x1536 source; 0 = use the old fixed gap")] public float counterBottom = 0f;
@@ -41,7 +87,7 @@ namespace GrillSort
         const float BoardGap = 202f;         // design px between counter top and grill top (mockup), when counterBottom is 0
         const float CurtainGap = 14f;        // design px between the bottom of the (compact) curtain and the grill top
 
-        Vector2 _lastSize; int _lastActive = -1, _lastCustomers = -1; float _lastCounter; Rect _lastSafe; bool _dirty;
+        Vector2 _lastSize; int _lastActive = -1, _lastCustomers = -1; float _lastCounter, _lastExt = -1f; Rect _lastSafe; bool _dirty;
         public void MarkDirty() => _dirty = true;
 
         public float StageScale { get; private set; } = 1.25f;
@@ -76,18 +122,28 @@ namespace GrillSort
         }
 
         /// <summary>Background + front layer at scale s (anchored to the top), customers and counter overlay on the counter line.</summary>
-        void PlaceBackground(float s, float widthScale)
+        void PlaceBackground(float s, float widthScale, float drop = 0f)
         {
             StageScale = s;
+            StageDrop = drop;
             foreach (var rt in new[] { background, front })
             {
                 if (rt == null) continue;
                 rt.anchorMin = rt.anchorMax = new Vector2(.5f, 1f);
                 rt.pivot = new Vector2(.5f, 1f);
                 rt.sizeDelta = new Vector2(1024f * s, 1536f * s);
-                rt.anchoredPosition = Vector2.zero;
+                rt.anchoredPosition = new Vector2(0f, -drop);
             }
-            float counterY = counterTop * s;
+            if (backgroundTop != null)
+            {
+                bool on = drop > 0f && topExtension > 0f;
+                if (backgroundTop.gameObject.activeSelf != on) backgroundTop.gameObject.SetActive(on);
+                backgroundTop.anchorMin = backgroundTop.anchorMax = new Vector2(.5f, 1f);
+                backgroundTop.pivot = new Vector2(.5f, 0f);
+                backgroundTop.sizeDelta = new Vector2(1024f * s, Mathf.Max(1f, topExtension) * s);
+                backgroundTop.anchoredPosition = new Vector2(0f, -drop);
+            }
+            float counterY = counterTop * s + drop;
             float cs = Mathf.Min(s, widthScale) / 1.25f;
             foreach (var rt in new[] { customers, counterOverlay })
             {
@@ -96,6 +152,57 @@ namespace GrillSort
                 rt.anchoredPosition = new Vector2(0f, -counterY);
                 rt.localScale = new Vector3(cs, cs, 1f);
             }
+        }
+
+        /// <summary>The sign hangs in the band between the HUD and the order bubbles, centred with at least TopSignGap
+        /// above and below; its two ropes run up to the awning cloth (user 2026-12-14: no lights, the board hangs from
+        /// the awning). Too short a band = hidden.</summary>
+        void PlaceTopBand(float W, float safeTop, float bubbleTop, float awningY)
+        {
+            if (topBand == null) return;
+            float bandTop = safeTop + hudReserve - 14f;
+            float h = bubbleTop - bandTop;
+            bool on = oneRow && h >= minTopBand;
+            if (topBand.gameObject.activeSelf != on) topBand.gameObject.SetActive(on);
+            if (!on) return;
+            topBand.anchorMin = topBand.anchorMax = new Vector2(.5f, 1f);
+            topBand.pivot = new Vector2(.5f, 1f);
+            topBand.sizeDelta = new Vector2(W, h);
+            topBand.anchoredPosition = new Vector2(0f, -bandTop);
+            // the light wire and its knots are kept in the scene, only hidden (user: don't delete them)
+            var lights = topBand.Find("Lights");
+            if (lights != null && lights.gameObject.activeSelf) lights.gameObject.SetActive(false);
+            if (topKnots != null) foreach (var kn in topKnots) if (kn != null && kn.gameObject.activeSelf) kn.gameObject.SetActive(false);
+            if (topSign == null) return;
+            float k = Mathf.Clamp((h - 2f * TopSignGap) / TopSignH, .5f, TopSignMax);
+            topSign.localScale = new Vector3(k, k, 1f);
+            // the ropes run up behind the HUD's level bar (user 2026-12-14: "make the rope behind this level bar") and
+            // are short ("make it short"); never closer than TopSignGap to the bubbles. No bar = up to the awning.
+            if (topRopeAnchor == null && safeArea != null) topRopeAnchor = safeArea.Find("OrdersBar") as RectTransform;
+            float awning, ropeTop;
+            if (topRopeAnchor != null && topRopeAnchor.gameObject.activeInHierarchy)
+            {
+                float barY = topBand.InverseTransformPoint(topRopeAnchor.TransformPoint(topRopeAnchor.rect.center)).y;
+                float half = topRopeAnchor.rect.height * .5f;
+                awning = barY + half;                                           // up to the bar's top edge: no gap shows
+                ropeTop = barY - half - TopRopeShow * k;
+            }
+            else
+            {
+                awning = bandTop - awningY;                                     // band coords (up = positive)
+                ropeTop = Mathf.Min(awning - TopRopeShow * k, -8f);
+            }
+            float y = ropeTop - TopRopeTop * k;
+            y = Mathf.Max(y, -h + TopSignGap + TopSignH * k * .5f);
+            ropeTop = y + TopRopeTop * k;
+            topSign.anchoredPosition = new Vector2(0f, y);
+            for (int i = 0; topRopes != null && i < topRopes.Length; i++)
+                if (topRopes[i] != null)
+                {
+                    if (!topRopes[i].gameObject.activeSelf) topRopes[i].gameObject.SetActive(true);
+                    topRopes[i].anchoredPosition = new Vector2((i == 0 ? -1f : 1f) * TopRopeX, TopRopeTop - TopRopeOverlap);
+                    topRopes[i].sizeDelta = new Vector2(topRopes[i].sizeDelta.x, Mathf.Max(0f, (awning - ropeTop) / k) + TopRopeOverlap);
+                }
         }
 
         // ---- v4 grid (user 2026-12-04 sketch: customers on top, trays in 2 rows of 3, boosters at the bottom) ----
@@ -186,7 +293,7 @@ namespace GrillSort
         {
             if (world == null) return;
             var size = world.rect.size;
-            if (!_dirty && size == _lastSize && _lastActive == activeGrills && _lastCustomers == activeCustomers && Mathf.Approximately(_lastCounter, counterTop + counterBottom * 10000f) && _lastSafe == Screen.safeArea) return;
+            if (!_dirty && size == _lastSize && _lastActive == activeGrills && _lastCustomers == activeCustomers && Mathf.Approximately(_lastCounter, counterTop + counterBottom * 10000f) && _lastExt == topExtension && _lastSafe == Screen.safeArea) return;
             Apply();
         }
 
@@ -195,7 +302,7 @@ namespace GrillSort
             if (world == null) return;
             var size = world.rect.size;
             _dirty = false;
-            _lastSize = size; _lastActive = activeGrills; _lastCustomers = activeCustomers; _lastCounter = counterTop + counterBottom * 10000f; _lastSafe = Screen.safeArea;
+            _lastSize = size; _lastActive = activeGrills; _lastCustomers = activeCustomers; _lastCounter = counterTop + counterBottom * 10000f; _lastExt = topExtension; _lastSafe = Screen.safeArea;
             float W = size.x, H = size.y;
             if (W <= 0 || H <= 0) return;
 
@@ -215,6 +322,7 @@ namespace GrillSort
 
             // grills: between the counter front and the booster bar
             if (grills == null) { PlaceBackground(s, W / 864f); return; }
+            float drop = 0f;
             float CounterFront(float sc) => counterBottom > 0f ? counterBottom * sc + CurtainGap : counterTop * sc + BoardGap * sc / 1.25f;
             float top = CounterFront(s);
             float bottom = H - safeBottom - BoosterReserve;
@@ -251,11 +359,15 @@ namespace GrillSort
                 float trayH0 = GrillHeight * Mathf.Max(k, TrayK(FramePieces)) * gs;
                 float sFit = counterBottom > 0f ? (bottom - BoardMargin - trayH0 - CurtainGap) / counterBottom : s;
                 s = Mathf.Clamp(sFit, sCover, sCover * Mathf.Max(1f, maxZoom));
-                top = CounterFront(s);
+                // past the zoom limit the leftover height brings the whole stage down instead (people keep their size);
+                // it is worked out for the frame grill, so it is the same on every level
+                if (counterBottom > 0f && topExtension > 0f && sFit > s)
+                    drop = Mathf.Min((sFit - s) * counterBottom, topExtension * s);
+                top = CounterFront(s) + drop;
                 availH = Mathf.Max(200f, bottom - top);
             }
-            PlaceBackground(s, W / 864f);
-            float counterY = counterTop * s;
+            PlaceBackground(s, W / 864f, drop);
+            float counterY = counterTop * s + drop;
             _W = W; _availH = availH; _cs = cs; _gs = gs;
             Spacing = (oneRow ? _colStep : CellW) / gs;
             // the squeeze is applied in Play mode only: in edit mode it would be saved into the scene, and the trays'
@@ -294,6 +406,7 @@ namespace GrillSort
             float roomY = (counterY - safeTop - hudReserve) / Mathf.Max(.01f, cs);
             fit = Mathf.Max(.45f, Mathf.Min(fit, roomY / CustomerTall));   // (only a very short screen ever hits this)
             CustomerScale = fit;
+            PlaceTopBand(W, safeTop, counterY - CustomerTall * fit * cs, drop + TopAwningRow * s);
             PlateScale = Mathf.Min(PlateMax, .9f * step / CustomerView.PlateW);
             for (int i = 0; i < customerSlots.Length; i++)
             {

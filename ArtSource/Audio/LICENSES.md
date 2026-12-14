@@ -47,3 +47,10 @@ License: free for commercial use, no attribution required, can't be resold as a 
 `Assets/GrillSort/Audio/Music/bgm_soul_kitchens.ogg`: cut at 173.22 s (48 x 3.609 s, on a bar line just before the
 ending fade), the first 0.6 s cross-faded with what follows the cut so it loops without a seam, gain -8.7 dB to the
 old track's loudness (-19.7 LUFS). The old track `bgm_main.ogg` stays on disk, unused.
+
+## Music in use from 2026-12-14 (user's pick)
+`Music/the_mountain-food-645574.mp3`: "Food" by the_mountain, from Pixabay (the user downloaded it; Pixabay Content
+License: free for commercial use, no attribution required, can't be resold as a standalone track). Built into
+`Assets/GrillSort/Audio/Music/bgm_mountain_food.ogg`: cut at 68.571 s (where the track repeats its opening, correlation
+0.95, before the ending fade at ~82 s), the first 50 ms cross-faded with what follows the cut so it loops without a seam,
+gain -6.9 dB to the same loudness (-19.4 LUFS). `bgm_soul_kitchens.ogg` and `bgm_main.ogg` stay on disk, unused.
