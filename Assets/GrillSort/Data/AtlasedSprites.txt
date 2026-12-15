@@ -189,10 +189,10 @@ Assets/GrillSort/Art/V2/CookFx/sear/tteok.png
 Assets/GrillSort/Art/V2/CookFx/sear/zucchini.png
 Assets/GrillSort/Art/V2/CookFx/sizzle_ring.png
 Assets/GrillSort/Art/V2/CookFx/spark_dot.png
-Assets/GrillSort/Art/V2/TopBand/garland.png
 Assets/GrillSort/Art/V2/TopBand/knot.png
 Assets/GrillSort/Art/V2/TopBand/rope.png
-Assets/GrillSort/Art/V2/TopBand/sign.png
+Assets/GrillSort/Art/V2/TopBand/sign_chalk.png
+Assets/GrillSort/Art/V2/TopBand/wire_lights.png
 Assets/GrillSort/Art/V2/UI/badge_plus.png
 Assets/GrillSort/Art/V2/UI/badge_red.png
 Assets/GrillSort/Art/V2/UI/banner_strip.png

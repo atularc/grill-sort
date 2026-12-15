@@ -814,10 +814,10 @@ namespace GrillSort.EditorTools
             // NOW (user, 2026-12-08: "use this on all icons"): the "Sizzle Streak Sort" wordmark logo_07_v2_final.png on a warm
             // gradient, composed by Tools/ArtPipeline/compose_icon_logo07.py -> app_icon_v4*.png. The 12-05 sausage icon = app_icon.png.
             // NOW (user, 2026-12-13: picked IC2): the same wordmark on a sky-blue sunburst with sparkles,
-            // Tools/ArtPipeline/compose_icon_variants.py final IC2 -> app_icon_v5*.png (v4 = the orange gradient, kept).
-            var icon = Tex("app_icon_v5.png");
+            // 2026-12-15 user pick J5 (two crossed glowing skewers over a fiery grill, Skewer Jam style): Tools/ArtPipeline/compose_icon_f7.py j5 -> app_icon_v8*.png. v7 = G3, v6 = F7, v5 = IC2 logo icon, kept.
+            var icon = Tex("app_icon_v8.png");
             if (icon == null) { Debug.LogWarning("[Grill Sort] No app icon at " + IconDir); return; }
-            var round = Tex("app_icon_v5_round.png") ?? icon;
+            var round = Tex("app_icon_v8_round.png") ?? icon;
             // default icon: iOS and every size Unity derives from it
             PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
             // Android: legacy = full icon, round = smaller logo (circle crop); adaptive (Android 8+) = gradient + logo layers
@@ -828,7 +828,7 @@ namespace GrillSort.EditorTools
                 foreach (var ic in icons) ic.SetTexture(kind == UnityEditor.Android.AndroidPlatformIconKind.Round ? round : icon);
                 PlayerSettings.SetPlatformIcons(android, kind, icons);
             }
-            var bg = Tex("app_icon_v5_adaptive_bg.png"); var fg = Tex("app_icon_v5_adaptive_fg.png");
+            var bg = Tex("app_icon_v8_adaptive_bg.png"); var fg = Tex("app_icon_v8_adaptive_fg.png");
             if (bg != null && fg != null)
             {
                 var kind = UnityEditor.Android.AndroidPlatformIconKind.Adaptive;
