@@ -184,6 +184,7 @@ namespace GrillSort
             float t0 = 0f;
             while (t0 < hold)
             {
+                if (!e.gameObject.activeSelf) yield break;   // faded out early (the customer left, EmoteDrift)
                 t0 += Time.deltaTime;
                 rt.anchoredPosition = CustomerView.EmotePos + new Vector2(0f, Mathf.Min(1f, t0 / hold) * 14f);
                 rt.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t0 * 9f) * 8f * Mathf.Max(0f, 1f - t0 / hold));

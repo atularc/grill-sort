@@ -80,6 +80,9 @@ namespace GrillSort
         public static float FoodScale { get; private set; } = 1f;
         public const int MaxSlots = 6;
         public const float GrillW = 180f, GrillH = 770f, ShadowRatio = 712f / 512f;
+        /// <summary>How far the skewer's top end stands above the tray's top edge (grill units): the ring sits on the rim,
+        /// outside the grill (Aaron 2026-12-16). 0 = the old skewer, inside the frame.</summary>
+        public const float SkewerAbove = 48f;
         public static readonly Vector2 ShadowOffset = new Vector2(8f, -18f);
         const float TopY = 268f, BottomY = -290f;   // span for trays of 5+ slots
         /// <summary>Where the grate starts below the tray's top end / above its bottom end, a piece's visible height at food

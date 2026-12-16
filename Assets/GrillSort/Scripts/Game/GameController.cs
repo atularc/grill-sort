@@ -768,6 +768,7 @@ namespace GrillSort
 
             foreach (var c in ui.customers) ClearPlate(c);   // before the new orders go on the plates
             _queueFace0 = -1;                                 // the queue appears without the step-up slide
+            _queueShown = -1;                                 // ... and its count without a pop
             SetupCustomers();
             ui.levelText.text = $"Level {_levelNumber}";
             ShowTierTag();
@@ -997,7 +998,7 @@ namespace GrillSort
         IEnumerator Arrive(CustomerView c, float delay)
         {
             c.busy = true;
-            c.body.anchoredPosition = new Vector2(0f, CustomerView.BodyY - 330f);
+            c.body.anchoredPosition = new Vector2(0f, CustomerView.SunkY);
             c.bubble.localScale = Vector3.zero;
             c.plateK = 0f;
             c.group.alpha = 1f;
@@ -1015,7 +1016,7 @@ namespace GrillSort
             c.busy = true;
             yield return new WaitForSeconds(.55f);
             StartCoroutine(Tween.Scale(c.bubble, Vector3.zero, .2f, Ease.InCubic));
-            yield return Tween.Move(c.body, new Vector2(0f, CustomerView.BodyY - 330f), .3f, Ease.InCubic);
+            yield return Tween.Move(c.body, new Vector2(0f, CustomerView.SunkY), .3f, Ease.InCubic);
             c.food = -1;
             c.busy = false;
         }
@@ -1030,6 +1031,8 @@ namespace GrillSort
         void UpdateOrders(bool animate)
         {
             ui.ordersText.text = $"{_served}/{_totalOrders}";   // v2 HUD pill (Skewer Jam)
+            // a serve punches the orders pill (2026-12-16 polish: the count going up is the level's main reward signal)
+            if (animate && _served > 0) StartCoroutine(Tween.Bounce(ui.ordersText.transform.parent, .14f, .3f));
             float w = _totalOrders == 0 ? 0f : ui.ordersFillMax * _served / _totalOrders;
             float minW = ui.ordersFill.sizeDelta.y;   // a 9-sliced pill never narrower than it is tall (a round dot)
             var fill = ui.ordersFill;
@@ -1817,13 +1820,29 @@ namespace GrillSort
             if (leaving != null)
             {
                 StartCoroutine(Tween.Scale(leaving.bubble, Vector3.zero, .2f, Ease.InCubic));
-                StartCoroutine(Tween.Move(leaving.body, new Vector2(0f, CustomerView.BodyY - 330f), .28f, Ease.InCubic));
+                StartCoroutine(Tween.Move(leaving.body, new Vector2(0f, CustomerView.SunkY), .28f, Ease.InCubic));
                 StartCoroutine(TakePlate(leaving));   // they take their food along (the full plate used to stay behind)
+                // their heart used to hang in the empty air after they left: it floats up and fades as they go
+                if (leaving.emote != null && leaving.emote.gameObject.activeSelf) StartCoroutine(EmoteDrift(leaving.emote));
             }
             StartCoroutine(Tween.Fade(gone.glow, 0f, .2f));
             yield return Tween.Run(.26f, k => { float sc = 1f - Ease.InCubic(k); gone.rect.localScale = new Vector3(sc, sc, 1f); });
             gone.gameObject.SetActive(false);
             yield return new WaitForSeconds(.04f);   // let the customer finish sinking (.28 s) before anything else moves
+        }
+
+        /// <summary>A leaving customer's emote rises a little and fades out (EmoteAnim's own hold then finds it gone).</summary>
+        IEnumerator EmoteDrift(Image e)
+        {
+            var rt = e.rectTransform;
+            float a = e.color.a; Vector3 s = rt.localScale;   // (EmoteAnim keeps moving it up; this grows and fades it)
+            yield return Tween.Run(.3f, k =>
+            {
+                if (!e.gameObject.activeSelf) return;
+                rt.localScale = s * (1f + .3f * Ease.OutCubic(k));
+                GrillView.SetAlpha(e, a * (1f - k));
+            });
+            e.gameObject.SetActive(false);
         }
 
         /// <summary>Tray g and its customer leave; trays after it slide left; the next queued tray slides in from the right.</summary>

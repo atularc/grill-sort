@@ -346,6 +346,8 @@ namespace GrillSort
 
         // ------------------------------------------------------------------ queue
         int _queueFace0 = -1;
+        /// <summary>Last count on the waiting pill (-1 = a level just loaded, no pop).</summary>
+        int _queueShown = -1;
 
         /// <summary>
         /// v2.1: the order queue on screen. The pill counts the orders still waiting (not yet in the row); the next two
@@ -359,6 +361,11 @@ namespace GrillSort
             var foods = new List<int>();
             for (int q = _board.QueueNext; q < _board.QueueCount; q++) if (_board.QueueTarget(q) >= 0) foods.Add(_board.QueueTarget(q));
             ui.waitingPill.SetActive(foods.Count > 0);
+            // the count ticking down gets a small pop (2026-12-16 polish: the queue shrinking is progress the player
+            // should feel, not a silent number change)
+            if (_queueShown >= 0 && foods.Count < _queueShown && foods.Count > 0)
+                StartCoroutine(Tween.Bounce(ui.waitingPill.transform, .16f, .28f));
+            _queueShown = foods.Count;
             ui.waitingText.text = foods.Count.ToString();
             float minX = float.MaxValue;
             foreach (var c in ui.customers) if (c.gameObject.activeSelf) minX = Mathf.Min(minX, c.rect.anchoredPosition.x);

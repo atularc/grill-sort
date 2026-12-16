@@ -103,19 +103,25 @@ namespace GrillSort
         public float CompactBottom => PieceY(Count - 1) - PieceWidth * .5f - StickExtraBottom;
 
         /// <summary>
-        /// Tilts the whole skewer by <paramref name="degrees"/> (z). The pieces turn WITH the stick and stay pierced along
-        /// it, like on the grill (Aaron 2026-11-27: "when a skewer rotates, the sausages don't rotate with it"; they used
-        /// to be counter-rotated to stay upright).
+        /// Aaron 2026-12-16: "with several skewers, the food seems not to keep its orientation compared to a vertical
+        /// skewer ... it might look distorted while rotating". The pieces now keep the look they have on the grill
+        /// (broccoli stem down, tteok lying across) while the stick tilts; only the stick turns. (2026-11-27 had them
+        /// turn with the stick, Aaron: "the sausages don't rotate with it"; that read as sideways food in the bubbles.)
         /// </summary>
+        public static bool KeepPiecesUpright = true;
+
+        /// <summary>Tilts the skewer by <paramref name="degrees"/> (z); see <see cref="KeepPiecesUpright"/>.</summary>
         public void SetTilt(float degrees)
         {
             rect.localRotation = Quaternion.Euler(0f, 0f, degrees);
-            foreach (var f in foods) f.rectTransform.localRotation = Quaternion.identity;
+            var piece = KeepPiecesUpright ? Quaternion.Euler(0f, 0f, -degrees) : Quaternion.identity;
+            foreach (var f in foods) f.rectTransform.localRotation = piece;
         }
 
-        /// <summary>Half the axis-aligned size of one piece turned by <paramref name="degrees"/> (a turned square box).</summary>
+        /// <summary>Half the axis-aligned size of one piece on a skewer tilted by <paramref name="degrees"/>.</summary>
         float TurnedHalf(float degrees)
         {
+            if (KeepPiecesUpright) return PieceWidth * .5f;
             float rad = degrees * Mathf.Deg2Rad;
             return PieceWidth * .5f * (Mathf.Abs(Mathf.Cos(rad)) + Mathf.Abs(Mathf.Sin(rad)));
         }

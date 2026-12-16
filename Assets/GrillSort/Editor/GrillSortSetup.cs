@@ -76,6 +76,9 @@ namespace GrillSort.EditorTools
                 // stretches, so a popup can be taller than the art with even padding (Popup(height))
                 { Art + UiDir + "Panels/popup_panel.png", new Vector4(120, 200, 120, 300) },
                 { Art + "Generated/card_cream.png", new Vector4(72, 72, 72, 72) },
+                // skewer (97x1869): ring + collar (top 205 px) and the point (bottom 160 px) keep their shape, only the
+                // shaft stretches, so a longer tray skewer or a short order skewer never squashes the ring (2026-12-16)
+                { Art + V2 + "Board/skewer_v2.png", new Vector4(0, 160, 0, 205) },
             };
             // v2 kit borders (left, bottom, right, top), written by Tools/ArtPipeline/make_ui_v2.py
             foreach (var kit in new[] { V2Ui, V2UiRef, V2UiKit })
@@ -1051,8 +1054,13 @@ namespace GrillSort.EditorTools
                 gv.grill = Img("Grill", root, _art.grillDark, new Vector2(GrillView.GrillW, GrillView.GrillH), Vector2.zero);
                 // fire sparks removed (Aaron 2026-11-18: too busy, add back later as particles)
                 gv.flames = new Image[0];
-                float skH = GrillView.GrillH - 20; float skW = skH * 97f / 1869f;
-                gv.skewer = Img("Skewer", root, _art.skewer, new Vector2(skW, skH), new Vector2(0, 6));
+                // Aaron 2026-12-16: "make the skewer longer, so the round head sticks out of the grill": the ring now
+                // stands above the tray's top rim (GrillView.SkewerAbove), the point stays where it was; sliced, so only
+                // the shaft gets longer
+                float skW = (GrillView.GrillH - 20) * 97f / 1869f;
+                float skBottom = 6 - (GrillView.GrillH - 20) * .5f, skTop = GrillView.GrillH * .5f + GrillView.SkewerAbove;
+                gv.skewer = Img("Skewer", root, _art.skewer, new Vector2(skW, skTop - skBottom), new Vector2(0, (skTop + skBottom) * .5f));
+                SliceStick(gv.skewer, skW);
                 int slotCount = LevelGenerator.MaxCapacity;
                 // cook show v4 (Satay Grill, user 2026-12-07): the glowing flare line along the skewer and the BACK half of
                 // the flame tongues are drawn under the food; the front half, sparks and sizzle rings over it
@@ -1212,8 +1220,10 @@ namespace GrillSort.EditorTools
             ui.ordersText.textWrappingMode = TextWrappingModes.NoWrap;
             // people waiting (the order queue), under the orders pill
             var waiting = Sliced("WaitingPill", safe, hud, new Vector2(150, 60), new Vector2(118, -170), new Vector2(0, 1));
-            Img("Icon", waiting.transform, V("glyph_people.png"), new Vector2(64, 64), new Vector2(-34, 2));
-            ui.waitingText = Text("Text", waiting.transform, "4", 42, Color.white, new Vector2(70, 60), new Vector2(30, 3), _matHudOutline);
+            // Aaron 2026-12-16: "the people icon and the text are slightly shifted up compared to the panel": measured on
+            // screen the icon sat 6 px and the number 2 px above the pill's middle; both now on it
+            Img("Icon", waiting.transform, V("glyph_people.png"), new Vector2(64, 64), new Vector2(-34, -4));
+            ui.waitingText = Text("Text", waiting.transform, "4", 42, Color.white, new Vector2(70, 60), new Vector2(30, 1), _matHudOutline);
             ui.waitingText.textWrappingMode = TextWrappingModes.NoWrap;
             ui.waitingPill = waiting.gameObject;
             waiting.gameObject.SetActive(false);
@@ -1667,12 +1677,23 @@ namespace GrillSort.EditorTools
             return f;
         }
 
+        /// <summary>The skewer sprite as a vertical 9-slice drawn at the scale that maps its 97 px width onto
+        /// <paramref name="width"/>: ring and point at their true shape, any length.</summary>
+        static void SliceStick(Image img, float width)
+        {
+            if (img.sprite == null || img.sprite.border.w <= 0f) return;   // no border (old skewer art): plain stretch
+            img.type = Image.Type.Sliced;
+            img.fillCenter = true;
+            img.pixelsPerUnitMultiplier = img.sprite.rect.width / width * (100f / img.sprite.pixelsPerUnit);
+        }
+
         static SkewerStack BuildSkewer(string name, Transform parent, Vector2 pos, int food)
         {
             var rt = Rect(name, parent, new Vector2(10, 10), pos);
             var sk = rt.gameObject.AddComponent<SkewerStack>();
             sk.rect = rt;
             sk.stick = Img("Stick", rt, _art.skewer, new Vector2(SkewerStack.StickWidth, 400), Vector2.zero);
+            SliceStick(sk.stick, SkewerStack.StickWidth);
             sk.foods = new Image[LevelGenerator.MaxCapacity];
             sk.sears = new Image[sk.foods.Length]; sk.sauces = new Image[sk.foods.Length];
             for (int i = 0; i < sk.foods.Length; i++)

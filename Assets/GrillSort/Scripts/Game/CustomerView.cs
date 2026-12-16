@@ -36,6 +36,10 @@ namespace GrillSort
         // (11% of the screen, like Foodie Fever) and a head is about one food piece; the chest cut sits 16 px behind the
         // counter top, eyes ~190 px above it
         public const float BodySize = 440f, BodyY = -64f + 40f + BodySize * .5f, BubbleY = 352f;
+        /// <summary>Body y when sunk behind the counter (before arriving / after leaving). Aaron 2026-12-16: the bun lady's
+        /// bun still showed over the counter at BodyY - 330; a whole body height (+ the head's wiggle room) hides anyone.
+        /// The counter front layer covers everything below the counter top, so sinking further never shows below it.</summary>
+        public const float SunkY = BodyY - BodySize - 40f;
         /// <summary>Order bubble size and the box its skewer fits in (design px).</summary>
         public const float BubbleW = 200f, OrderBoxW = 160f, OrderBoxH = 84f, OrderBoxY = 8f;
         /// <summary>
