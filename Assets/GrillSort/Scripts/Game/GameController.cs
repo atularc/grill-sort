@@ -149,7 +149,7 @@ namespace GrillSort
                 Click();
                 Services.Iap.Restore(ok => ShowMessage("Restore", ok ? "Your purchases are back!" : "There was nothing to restore."));
             });
-            ui.pauseRestart.onClick.AddListener(() => { Click(); ClosePopup(ui.pausePopup); Sdk.UiClick("button_restart", "settings_popup"); LeaveLevel(true, null); });
+            ui.pauseRestart.onClick.AddListener(() => { Click(); RestartPressed(); });   // warns first when a win streak would end
             // v2.1 settings: on/off tiles (Skewer Jam). Off = volume 0; on = the default level back.
             ui.pauseSound.onClick.AddListener(() =>
             {
@@ -208,6 +208,7 @@ namespace GrillSort
             }
             InitMeta();
             InitV2();
+            InitStreak();
             InitCheats();   // PC creative build only (F12); empty on phones
 
             foreach (var p in new[] { ui.winPopup, ui.pausePopup, ui.stuckPopup, ui.messagePopup }) HidePopupNow(p);
@@ -322,6 +323,7 @@ namespace GrillSort
         void LeaveLevel(bool surrender, string reason)
         {
             Sdk.LevelLose(_levelNumber, LevelMode, LevelSeconds, LevelProgress, reason, surrender, _usedBooster, _viewedAd);
+            StreakOnLeave(reason);   // a failed try (DDA) and the win streak ends
             int n = _levelNumber;
             Sdk.ShowLevelInterstitial(surrender ? IKame.EAdPlacementLevel.QuitLevel : IKame.EAdPlacementLevel.LoseLevel, () => LoadLevel(n));
         }
@@ -721,7 +723,7 @@ namespace GrillSort
             if (DemoOn) _level = demoBank.levels[(_levelNumber - 1) % demoBank.levels.Count];
             else
             {
-                _level = bank.Get(_levelNumber, moveRule);
+                _level = DdaPick(bank.Get(_levelNumber, moveRule));   // DDA: the easier / harder board of this level, or the main one
                 bank.Prefetch(_levelNumber + 1, moveRule); // past the baked levels: generate the next one in the background
             }
             _board = _level.ToBoard();
@@ -778,6 +780,7 @@ namespace GrillSort
             ShowHardCard();
             StartCoroutine(IntroAnim());
             StartCoroutine(UnlockCard(_levelNumber));
+            StreakOnLoad();      // HUD streak flame, combo reset, DDA free tray
             CheatsAfterLoad();   // PC creative build: hidden UI / custom background stay on across levels
             // iKame SDK level track: a new attempt starts (Restart / Retry / Next all come through here)
             _levelT0 = Time.realtimeSinceStartup; _usedBooster = false; _viewedAd = false;
@@ -1068,6 +1071,7 @@ namespace GrillSort
         void LateUpdate()
         {
             if (_board == null) return;
+            StreakTick();
             CustomersLive();
             SyncPlates();
             float t = Time.time, dt = Time.deltaTime;
@@ -1087,6 +1091,8 @@ namespace GrillSort
                     gv.coalGlow.color = new Color(k, k * (.9f + heat * .1f), k * (.84f + heat * .16f), 1f);
                     float a = Mathf.Clamp01(Mathf.PerlinNoise(t * 1.3f, i * 2.1f + 40f) * 1.6f - .35f);
                     float b = Mathf.Clamp01(Mathf.PerlinNoise(t * 1.1f + 9f, i * 1.7f + 70f) * 1.6f - .35f);
+                    // Sizzle Rush: the embers run hot while the combo chain lasts
+                    a = Mathf.Lerp(a, 1f, _rushHeat * .85f); b = Mathf.Lerp(b, 1f, _rushHeat * .85f);
                     if (gv.coalHotA != null) GrillView.SetAlpha(gv.coalHotA, a);
                     if (gv.coalHotB != null) GrillView.SetAlpha(gv.coalHotB, b);
                 }
@@ -2138,6 +2144,7 @@ namespace GrillSort
 
         IEnumerator Win()
         {
+            bool fresh = SaveData.Level <= _levelNumber;   // first time this level is beaten (the streak counts it)
             _won = true;
             Sdk.LevelWin(_levelNumber, LevelMode, LevelSeconds, _usedBooster, _viewedAd);
             if (_levelNumber == tutorialLevels) Sdk.TutorialComplete();   // the hand-held levels are done (sent once)
@@ -2154,6 +2161,7 @@ namespace GrillSort
             if (moveRule == MoveRule.SingleTop && _level.rule != MoveRule.SingleTop) par = par * 3 / 2; // single moves take longer
             int stars = _moves <= par + 2 ? 3 : _moves <= par * 3 / 2 + 2 ? 2 : 1;
             _winReward = (10 + stars * 5) * (_level.hard ? 2 : 1);   // Hard levels pay double (Sort Streak)
+            _winReward = StreakOnWin(_winReward, fresh);              // + win streak % + combo coins
             ui.winCoins.text = _winReward.ToString();
             if (ui.winPileText != null) ui.winPileText.text = _winReward.ToString();
             UpdateWinTrack();
@@ -2194,6 +2202,7 @@ namespace GrillSort
             StartCoroutine(Tween.Run(.5f, k => GrillView.SetAlpha(ui.winRays, k * .32f)));
             StartCoroutine(WinAmbient());
             audioManager.Play(art.coin, .6f);
+            StartCoroutine(WinBonusAnim());   // streak / combo chips under the title
             yield return new WaitForSeconds(.3f);
 
             // 3) the multiplier bar and the two claim buttons pop up; the pointer starts sliding
@@ -2778,6 +2787,7 @@ namespace GrillSort
             ui.stuckTitle.text = offer ? "So Close!" : "Give Up?";
             FitPlaque(ui.stuckTitle);
             if (ui.stuckReason != null) ui.stuckReason.gameObject.SetActive(offer);
+            StreakOnStuck(offer);
             var rt = offer ? ui.stuckOffer : ui.stuckGiveUp;
             rt.localScale = Vector3.one * .9f;
             ui.StartCoroutine(Tween.Scale(rt, Vector3.one, .2f, k => Ease.OutBack(k)));
@@ -3116,7 +3126,7 @@ namespace GrillSort
         }
 
         // ------------------------------------------------------------------ popups
-        bool AnyPopupOpen() => (ui.updatePopup != null && IsOpen(ui.updatePopup)) || IsOpen(ui.winPopup) || IsOpen(ui.pausePopup) || IsOpen(ui.stuckPopup) || IsOpen(ui.messagePopup) || MetaPopupOpen() || (ui.unlockPopup != null && IsOpen(ui.unlockPopup));
+        bool AnyPopupOpen() => (ui.updatePopup != null && IsOpen(ui.updatePopup)) || IsOpen(ui.winPopup) || IsOpen(ui.pausePopup) || IsOpen(ui.stuckPopup) || IsOpen(ui.messagePopup) || (ui.streakPopup != null && IsOpen(ui.streakPopup)) || MetaPopupOpen() || (ui.unlockPopup != null && IsOpen(ui.unlockPopup));
         static bool IsOpen(CanvasGroup p) => p.gameObject.activeSelf && p.blocksRaycasts;
 
         /// <summary>Every S08 popup window is drawn at 0.9 (user 2026-12-13, tried in the Inspector: "we can have this size").

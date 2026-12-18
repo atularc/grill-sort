@@ -189,6 +189,8 @@ Assets/GrillSort/Art/V2/CookFx/sear/tteok.png
 Assets/GrillSort/Art/V2/CookFx/sear/zucchini.png
 Assets/GrillSort/Art/V2/CookFx/sizzle_ring.png
 Assets/GrillSort/Art/V2/CookFx/spark_dot.png
+Assets/GrillSort/Art/V2/Streak/flame.png
+Assets/GrillSort/Art/V2/Streak/flame_out.png
 Assets/GrillSort/Art/V2/TopBand/knot.png
 Assets/GrillSort/Art/V2/TopBand/rope.png
 Assets/GrillSort/Art/V2/TopBand/sign_chalk.png

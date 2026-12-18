@@ -16,6 +16,20 @@ namespace GrillSort
 
         public MoveRule rule = MoveRule.AnyWithAbove;
         public List<LevelData> levels = new List<LevelData>();
+        /// <summary>DDA (2026-12-16): per baked level an easier and a harder board of the same recipe (same mechanics,
+        /// one order + one food fewer / more), solver-verified, bot win rate measured ("Grill Sort > Design DDA Variants").
+        /// Index = level - 1; null or a missing entry = no variant (the main board is played).</summary>
+        public List<LevelData> easier = new List<LevelData>();
+        public List<LevelData> harder = new List<LevelData>();
+
+        /// <summary>The DDA board for a baked level: dir &lt; 0 easier, dir &gt; 0 harder; null when there is none.</summary>
+        public LevelData Variant(int number, int dir, MoveRule activeRule)
+        {
+            var list = dir < 0 ? easier : harder;
+            if (dir == 0 || list == null || number < 1 || number > list.Count) return null;
+            var lv = list[number - 1];
+            return lv != null && lv.cells != null && lv.cells.Length > 0 && Compatible(lv.rule, activeRule) ? lv : null;
+        }
 
         readonly Dictionary<int, LevelData> _runtime = new Dictionary<int, LevelData>();
         readonly Dictionary<int, Task<LevelData>> _pending = new Dictionary<int, Task<LevelData>>();

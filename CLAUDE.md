@@ -408,6 +408,24 @@ tracking plan (all downloaded to `Research/Slack/sdk/`, git-ignored).
 
 ## Current state of the prototype
 
+**Update 2026-12-16: win streak + Sizzle combo + DDA (branch `streak-dda-combo`, not committed).** All in
+`GameController.Streak.cs`, UI authored by `GrillSortSetup`, flame art `Art/V2/Streak/` (`Tools/ArtPipeline/make_streak_icons.py`).
+- **Win streak** from L3 (`streakFromLevel`): flame pill under the coin pill; win screen chip "N Win Streak +X%" (+10% a
+  step, max +50%) + "NEW BEST!"; Settings > Restart warns first ("Restart?" popup) when streak >= 2; stuck popup shows
+  the streak on the rescue tile and the give-up page says it will end. Restart / Retry ends it; the next level shows
+  the flame going out + "Great run of N! Let's start a new one." (only for N >= 3). No banner on every level (Sort
+  Streak reviewers complained about that).
+- **Sizzle combo:** the praise ladder's quick serves (8 s window) now show a draining "Combo xN" meter (tall phones:
+  under the streak pill; 16:9 / tablets: left of it, clear of the order bubbles), "Sizzle Rush!" + hotter embers from
+  the 4th chained serve, +2 coins x step per serve (max 40 a level) paid on the win screen ("Combo +N" chip).
+- **DDA** (silent, never shown to the player): `LevelBank.easier` / `harder` = a second and third board per level
+  (`Grill Sort > Design DDA Variants`, background thread, ~25 min; report `Docs/DdaVariantsReport.md`: 39 easier, 35
+  harder). 2 failed tries on a level -> its easier board; 3 -> also a free extra tray (or, on a full 6-tray row, one
+  free Hint once per level); win streak >= 5 on a "Normal" level with no fails -> its harder board, only if at most 25
+  bot-win points harder. Hard levels are always the real board on the first try. Remote Config: `dda_on`,
+  `dda_fails_easier`, `dda_fails_assist`, `dda_streak_harder`. Firebase events (`Sdk.Event`): `win_streak`
+  (win / break), `dda_level`.
+
 **Update 2026-12-14: tall-screen top band (user, on 1080x2340: "too much space ... counter a little low and at the top
 introduce something").** Not committed. Past `maxZoom` the leftover height now brings the background, people and
 counter DOWN (same size; worked out for the 5-piece frame grill, so identical on every level; `StageLayout.StageDrop`),

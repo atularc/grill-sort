@@ -209,6 +209,33 @@ namespace GrillSort
         public TMP_Text messageTitle, messageBody;
         public Button messageOk;
 
+        [Header("Win streak + Sizzle combo (2026-12-16, GameController.Streak.cs)")]
+        /// <summary>HUD: flame + streak count under the coin pill (mirrors the people-waiting pill).</summary>
+        public RectTransform streakPill;
+        public Image streakFlame;
+        public TMP_Text streakText;
+        public Sprite flameOn, flameOut;
+        /// <summary>HUD: "Combo x3" under the streak pill with a bar that drains until the combo window closes.</summary>
+        public CanvasGroup comboMeter;
+        public TMP_Text comboText;
+        public Image comboFlame;
+        public RectTransform comboFill;
+        public float comboFillMax = 180f;
+        /// <summary>Win screen: streak chip (flame, "5 Win Streak", "+50%"), combo chip ("Combo bonus +12"), "New Best!" tag.</summary>
+        public RectTransform winBonusRow, winStreakChip, winComboChip, winStreakBest;
+        public Image winStreakFlame;
+        public TMP_Text winStreakText, winComboText;
+        /// <summary>Stuck popup: the streak at stake (flame badge on the rescue tile), the give-up page's caption and icon.</summary>
+        public RectTransform stuckStreak;
+        public TMP_Text stuckStreakText, stuckQuitCaption;
+        public Image stuckQuitIcon;
+        public Sprite heartSprite;
+        /// <summary>"Restart?" warning when a streak would end (Settings > Restart).</summary>
+        public CanvasGroup streakPopup;
+        public RectTransform streakPanel;
+        public TMP_Text streakBody;
+        public Button streakRestart, streakKeep;
+
         [Header("Force update (iKame Remote Config min_version_code)")]
         public CanvasGroup updatePopup;
         public RectTransform updatePanel;

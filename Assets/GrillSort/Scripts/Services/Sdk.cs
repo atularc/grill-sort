@@ -214,6 +214,28 @@ namespace GrillSort
                 : new[] { new Firebase.Analytics.Parameter("action_name", "start") };
             IFirebaseTracking.Instance.LogEvent("loading_screen", p);
         }
+
+        /// <summary>Our own Firebase event (win streak, combo, DDA; 2026-12-16), outside iKame's tracking plan helpers.
+        /// Values: int, long, double / float, or string.</summary>
+        public static void Event(string name, params (string key, object value)[] values)
+        {
+            if (!Live || AntiCheat.IsCheater || !IFirebaseTracking.Exist) return;
+            var p = new Firebase.Analytics.Parameter[values.Length];
+            for (int i = 0; i < values.Length; i++)
+            {
+                var (k, v) = values[i];
+                p[i] = v switch
+                {
+                    int n => new Firebase.Analytics.Parameter(k, n),
+                    long l => new Firebase.Analytics.Parameter(k, l),
+                    float f => new Firebase.Analytics.Parameter(k, (double)f),
+                    double d => new Firebase.Analytics.Parameter(k, d),
+                    bool b => new Firebase.Analytics.Parameter(k, b ? 1 : 0),
+                    _ => new Firebase.Analytics.Parameter(k, v?.ToString() ?? ""),
+                };
+            }
+            IFirebaseTracking.Instance.LogEvent(name, p);
+        }
     }
 
     /// <summary>Rewarded / interstitial through the SDK; the game's IAdsService (used by boosters, rescue, x2) points here.</summary>

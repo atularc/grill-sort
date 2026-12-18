@@ -39,6 +39,17 @@ namespace GrillSort
         public static int Today { get { var d = System.DateTime.Now; return d.Year * 10000 + d.Month * 100 + d.Day; } }
         public static bool DailyReady => DailyLast != Today;
 
+        // ---- win streak + DDA (2026-12-16, GameController.Streak.cs)
+        /// <summary>Levels won in a row (Restart / Retry ends it), and the best run ever.</summary>
+        public static int Streak { get => PlayerPrefs.GetInt(K + "streak", 0); set { PlayerPrefs.SetInt(K + "streak", value); PlayerPrefs.Save(); } }
+        public static int BestStreak { get => PlayerPrefs.GetInt(K + "bestStreak", 0); set { PlayerPrefs.SetInt(K + "bestStreak", value); PlayerPrefs.Save(); } }
+        /// <summary>A streak that just ended (shown once on the next level as a kind word + the flame going out); 0 = none.</summary>
+        public static int StreakLost { get => PlayerPrefs.GetInt(K + "streakLost", 0); set { PlayerPrefs.SetInt(K + "streakLost", value); PlayerPrefs.Save(); } }
+        /// <summary>Failed attempts (Retry / Restart) on <see cref="FailLevel"/>; a win clears it.</summary>
+        public static int FailLevel { get => PlayerPrefs.GetInt(K + "failLevel", 0); set { PlayerPrefs.SetInt(K + "failLevel", value); PlayerPrefs.Save(); } }
+        public static int FailCount { get => PlayerPrefs.GetInt(K + "failCount", 0); set { PlayerPrefs.SetInt(K + "failCount", value); PlayerPrefs.Save(); } }
+        public static int FailsOn(int level) => FailLevel == level ? FailCount : 0;
+
         static readonly int[] DefaultBoosters = { 3, 2, 1, 1 };
         public static int Booster(int i) => PlayerPrefs.GetInt(K + "boost" + i, DefaultBoosters[i]);
         /// <summary>v2: the "Booster Unlocked" card was shown for booster i.</summary>

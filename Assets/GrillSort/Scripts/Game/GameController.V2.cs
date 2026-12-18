@@ -515,6 +515,7 @@ namespace GrillSort
             _lastServeAt = Time.time;
             _combo = quick ? _combo + 1 : 0;
             int tier = quick ? Mathf.Min(_combo, PraiseSteps - 1) : 0;   // a slow serve starts the ladder again
+            OnComboServe(quick);   // Sizzle combo meter + bonus coins (GameController.Streak.cs)
             _servesThisLevel++;
             int word = tier * 2 + (_praiseAlt[tier]++ & 1);               // the two words of a step take turns
 

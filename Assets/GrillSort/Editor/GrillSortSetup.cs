@@ -1253,6 +1253,34 @@ namespace GrillSort.EditorTools
             ui.coinText.textWrappingMode = TextWrappingModes.NoWrap;
             ui.coinIcon = ImgW("Coin", coinPill.transform, V("icon_coin.png"), 88, new Vector2(-112, 2)).rectTransform;
 
+            // ---- win streak (2026-12-16): flame + count under the coin pill, the mirror of the people-waiting pill
+            ui.flameOn = Load<Sprite>(Art + V2 + "Streak/flame.png");
+            ui.flameOut = Load<Sprite>(Art + V2 + "Streak/flame_out.png");
+            var streak = Sliced("StreakPill", safe, hud, new Vector2(150, 60), new Vector2(-118, -170), new Vector2(1, 1));
+            ui.streakFlame = Img("Flame", streak.transform, ui.flameOn, new Vector2(66, 66), new Vector2(-40, 4));
+            ui.streakFlame.rectTransform.pivot = new Vector2(.5f, .1f);
+            ui.streakFlame.rectTransform.anchoredPosition = new Vector2(-40, 4 - 66 * .4f);
+            ui.streakText = Text("Text", streak.transform, "0", 42, Color.white, new Vector2(80, 60), new Vector2(28, 1), _matHudOutline);
+            ui.streakText.textWrappingMode = TextWrappingModes.NoWrap;
+            ui.streakPill = streak.rectTransform;
+            streak.gameObject.SetActive(false);
+
+            // ---- Sizzle combo meter: "Combo x3" + a bar that drains while the next quick serve can still chain
+            var combo = Sliced("ComboMeter", safe, hud, new Vector2(240, 70), new Vector2(-150, -250), new Vector2(1, 1));
+            ui.comboMeter = combo.gameObject.AddComponent<CanvasGroup>();
+            ui.comboMeter.blocksRaycasts = false; ui.comboMeter.interactable = false;
+            ui.comboFlame = Img("Flame", combo.transform, ui.flameOn, new Vector2(70, 70), new Vector2(-92, 6));
+            ui.comboText = Text("Text", combo.transform, "Combo x2", 36, Color.white, new Vector2(180, 50), new Vector2(22, 8), _matHudOutline);
+            ui.comboText.textWrappingMode = TextWrappingModes.NoWrap;
+            ui.comboText.enableAutoSizing = true; ui.comboText.fontSizeMin = 22; ui.comboText.fontSizeMax = 36;
+            var cbar = Sliced("Bar", combo.transform, V("bar_combo_track.png"), new Vector2(170, 18), new Vector2(22, -20));
+            var cfill = Sliced("Fill", cbar.transform, V("bar_combo_fill.png"), new Vector2(162, 12), Vector2.zero);
+            var cfr = cfill.rectTransform;
+            cfr.anchorMin = cfr.anchorMax = new Vector2(0, .5f); cfr.pivot = new Vector2(0, .5f);
+            cfr.anchoredPosition = new Vector2(4, 0);
+            ui.comboFill = cfr; ui.comboFillMax = 162f;
+            combo.gameObject.SetActive(false);
+
             // ---- v2 boosters: round cream discs with a chunky icon, red count badge or green "+"; locked ones are
             // blue-grey with a padlock and "Lv.N" (unlocked one by one: GameController.BoosterUnlock). Pause = the
             // rounded square on the right of the row (Skewer Jam). The row sits above the banner ad.
@@ -1345,6 +1373,7 @@ namespace GrillSort.EditorTools
             BuildPausePopup(ui, popups);
             BuildStuckPopup(ui, popups);
             BuildMessagePopup(ui, popups);
+            BuildStreakPopup(ui, popups);
             BuildDailyPopup(ui, popups);
             BuildDecorPopup(ui, popups);
             BuildUnlockPopup(ui, popups);
@@ -1953,6 +1982,30 @@ namespace GrillSort.EditorTools
             ui.winPileText = Text("Amount", content, "50", 70, Color.white, new Vector2(400, 90), new Vector2(0, -150), _matBlueOutline);
             ui.winPileText.textWrappingMode = TextWrappingModes.NoWrap;
 
+            // bonus row (2026-12-16) between the title and the coins: [flame "5 Win Streak" +50%] [coin "Combo +12"],
+            // each chip shown only when it pays something; GameController.Streak lays them out side by side
+            var row = Rect("BonusRow", content, new Vector2(1000, 84), new Vector2(0, 222));
+            ui.winBonusRow = row;
+            var chip = Sliced("StreakChip", row, V("pill_hud.png"), new Vector2(420, 76), Vector2.zero);
+            ui.winStreakChip = chip.rectTransform;
+            ui.winStreakFlame = Img("Flame", chip.transform, Load<Sprite>(Art + V2 + "Streak/flame.png"), new Vector2(92, 92), new Vector2(-160, 10));
+            ui.winStreakText = Text("Text", chip.transform, "5 Win Streak +50%", 40, Color.white, new Vector2(320, 70), new Vector2(40, 2), _matHudOutline);
+            ui.winStreakText.textWrappingMode = TextWrappingModes.NoWrap;
+            ui.winStreakText.richText = true;
+            var best = Sliced("NewBest", chip.transform, S("Generated/rounded.png"), new Vector2(170, 44), new Vector2(150, 50));
+            best.pixelsPerUnitMultiplier = 2.4f;
+            best.color = new Color32(215, 38, 61, 255);
+            best.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -8f);
+            var bt = Text("Text", best.transform, "NEW BEST!", 28, Color.white, new Vector2(170, 44), new Vector2(0, 1), _matPlain);
+            bt.fontStyle = FontStyles.Bold; bt.textWrappingMode = TextWrappingModes.NoWrap;
+            ui.winStreakBest = best.rectTransform;
+            var cchip = Sliced("ComboChip", row, V("pill_hud.png"), new Vector2(330, 76), Vector2.zero);
+            ui.winComboChip = cchip.rectTransform;
+            ImgW("Coin", cchip.transform, coin, 80, new Vector2(-120, 2));
+            ui.winComboText = Text("Text", cchip.transform, "Combo +12", 40, Color.white, new Vector2(240, 70), new Vector2(30, 2), _matHudOutline);
+            ui.winComboText.textWrappingMode = TextWrappingModes.NoWrap;
+            row.gameObject.SetActive(false);
+
             // multiplier bar (labels on the uneven segments of mult_bar.png) and the pink gem pointer above it
             var bar = Rect("MultBar", content, new Vector2(820, 116), new Vector2(0, -285));
             ui.winMultBar = bar;
@@ -2266,6 +2319,14 @@ namespace GrillSort.EditorTools
             x1.textWrappingMode = TextWrappingModes.NoWrap;
             ui.stuckCaption = S08Copy("Caption", offer, "Add 1 Tray and Continue", S08Label, new Vector2(S08WellW - 60f, 64f), new Vector2(0, wt - S08LabelIn));
             ui.stuckCaption.textWrappingMode = TextWrappingModes.NoWrap;
+            // the streak at stake (2026-12-16): a flame badge with the count on the tile's top-left corner
+            var stk = Rect("Streak", offer, new Vector2(120, 120), new Vector2(-118f, ic + 70f));
+            ImgW("Flame", stk, Load<Sprite>(Art + V2 + "Streak/flame.png"), 112, Vector2.zero);
+            ui.stuckStreakText = Text("Count", stk, "5", 46, Color.white, new Vector2(110, 64), new Vector2(0, -16), _matBrownOutline);
+            ui.stuckStreakText.textWrappingMode = TextWrappingModes.NoWrap;
+            stk.localRotation = Quaternion.Euler(0f, 0f, 10f);
+            ui.stuckStreak = stk;
+            stk.gameObject.SetActive(false);
 
             // [coin 150] on the green pill, [AD Free] on the orange one: icon + text measured as one centred group
             var buy = S08Pill("Buy", offer, "green", StuckPrice.ToString(), new Vector2(S08PillL, pillY), out var price);
@@ -2293,10 +2354,13 @@ namespace GrillSort.EditorTools
             var quit = Rect("GiveUp", panel, new Vector2(S08W, h), Vector2.zero);
             ui.stuckGiveUp = quit;
             GridWell(panel, quit, S08WellH, "Card");
-            ImgW("Icon", quit, S("UI/Icons/icon_heart.png"), 170, new Vector2(0, ic));
+            ui.heartSprite = S("UI/Icons/icon_heart.png");
+            ui.stuckQuitIcon = ImgW("Icon", quit, ui.heartSprite, 170, new Vector2(0, ic));
+            ui.stuckQuitIcon.preserveAspect = true;
             var qt = S08Copy("Caption", quit, "You'll restart this level", S08Label, new Vector2(S08WellW - 60f, 64f), new Vector2(0, wt - S08LabelIn));
             qt.color = new Color32(200, 40, 30, 255);
             qt.textWrappingMode = TextWrappingModes.NoWrap;
+            ui.stuckQuitCaption = qt;
             ui.stuckRetry = S08Pill("Retry", quit, "red", "Retry", new Vector2(S08PillL, pillY), out _);
             ui.stuckKeep = S08Pill("Keep", quit, "green", "Resume", new Vector2(S08PillR, pillY), out _);
             BandLine("Note", quit, panel, "Resume keeps your progress", pb, S08BandMid);
@@ -2561,6 +2625,26 @@ namespace GrillSort.EditorTools
             ui.messageBody = S08Copy("Body", panel, "Message", S08Label, new Vector2(S08WellW - 80f, S08WellH - 60f), new Vector2(0, wt - S08WellH / 2f));
             ui.messageBody.lineSpacing = 6f;
             ui.messageOk = S08Pill("Ok", panel, "green", "OK", new Vector2(S08PillC, GridPillY(panel, S08WellH)), out _);
+        }
+
+        // Restart warning (2026-12-16, Sort Streak's "Restarting will end it!"): Settings grid, a big flame with the count
+        // in the well, the line on the label row, Restart (red) | Keep Playing (green), one band line.
+        static void BuildStreakPopup(GameUi ui, Transform parent)
+        {
+            var (cg, panel) = Popup("StreakPopup", parent, S08W, "Restart?", out _, S08H(S08WellH));
+            ui.streakPopup = cg; ui.streakPanel = panel;
+            float wt = GridWell(panel, panel, S08WellH), ic = wt - S08TileIn - 104f;
+            var g = Img("Glow", panel, S("Generated/glow_hd.png"), new Vector2(330, 300), new Vector2(0, ic));
+            g.color = new Color(1f, .78f, .4f, .8f);
+            ImgW("Flame", panel, Load<Sprite>(Art + V2 + "Streak/flame.png"), 200, new Vector2(0, ic + 8f));
+            ui.streakBody = S08Copy("Body", panel, "You'll lose your 5-win streak!", S08Label, new Vector2(S08WellW - 60f, 64f), new Vector2(0, wt - S08LabelIn));
+            ui.streakBody.textWrappingMode = TextWrappingModes.NoWrap;
+            ui.streakBody.enableAutoSizing = true; ui.streakBody.fontSizeMin = 28; ui.streakBody.fontSizeMax = ui.streakBody.fontSize;
+            float by = GridPillY(panel, S08WellH);
+            ui.streakRestart = S08Pill("Restart", panel, "red", "Restart", new Vector2(S08PillL, by), out _);
+            ui.streakKeep = S08Pill("Keep", panel, "green", "Keep Playing", new Vector2(S08PillR, by), out var kt);
+            kt.enableAutoSizing = true; kt.fontSizeMin = 30; kt.fontSizeMax = kt.fontSize;
+            BandLine("Note", panel, panel, "Win levels in a row for bonus coins", S08WellTop + S08WellH + S08PillGap + S08PillH, S08BandMid);
         }
 
         // Force update (iKame QA checklist + Aaron 2026-12-11): Remote Config "min_version_code" above the installed

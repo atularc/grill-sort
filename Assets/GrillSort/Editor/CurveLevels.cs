@@ -311,6 +311,144 @@ namespace GrillSort.EditorTools
             return best;
         }
 
+        // ------------------------------------------------------------------ DDA variants (2026-12-16)
+        /// <summary>
+        /// For every baked level (2-50) an EASIER board (the same recipe and mechanics with one order and one food fewer,
+        /// bot win rate ~15 points above the main board) and, on Easy / Normal levels, a HARDER one (one more of each, ~12
+        /// points below). Every board is proven winnable, its solution replayed. The game picks one at level start
+        /// (GameController.Streak.cs: 2 failed tries -> easier, a long win streak -> harder); the main bank is untouched.
+        /// </summary>
+        [MenuItem("Grill Sort/Design DDA Variants (easier + harder)", priority = 3)]
+        public static void DesignVariantsMenu() => DesignVariantsAsync(2, 50);
+
+        /// <summary>Status of the background bake: "" idle, "running ..." or the last summary.</summary>
+        public static string VariantStatus = "";
+        static int _variantDone, _variantTotal;
+
+        /// <summary>Runs the search on worker threads (the Editor stays responsive; a 10-minute main-thread freeze made
+        /// the Editor look hung) and writes the bank when it finishes.</summary>
+        public static string DesignVariantsAsync(int from, int to)
+        {
+            if (VariantStatus.StartsWith("running")) return VariantStatus;
+            var bank = AssetDatabase.LoadAssetAtPath<LevelBank>(BankPath);
+            if (bank == null || bank.levels.Count == 0) { Debug.LogError("[DDA] no level bank"); return "no bank"; }
+            to = Math.Min(to, Math.Min(bank.levels.Count, Plan.Length));
+            var nums = new List<int>();
+            for (int n = Math.Max(2, from); n <= to; n++) nums.Add(n);
+            var mains = new LevelData[nums.Count];
+            for (int i = 0; i < nums.Count; i++) mains[i] = bank.levels[nums[i] - 1];
+            var easy = new LevelData[nums.Count]; var hard = new LevelData[nums.Count];
+            var sw = Stopwatch.StartNew();
+            _variantDone = 0; _variantTotal = nums.Count * 2;
+            VariantStatus = "running 0/" + _variantTotal;
+            var task = System.Threading.Tasks.Task.Run(() => Search(nums, mains, easy, hard));
+            void Poll()
+            {
+                VariantStatus = $"running {_variantDone}/{_variantTotal} ({sw.Elapsed.TotalSeconds:0}s)";
+                if (!task.IsCompleted) return;
+                EditorApplication.update -= Poll;
+                if (task.IsFaulted) { Debug.LogException(task.Exception); VariantStatus = "failed: " + task.Exception?.InnerException?.Message; return; }
+                VariantStatus = Apply(bank, nums, mains, easy, hard, sw, from, to);
+            }
+            EditorApplication.update += Poll;
+            return VariantStatus;
+        }
+
+        static void Search(List<int> nums, LevelData[] mains, LevelData[] easy, LevelData[] hard)
+        {
+            var opts = new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 2) };
+            System.Threading.Tasks.Parallel.For(0, nums.Count * 2, opts, j =>
+            {
+                int i = j / 2; bool harder = (j & 1) == 1;
+                var r = Plan[nums[i] - 1]; var main = mains[i];
+                if (main == null || main.botWin < 0f) return;
+                try
+                {
+                    if (!harder)
+                    {
+                        float target = Mathf.Min(.97f, main.botWin + .15f);
+                        var lv = PickTarget(r, -1, target, main.botWin + .06f, 1f);
+                        if (lv == null) lv = PickTarget(r, -2, target, main.botWin + .06f, 1f);
+                        easy[i] = lv;
+                    }
+                    else if (!r.Hard)
+                        hard[i] = PickTarget(r, +1, Mathf.Max(.1f, main.botWin - .12f), 0f, main.botWin - .05f);
+                }
+                catch (Exception e) { Debug.LogException(e); }
+                System.Threading.Interlocked.Increment(ref _variantDone);
+            });
+        }
+
+        static string Apply(LevelBank bank, List<int> nums, LevelData[] mains, LevelData[] easy, LevelData[] hard, Stopwatch sw, int from, int to)
+        {
+            while (bank.easier.Count < bank.levels.Count) bank.easier.Add(null);
+            while (bank.harder.Count < bank.levels.Count) bank.harder.Add(null);
+            int ne = 0, nh = 0;
+            var sb = new StringBuilder();
+            sb.AppendLine($"# DDA variants (designed {DateTime.Now:yyyy-MM-dd})\n");
+            sb.AppendLine("Built by `Grill Sort > Design DDA Variants` (`Editor/CurveLevels.cs`). Same recipe and mechanics as the main board; easier = one order + one food fewer, harder = one more. Every board proven winnable, solution replayed. Bot win = 1000 games.\n");
+            sb.AppendLine("| Lv | Tier | Easier (orders / foods / bot win) | Main | Harder |");
+            sb.AppendLine("|---|---|---|---|---|");
+            string Cell(LevelData l) => l == null ? "-" : $"{l.TotalOrders} / {l.foodTypes} / {l.botWin:P0}";
+            for (int i = 0; i < nums.Count; i++)
+            {
+                int n = nums[i];
+                if (easy[i] != null && !Verify(easy[i])) { Debug.LogError($"[DDA] L{n} easier: solution did not replay"); easy[i] = null; }
+                if (hard[i] != null && !Verify(hard[i])) { Debug.LogError($"[DDA] L{n} harder: solution did not replay"); hard[i] = null; }
+                bank.easier[n - 1] = easy[i]; bank.harder[n - 1] = hard[i];
+                if (easy[i] != null) ne++;
+                if (hard[i] != null) nh++;
+                sb.AppendLine($"| {n} | {Plan[n - 1].Tier} | {Cell(easy[i])} | {Cell(mains[i])} | {Cell(hard[i])} |");
+            }
+            EditorUtility.SetDirty(bank);
+            AssetDatabase.SaveAssets();
+            Directory.CreateDirectory("Docs");
+            File.WriteAllText("Docs/DdaVariantsReport.md", sb.ToString());
+            string summary = $"[DDA] levels {from}-{to}: {ne} easier, {nh} harder boards, {sw.Elapsed.TotalSeconds:0}s (Docs/DdaVariantsReport.md)";
+            Debug.Log(summary);
+            return summary;
+        }
+
+        /// <summary>A board of the recipe stepped by <paramref name="step"/> whose confirmed bot win rate lies in [lo, hi],
+        /// closest to <paramref name="target"/>; null if none.</summary>
+        static LevelData PickTarget(Recipe r, int step, float target, float lo, float hi)
+        {
+            var tier = new LevelGenerator.Tier
+            {
+                Row = r.Row, Orders = Mathf.Max(r.Row - 1, r.Orders + step),
+                Types = Mathf.Clamp(r.Types + step, 2, Mathf.Max(2, r.Orders + step)), MaxPerLookAlikeGroup = r.Look,
+                ExtraRoom = 0, Spare = 0, FreeTrays = 2, P = r.P, Foods = null,
+            };
+            LevelData best = null; float bestScore = float.MaxValue;
+            int solvable = 0;
+            for (int c = 0; c < 80; c++)
+            {
+                var rng = new Mulberry32((uint)(r.N * 100003 + c * 7919 + 9191 + (step + 5) * 31337));
+                var lv = LevelGenerator.Candidate(r.N, tier, rng, GrillSortLevels.BakeRule);
+                if (lv == null) continue;
+                if (r.RowHidden > 0 || r.QueueHidden > 0) DemoLevels.AddWrapped(lv, r.RowHidden, r.QueueHidden, rng);
+                else { lv.hidden = new int[lv.cells.Length]; lv.queueHidden = new int[lv.queueCells.Length]; }
+                DemoLevels.AddLock(lv, r.Lock == null ? new string[0] : new[] { r.Lock });
+                AddCounters(lv, r);
+                if (!HasMechanics(lv, r)) continue;
+                var res = Solver.Solve(lv.ToBoard(), lv.rule, r.P >= 6 ? 300000 : 150000, r.P >= 6 ? 1500000 : 700000);
+                if (!res.Solvable) continue;
+                solvable++;
+                lv.par = res.Par; lv.parOptimal = res.Optimal;
+                lv.solution = DemoLevels.PackAll(res.Moves);
+                float win = DemoLevels.WinRate(lv, Playouts, (uint)(c + 1));
+                if (win < lo - .06f || win > hi + .06f) continue;
+                win = DemoLevels.WinRate(lv, ConfirmPlayouts, (uint)(70000 + c * 13));
+                if (win < lo || win > hi) continue;
+                lv.botWin = win;
+                float score = Mathf.Abs(win - target);
+                if (score < bestScore) { bestScore = score; best = lv; }
+                if (score <= .04f || solvable >= 30) break;
+            }
+            if (best != null) Stamp(best, r);
+            return best;
+        }
+
         /// <summary>Countdown tray: the rightmost customer tray on screen without a lock. Frozen tray: the leftmost one
         /// without a lock (never the same tray).</summary>
         /// <summary>The board carries the countdown / ice its recipe asks for.</summary>
