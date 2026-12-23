@@ -2651,8 +2651,9 @@ namespace GrillSort.EditorTools
             ui.cheatMusic = B("Music", "Music: ON", ctrlL, mid - g, y, out ui.cheatMusicText);
             ui.cheatSfx = B("Sfx", "SFX: ON", mid + g, ctrlR, y, out ui.cheatSfxText);
             y -= step; Label("Screen", y);
-            ui.cheatHideUi = B("HideUi", "Hide UI: OFF", ctrlL, mid - g, y, out ui.cheatHideUiText);
-            ui.cheatAds = B("Ads", "Ads: ON", mid + g, ctrlR, y, out ui.cheatAdsText);
+            ui.cheatHideUi = B("HideUi", "Hide UI: OFF", ctrlL, ctrlL + third - g, y, out ui.cheatHideUiText);
+            ui.cheatAds = B("Ads", "Ads: ON", ctrlL + third + g / 2, ctrlL + 2 * third - g / 2, y, out ui.cheatAdsText);
+            ui.cheatMouseLock = B("MouseLock", "Mouse lock: ON", ctrlL + 2 * third + g, ctrlR, y, out ui.cheatMouseLockText);
             y -= step; Label("Level", y);
             ui.cheatLevelInput = Field("LevelInput", "Level #", ctrlL, ctrlL + 220, y, TMP_InputField.ContentType.IntegerNumber);
             ui.cheatLevelGo = G("Go", "Go", ctrlL + 236, ctrlL + 400, y);

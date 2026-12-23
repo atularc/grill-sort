@@ -195,9 +195,9 @@ namespace GrillSort
         public Button cheatClose, cheatMusic, cheatSfx, cheatHideUi, cheatAds, cheatLevelGo, cheatLevelPrev, cheatLevelNext,
             cheatMode, cheatUnlock, cheatCoins, cheatBoosters, cheatFacePrev, cheatFaceNext,
             cheatBgGame, cheatBgColour, cheatBgImage, cheatHexApply, cheatPathLoad, cheatAutoPlay, cheatRestart,
-            cheatWin, cheatUpdatePopup, cheatSdkDebugger, cheatGateOk, cheatGateCancel, pauseTitleTap;
+            cheatWin, cheatUpdatePopup, cheatSdkDebugger, cheatMouseLock, cheatGateOk, cheatGateCancel, pauseTitleTap;
         public TMP_Text cheatMusicText, cheatSfxText, cheatHideUiText, cheatAdsText, cheatModeText, cheatFaceText,
-            cheatStatus;
+            cheatMouseLockText, cheatStatus;
         public Image cheatBgGameImg, cheatBgColourImg, cheatBgImageImg;
         public TMP_InputField cheatLevelInput, cheatHexInput, cheatPathInput, cheatGateInput;
         /// <summary>Phones: the password asked before the debug menu opens (iKame cheat spec).</summary>

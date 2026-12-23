@@ -38,6 +38,9 @@ namespace GrillSort
 
         static bool DesktopPlayer => !Application.isEditor && !Application.isMobilePlatform;
 
+        [Tooltip("PC build: keep the mouse inside the game window while it has focus (off = the cursor moves freely; PcBuild sets it)")]
+        public bool confineCursor = true;
+
         /// <summary>iKame cheat spec: tap "Setting" 8 times, then the password.</summary>
         const int GateTaps = 8;
         const float GateTapWindow = 4f;   // seconds for all 8 taps
@@ -58,6 +61,11 @@ namespace GrillSort
             ui.cheatSfx.onClick.AddListener(() => { float v = SaveData.SfxVol > 0f ? 0f : .4f; audioManager.SetSfxSlider(v); SaveData.SfxVol = v; RefreshCheats(); });
             ui.cheatHideUi.onClick.AddListener(() => { _uiHidden = !_uiHidden; ApplyUiVisibility(); RefreshCheats(); });
             ui.cheatAds.onClick.AddListener(() => { SetAdsOff(!_adsOff); RefreshCheats(); });
+            if (ui.cheatMouseLock != null) ui.cheatMouseLock.onClick.AddListener(() =>
+            {
+                confineCursor = !confineCursor; RefreshCheats();
+                Status(confineCursor ? "The mouse stays inside the game window" : "The mouse can leave the game window");
+            });
             ui.cheatLevelGo.onClick.AddListener(() =>
             {
                 if (int.TryParse(ui.cheatLevelInput.text.Trim(), out int n) && n >= 1) CheatLoad(n);
@@ -184,7 +192,7 @@ namespace GrillSort
             // the mouse can't leave the game window while it has focus
             if (DesktopPlayer)
             {
-                var want = Application.isFocused ? CursorLockMode.Confined : CursorLockMode.None;
+                var want = confineCursor && Application.isFocused ? CursorLockMode.Confined : CursorLockMode.None;
                 if (Cursor.lockState != want) Cursor.lockState = want;
             }
         }
@@ -327,6 +335,7 @@ namespace GrillSort
             ui.cheatSfxText.text = "SFX: " + OnOff(SaveData.SfxVol > 0f);
             ui.cheatHideUiText.text = "Hide UI: " + OnOff(_uiHidden);
             ui.cheatAdsText.text = "Ads: " + OnOff(!_adsOff);
+            if (ui.cheatMouseLockText != null) ui.cheatMouseLockText.text = "Mouse lock: " + OnOff(confineCursor);
             ui.cheatModeText.text = DemoOn ? "Mode: 5-Tier Demo (5 levels)" : "Mode: Normal (all levels)";
             ui.cheatFaceText.text = _faceOverride < 0 ? "Mixed (normal)" : $"Everyone: #{_faceOverride + 1} {Pretty(art.customers[_faceOverride].name)}";
             var on = new Color32(255, 176, 40, 255); var off = new Color32(70, 84, 120, 255);
