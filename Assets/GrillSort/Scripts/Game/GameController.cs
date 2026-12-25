@@ -118,6 +118,7 @@ namespace GrillSort
         void Start()
         {
             Application.targetFrameRate = 60;
+            ShowVersion();
             _logoK = ui.loadingLogo.localScale.x;   // the logo size set in the scene (user: 0.75); the animations scale relative to it
             ui.loadingLogo.gameObject.SetActive(showLoadingLogo);   // user 2026-12-14: "disable it for now" (its size stays as set)
             // iKame SDK: on phones its PreloadScene started the app, so ads go through it; Editor / PC keep the placeholder
@@ -151,17 +152,9 @@ namespace GrillSort
             });
             ui.pauseRestart.onClick.AddListener(() => { Click(); ClosePopup(ui.pausePopup); Sdk.UiClick("button_restart", "settings_popup"); LeaveLevel(true, null); });
             // v2.1 settings: on/off tiles (Skewer Jam). Off = volume 0; on = the default level back.
-            ui.pauseSound.onClick.AddListener(() =>
-            {
-                float v = SaveData.SfxVol > 0f ? 0f : .4f; audioManager.SetSfxSlider(v); SaveData.SfxVol = v; Click(); RefreshPauseTexts();
-                Sdk.UiClick("button_sound", "settings_popup");
-            });
-            ui.pauseMusic.onClick.AddListener(() =>
-            {
-                float v = SaveData.MusicVol > 0f ? 0f : .4f; audioManager.SetMusicSlider(v); SaveData.MusicVol = v; Click(); RefreshPauseTexts();
-                Sdk.UiClick("button_music", "settings_popup");
-            });
-            ui.pauseHaptics.onClick.AddListener(() => { SaveData.Haptic = !SaveData.Haptic; Haptics.Enabled = SaveData.Haptic; Haptics.Medium(); Click(); RefreshPauseTexts(); Sdk.UiClick("button_vibration", "settings_popup"); });
+            ui.pauseSound.onClick.AddListener(() => ToggleSound("settings_popup"));
+            ui.pauseMusic.onClick.AddListener(() => ToggleMusic("settings_popup"));
+            ui.pauseHaptics.onClick.AddListener(() => ToggleVibration("settings_popup"));
             for (int i = 0; i < ui.boosters.Length; i++) { int k = i; ui.boosters[i].onClick.AddListener(() => UseBooster(k)); }
             // stuck popup (Continue? -> rescue with coins or an ad; X -> Give up page)
             ui.stuckBuy.onClick.AddListener(() =>
@@ -171,7 +164,7 @@ namespace GrillSort
                 SaveData.Coins -= StuckPriceFor; _shownCoins = SaveData.Coins; ui.coinText.text = _shownCoins.ToString("N0");
                 Sdk.Coins(-StuckPriceFor, "revive");
                 Sdk.Revive(_levelNumber, LevelMode, false, "stuck", RescueType);
-                ClosePopup(ui.stuckPopup); Rescue();
+                ClosePopup(ui.stuckPopup); Rescue(StuckPriceFor);
             });
             ui.stuckAd.onClick.AddListener(() =>
             {
@@ -186,9 +179,15 @@ namespace GrillSort
                 });
             });
             ui.stuckUndo.onClick.AddListener(() => { Click(); ClosePopup(ui.stuckPopup); DoUndo(); _stuckShown = false; });
-            ui.stuckClose.onClick.AddListener(() => { Click(); ShowStuckPage(false); });
-            ui.stuckKeep.onClick.AddListener(() => { Click(); ShowStuckPage(true); });
-            ui.stuckRetry.onClick.AddListener(() => { Click(); ClosePopup(ui.stuckPopup); Sdk.UiClick("button_retry", "stuck_popup"); LeaveLevel(false, "stuck"); });
+            // the same popup asks "Restart?" for the bar's Restart button (AskRestart): X / Resume just close it then
+            ui.stuckClose.onClick.AddListener(() => { Click(); if (_askRestart) ClosePopup(ui.stuckPopup); else ShowStuckPage(false); });
+            ui.stuckKeep.onClick.AddListener(() => { Click(); if (_askRestart) ClosePopup(ui.stuckPopup); else ShowStuckPage(true); });
+            ui.stuckRetry.onClick.AddListener(() =>
+            {
+                Click(); ClosePopup(ui.stuckPopup);
+                Sdk.UiClick("button_retry", _askRestart ? "restart_popup" : "stuck_popup");
+                if (_askRestart) LeaveLevel(true, null); else LeaveLevel(false, "stuck");
+            });
             ui.winNext.onClick.AddListener(() => { if (_won && !_claiming) Sdk.UiClick("button_claim", "win_popup"); CollectWin(1, ui.winNext.transform); });
             // "Claim xN": the pointer stops on press, the multiplier under it is what the ad pays
             ui.winDouble.onClick.AddListener(() =>
@@ -240,6 +239,15 @@ namespace GrillSort
                 ui.StartCoroutine(KeepBanner());
             }
             ui.StartCoroutine(CheckForceUpdate());
+        }
+
+        /// <summary>The version lines (loading screen, Settings) are written by the scene builder, so they went stale on every
+        /// version bump (1.0.0.5 still said 1.0.0.4): always show this build's own version.</summary>
+        void ShowVersion()
+        {
+            void Set(Transform t, string s) { if (t != null && t.TryGetComponent<TMP_Text>(out var x)) x.text = s; }
+            Set(ui.loadingBg != null ? ui.loadingBg.transform.Find("Version") : null, "Version: " + Application.version);
+            Set(ui.pausePanel != null ? ui.pausePanel.Find("Version") : null, "Version " + Application.version);
         }
 
         /// <summary>
@@ -438,6 +446,7 @@ namespace GrillSort
                 logo.localScale = new Vector3(s, s, 1f) * _logoK;
             }))));
             yield return new WaitForSeconds(.55f / speed);
+            if (_appLoadT0 >= 0f) ApplyBoosterMode();   // Remote Config has usually answered by now; nobody has played yet
             _loadingScreen = false;   // the level intro starts under the fade
             if (_appLoadT0 >= 0f) { Sdk.LoadingScreen(true, Mathf.RoundToInt(Time.realtimeSinceStartup - _appLoadT0)); _appLoadT0 = -1f; }
             audioManager.SetAmbience(art.sizzleLoop, true);   // soft grill sizzle under the music while playing
@@ -717,6 +726,7 @@ namespace GrillSort
             // used to leave the flag on for good, and that booster did nothing for the rest of the session (2026-12-01)
             _hintSearching = false; _shuffling = false;
             foreach (var b in ui.boosters) b.transform.localScale = Vector3.one;   // a bounce cut short
+            _askRestart = false;
             _levelNumber = Mathf.Max(1, number);
             if (DemoOn) _level = demoBank.levels[(_levelNumber - 1) % demoBank.levels.Count];
             else
@@ -773,6 +783,7 @@ namespace GrillSort
             ui.levelText.text = $"Level {_levelNumber}";
             ShowTierTag();
             UpdateOrders(false);
+            ApplyBoosterMode();
             RefreshBoosters();
             ShowTip();
             ShowHardCard();
@@ -2180,7 +2191,7 @@ namespace GrillSort
             GrillView.SetAlpha(ui.winDim, 0f);
             StartCoroutine(Tween.Run(.3f, k => GrillView.SetAlpha(ui.winDim, k * .95f)));
 
-            // 2) "Well Done!" drops in, the coin bubble swells up with sparkles and rays
+            // 2) "Well Done!" drops in, the coin pouch appears with sparkles and rays
             audioManager.Play(art.win, .9f);
             Haptics.Heavy();
             var wHome = ui.winWord.anchoredPosition;
@@ -2190,7 +2201,7 @@ namespace GrillSort
                 float s = Mathf.Min(1f, k * 2f); ui.winWord.localScale = new Vector3(s, s, 1f);
             }));
             yield return new WaitForSeconds(.2f);
-            StartCoroutine(Tween.Scale(ui.winBubble, Vector3.one, .45f, t => Ease.OutBack(t, 1.8f)));
+            ui.winBubble.localScale = Vector3.one; // no pop, no pulse: the pouch stays one size (user, 2026-12-26)
             StartCoroutine(Tween.Run(.5f, k => GrillView.SetAlpha(ui.winRays, k * .32f)));
             StartCoroutine(WinAmbient());
             audioManager.Play(art.coin, .6f);
@@ -2240,18 +2251,15 @@ namespace GrillSort
             if (_pointerRun) audioManager.Play(art.click, .25f, 1f + segment * .08f);
         }
 
-        /// <summary>Rays turn, the glow breathes, sparkles twinkle round the coin bubble while the screen is open.</summary>
+        /// <summary>Rays turn and sparkles twinkle round the still coin pouch while the screen is open.</summary>
         IEnumerator WinAmbient()
         {
-            var rays = ui.winRays.rectTransform; var glow = ui.winGlow.rectTransform;
+            var rays = ui.winRays.rectTransform;
             float t = 0f;
             while (ui.winPopup.gameObject.activeSelf)
             {
                 t += Time.deltaTime;
                 rays.localRotation = Quaternion.Euler(0f, 0f, -t * 14f);
-                float b = 1f + Mathf.Sin(t * 2.4f) * .05f;
-                glow.localScale = new Vector3(b, b, 1f);
-                ui.winBubble.localScale = Vector3.one * (1f + Mathf.Sin(t * 2f) * .015f);
                 for (int i = 0; i < ui.winSparkles.Length; i++)
                 {
                     float ph = (t * .8f + i * .17f) % 1f;
@@ -2379,6 +2387,7 @@ namespace GrillSort
 
         void UseBooster(int i)
         {
+            if (!_boosters) { BarTap(i); return; }
             if (Settling || _won || _dragging) return;   // boosters wait for running serves (Undo / Shuffle need a settled row)
             if (verboseLog) Debug.Log($"[Grill Sort] booster {BoosterName(i)} from {System.Environment.StackTrace}");
             Click();
@@ -2602,8 +2611,11 @@ namespace GrillSort
         // shuffle is applied (like Hint).
         bool _shuffling;
         const int ShuffleMaxMs = 3000;
+        string NoShuffleText => _boosters ? "Shuffle can't help here. Try Undo!" : "That didn't work this time. Try Restart!";
 
-        bool DoShuffle()
+        /// <param name="rescue">The stuck popup's rescue, not the booster: no booster is charged, and if no shuffle helps
+        /// the <paramref name="paid"/> coins come back and the popup returns.</param>
+        bool DoShuffle(bool rescue = false, int paid = 0)
         {
             if (_shuffling) return false;
             Deselect();
@@ -2612,7 +2624,7 @@ namespace GrillSort
             var rule = moveRule;
             uint seed = (uint)(System.DateTime.Now.Ticks & 0xffffffff);
             var task = System.Threading.Tasks.Task.Run(() => FindShuffle(src, rule, seed));
-            StartCoroutine(ShuffleWhenReady(task, _levelNumber));
+            StartCoroutine(ShuffleWhenReady(task, _levelNumber, rescue, paid));
             return false;
         }
 
@@ -2647,10 +2659,10 @@ namespace GrillSort
             return null;
         }
 
-        IEnumerator ShuffleWhenReady(System.Threading.Tasks.Task<Board> task, int level)
+        IEnumerator ShuffleWhenReady(System.Threading.Tasks.Task<Board> task, int level, bool rescue, int paid)
         {
             _shuffling = true; _busy = true;   // no moves while the search runs (it is usually done in well under a second)
-            var bounce = StartCoroutine(BoosterWiggle(2));
+            var bounce = _boosters ? StartCoroutine(BoosterWiggle(2)) : null;   // boosters off: button 2 is Vibration
             while (!task.IsCompleted) yield return null;
             _shuffling = false;
             if (bounce != null) StopCoroutine(bounce);
@@ -2658,14 +2670,25 @@ namespace GrillSort
             if (level != _levelNumber) yield break;   // LoadLevel already reset everything
             _busy = false;
             if (_won) yield break;
-            if (task.IsFaulted) { Debug.LogException(task.Exception); Toast("Shuffle can't help here. Try Undo!"); yield break; }
-            var best = task.Result;
-            if (best == null) { Toast("Shuffle can't help here. Try Undo!"); yield break; }
+            if (task.IsFaulted) Debug.LogException(task.Exception);
+            var best = task.IsFaulted ? null : task.Result;
+            if (best == null)
+            {
+                Toast(NoShuffleText);
+                if (paid > 0)
+                {
+                    SaveData.Coins += paid; _shownCoins = SaveData.Coins; ui.coinText.text = _shownCoins.ToString("N0");
+                    Sdk.Coins(paid, "revive_refund");
+                }
+                if (rescue) StuckLater();
+                yield break;
+            }
             _board = best;
             _history.Clear();
             SyncVisFromBoard();
             RedrawAll(true);
             CheckStuck(false);
+            if (rescue) yield break;
             ChargeBooster(2);
             StartCoroutine(Tween.Bounce(ui.boosters[2].transform, .15f, .3f));
         }
@@ -2727,17 +2750,18 @@ namespace GrillSort
             ShowStuck();
         }
 
-        /// <summary>Food can still move, but the orders can't all be filled any more: say so and point at Undo.</summary>
+        /// <summary>Food can still move, but the orders can't all be filled any more: say so and point at Undo (boosters
+        /// off: at Restart; the rescue popup comes after StuckGraceMoves either way).</summary>
         void WarnDead(bool first)
         {
-            Toast(first ? "Tricky spot! Undo a move to find a better way." : "Still tricky. Tap Undo to step back!", 3.5f);
+            if (_boosters) Toast(first ? "Tricky spot! Undo a move to find a better way." : "Still tricky. Tap Undo to step back!", 3.5f);
+            else Toast(first ? "Tricky spot! These orders can't all be served now." : "Still tricky. Tap Restart for a fresh start!", 3.5f);
             audioManager.Play(art.invalid, .5f, .9f);
-            if (ui.boosters.Length > 0) StartCoroutine(PulseUndo());
+            StartCoroutine(Pulse(ui.boosters[_boosters ? 0 : BarRestart].transform));   // booster 0 = Undo
         }
 
-        IEnumerator PulseUndo()
+        IEnumerator Pulse(Transform t)
         {
-            var t = ui.boosters[0].transform;   // booster 0 = Undo
             for (int i = 0; i < 3; i++)
             {
                 yield return Tween.Bounce(t, .18f, .3f);
@@ -2747,11 +2771,16 @@ namespace GrillSort
 
         void ShowStuck()
         {
-            _stuckShown = true;
+            _stuckShown = true; _askRestart = false;
             StopHint();
             bool tray = !_extraUsed && _board.SkewerCount < ui.grills.Length;
             ui.stuckIcon.sprite = tray ? art.iconAddTray : art.iconShuffle;
             ui.stuckCaption.text = tray ? "Add 1 Tray and Continue" : "Shuffle the Grill and Continue";
+            if (!_boosters)   // boosters off: the same rescue, but nothing names or shows a booster (user 2026-12-25)
+            {
+                ui.stuckIcon.sprite = ui.stuckGiveUp.Find("Icon").GetComponent<Image>().sprite;   // the heart of the Give Up page
+                ui.stuckCaption.text = "Get a Second Chance!";
+            }
             ui.stuckPrice.text = StuckPriceFor.ToString();
             bool revAd = Sdk.ReviveAdAllowed;
             ui.stuckAd.gameObject.SetActive(revAd);   // "Revive with ad" from the level iKame's segment config allows
@@ -2787,12 +2816,13 @@ namespace GrillSort
         string RescueType => !_extraUsed && _board.SkewerCount < ui.grills.Length ? "extra_tray" : "shuffle";
 
         /// <summary>The rescue: an extra tray while one is free, otherwise a shuffle (guaranteed solvable).</summary>
-        void Rescue()
+        void Rescue(int paid = 0)
         {
             _stuckShown = false;
-            if (!_extraUsed && _board.SkewerCount < ui.grills.Length) AddExtraSkewer();
-            else if (!DoShuffle()) { StuckLater(); return; }
-            CheckStuck(false);
+            if (!_extraUsed && _board.SkewerCount < ui.grills.Length) { AddExtraSkewer(); CheckStuck(false); }
+            // the shuffle answers later (worker thread). It used to count as failed right away, so the popup came back
+            // 0.4 s after the player had paid, over a board that was fine again (found 2026-12-25)
+            else DoShuffle(rescue: true, paid);
         }
 
         void StuckLater() => StartCoroutine(Tween.Delay(.4f, () => { if (!_won && !AnyPopupOpen()) ShowStuck(); }));
@@ -3175,8 +3205,26 @@ namespace GrillSort
 
         bool _contBuilt; Vector2 _contSize, _contPos;
 
+        // sound / music / vibration: the Settings tiles, and the bottom bar when the boosters are off
+        void ToggleSound(string screen)
+        {
+            float v = SaveData.SfxVol > 0f ? 0f : .4f; audioManager.SetSfxSlider(v); SaveData.SfxVol = v; Click(); RefreshPauseTexts();
+            Sdk.UiClick("button_sound", screen);
+        }
+        void ToggleMusic(string screen)
+        {
+            float v = SaveData.MusicVol > 0f ? 0f : .4f; audioManager.SetMusicSlider(v); SaveData.MusicVol = v; Click(); RefreshPauseTexts();
+            Sdk.UiClick("button_music", screen);
+        }
+        void ToggleVibration(string screen)
+        {
+            SaveData.Haptic = !SaveData.Haptic; Haptics.Enabled = SaveData.Haptic; Haptics.Medium(); Click(); RefreshPauseTexts();
+            Sdk.UiClick("button_vibration", screen);
+        }
+
         void RefreshPauseTexts()
         {
+            if (!_boosters) RefreshBar();
             // S08 tiles: each tile keeps its own sprite and an "Off" child (greyed tile + slash) covers it when off
             void Tile(Image img, GameObject slash, bool on) { if (ui.toggleOnSprite != null) img.sprite = on ? ui.toggleOnSprite : ui.toggleOffSprite; slash.SetActive(!on); }
             Tile(ui.pauseSoundImage, ui.pauseSoundOff, SaveData.SfxVol > 0f);

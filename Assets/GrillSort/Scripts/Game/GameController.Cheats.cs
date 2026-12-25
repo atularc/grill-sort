@@ -130,14 +130,9 @@ namespace GrillSort
             });
 
             // phones: 8 taps on the Settings title open the password gate (the menu itself stays off until then)
-            if (ui.pauseTitleTap != null) ui.pauseTitleTap.onClick.AddListener(() =>
-            {
-                if (_gateTaps == 0 || Time.unscaledTime - _gateFirstTap > GateTapWindow) { _gateTaps = 0; _gateFirstTap = Time.unscaledTime; }
-                if (++_gateTaps < GateTaps) return;
-                _gateTaps = 0;
-                ClosePopup(ui.pausePopup);
-                ShowGate(true);
-            });
+            if (ui.pauseTitleTap != null) ui.pauseTitleTap.onClick.AddListener(GateTap);
+            // boosters off = no Settings popup: 8 taps on the coin pill instead (user 2026-12-25)
+            if (ui.coinTap != null) ui.coinTap.onClick.AddListener(() => { if (!_boosters) GateTap(); });
             if (ui.cheatGate != null)
             {
                 HidePopupNow(ui.cheatGate);
@@ -156,6 +151,15 @@ namespace GrillSort
                 SetAdsOff(true);   // the creative .exe records without ads by default (toggle in the menu)
                 FitWindow(false);
             }
+        }
+
+        void GateTap()
+        {
+            if (_gateTaps == 0 || Time.unscaledTime - _gateFirstTap > GateTapWindow) { _gateTaps = 0; _gateFirstTap = Time.unscaledTime; }
+            if (++_gateTaps < GateTaps) return;
+            _gateTaps = 0;
+            if (IsOpen(ui.pausePopup)) ClosePopup(ui.pausePopup);
+            ShowGate(true);
         }
 
         void ShowGate(bool on)

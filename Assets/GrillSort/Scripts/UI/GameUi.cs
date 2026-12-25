@@ -35,6 +35,8 @@ namespace GrillSort
         public TMP_Text levelText;
         public TMP_Text coinText;
         public RectTransform coinIcon;
+        /// <summary>Invisible button on the coin pill: 8 taps open iKame's test menu while the boosters (and Settings) are off.</summary>
+        public Button coinTap;
         public TMP_Text ordersText;
         public RectTransform ordersFill;
         public float ordersFillMax = 300f;

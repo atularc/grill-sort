@@ -70,6 +70,24 @@ namespace GrillSort
             return int.TryParse(s?.Trim(), out var v) ? v : fallback;
         }
 
+        /// <summary>Remote Config key (2026-12-25): 1 / true = the four boosters, Pause and Settings; 0 / false / not set = the
+        /// Sound, Music, Vibration, Restart bar (GameController.ApplyBoosterMode).</summary>
+        public const string BoostersKey = "boosters_enabled";
+
+        /// <summary>A yes / no Remote Config value (1 / 0 or true / false); <paramref name="fallback"/> like <see cref="RemoteInt"/>.</summary>
+        public static bool RemoteBool(string key, bool fallback)
+        {
+            if (!IRemoteConfig.Exist) return fallback;
+            return ParseBool(IRemoteConfig.Instance.GetRemoteConfigData(key, ""), fallback);
+        }
+
+        public static bool ParseBool(string s, bool fallback)
+        {
+            s = s?.Trim();
+            if (int.TryParse(s, out var v)) return v != 0;
+            return bool.TryParse(s, out var b) ? b : fallback;
+        }
+
         /// <summary>The installed build's version code (Android versionCode); -1 where it can't be read (Editor, PC).</summary>
         public static int VersionCode
         {

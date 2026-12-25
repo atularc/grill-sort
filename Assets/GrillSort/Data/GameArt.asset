@@ -440,6 +440,16 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 0106c9c334823ba4ca679228106de71b, type: 3}
   - {fileID: 21300000, guid: c69fc85bf6f8cc9448f949ec6a688488, type: 3}
   - {fileID: 21300000, guid: 4e0fd304c0d39c34f982a1551d4499ce, type: 3}
+  barIcons:
+  - {fileID: 21300000, guid: db50f7ef613033f4289a5b11d5393923, type: 3}
+  - {fileID: 21300000, guid: d0f0dc2025c6dc5448cbe7c439327ec4, type: 3}
+  - {fileID: 21300000, guid: 43a1f960d702ebf45b72ed769801e50d, type: 3}
+  - {fileID: 21300000, guid: 780ebf94f3aa66b4d9abce465bc7d33f, type: 3}
+  barIconsOff:
+  - {fileID: 21300000, guid: f9d9b56a62daa3c4a9270681779e6fb9, type: 3}
+  - {fileID: 21300000, guid: b3f38144fc4648e469156bd508ff8e98, type: 3}
+  - {fileID: 21300000, guid: 9c7895ce5086e66438a401069dd3afb3, type: 3}
+  barSlash: {fileID: 21300000, guid: eff839a1ff910674bb0763931f11039d, type: 3}
   starOn: {fileID: 21300000, guid: 974bce2432cb66e4994fdefe748562bb, type: 3}
   starOff: {fileID: 21300000, guid: 974bce2432cb66e4994fdefe748562bb, type: 3}
   pick: {fileID: 8300000, guid: 4e172d4fb5ca63e44b20943e086ae9ef, type: 3}

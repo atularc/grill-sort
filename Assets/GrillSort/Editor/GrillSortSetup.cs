@@ -512,6 +512,9 @@ namespace GrillSort.EditorTools
             a.iconLock = S("UI/Icons/icon_lock.png");
             a.starOn = S("UI/Icons/icon_star.png");
             a.iconAddTray = S("UI/Icons/icon_add_skewer.png"); a.iconShuffle = S("UI/Icons/icon_shuffle.png");
+            a.barIcons = new[] { V("bar_sound.png"), V("bar_music.png"), V("bar_vibrate.png"), V("bar_restart.png") };
+            a.barIconsOff = new[] { V("bar_sound_off.png"), V("bar_music_off.png"), V("bar_vibrate_off.png") };
+            a.barSlash = V("toggle_slash.png");
             a.boosterIcons = new[] { S("UI/Icons/icon_undo.png"), S("UI/Icons/icon_hint.png"), S("UI/Icons/icon_shuffle.png"), S("UI/Icons/icon_add_skewer.png") };
             a.starOff = a.starOn;
             // CC0 sound set + music (Tools/ArtPipeline/make_audio.py; licences: ArtSource/Audio/LICENSES.md). The old
@@ -1252,6 +1255,12 @@ namespace GrillSort.EditorTools
             ui.coinText = Text("Text", coinPill.transform, "250", 44, Color.white, new Vector2(170, 72), new Vector2(20, 3), _matHudOutline);
             ui.coinText.textWrappingMode = TextWrappingModes.NoWrap;
             ui.coinIcon = ImgW("Coin", coinPill.transform, V("icon_coin.png"), 88, new Vector2(-112, 2)).rectTransform;
+            // 8 taps here open iKame's test menu while the boosters are off (no Settings popup then); no look, no press effect
+            coinPill.raycastTarget = true;
+            coinPill.raycastPadding = new Vector4(-40, -14, -20, -14);   // left (the coin sticks out), bottom, right, top
+            ui.coinTap = coinPill.gameObject.AddComponent<UnityEngine.UI.Button>();
+            ui.coinTap.transition = Selectable.Transition.None;
+            var cnav = ui.coinTap.navigation; cnav.mode = Navigation.Mode.None; ui.coinTap.navigation = cnav;
 
             // ---- v2 boosters: round cream discs with a chunky icon, red count badge or green "+"; locked ones are
             // blue-grey with a padlock and "Lv.N" (unlocked one by one: GameController.BoosterUnlock). Pause = the
@@ -1929,7 +1938,7 @@ namespace GrillSort.EditorTools
             }
             ui.winTrackCheck = ImgW("Check", trk, S("UI/Icons/icon_check.png"), 76, new Vector2(-300, -70));
 
-            // reward: warm glow + turning rays behind a pile of coins, the amount under it
+            // reward: warm glow + turning rays behind the coin pouch, the amount under it
             var bubble = Rect("Bubble", content, new Vector2(520, 360), new Vector2(0, 0));
             ui.winBubble = bubble;
             ui.winRays = Img("Rays", bubble, S("Generated/rays_hd.png"), new Vector2(820, 820), Vector2.zero);
@@ -1937,11 +1946,8 @@ namespace GrillSort.EditorTools
             ui.winGlow = Img("Glow", bubble, S("Generated/glow_hd.png"), new Vector2(640, 460), Vector2.zero);
             ui.winGlow.color = new Color(1f, .8f, .32f, .75f);
             var coin = V("icon_coin.png");
-            var pile = new (float x, float y, float w)[] { (-110, -70, 140), (110, -70, 140), (-60, -10, 140), (60, -14, 140), (0, -80, 150), (-20, 40, 140), (30, -40, 170) };
-            foreach (var p in pile)
-            {
-                var c = Img("Coin", bubble, coin, new Vector2(p.w, p.w * .86f), new Vector2(p.x, p.y));
-            }
+            // user pick 2026-12-26: a red apron pouch full of coins instead of 7 copies of the HUD coin (local ComfyUI art)
+            Img("Pouch", bubble, V("win_pouch.png"), new Vector2(435.2f, 440f), new Vector2(0, 112));
             var spark = S("VFX/fx_sparkle.png");
             var spots = new Vector2[] { new(-230, 150), new(215, 170), new(-250, -110), new(240, -135), new(-70, 200), new(110, -190) };
             ui.winSparkles = new Image[spots.Length];
