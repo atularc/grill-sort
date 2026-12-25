@@ -1,0 +1,3 @@
+foods=corn,pepper
+people=blond_guy,granny,curly_lady,hoodie_boy,bun_lady
+screen=1080x1920

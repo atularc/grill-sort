@@ -1,0 +1,3 @@
+foods=zucchini,halloumi,meatball
+people=blond_guy,curly_boy,ginger_boy,curly_lady,braids_lady,bun_lady,hoodie_boy,granny
+screen=1080x1920
