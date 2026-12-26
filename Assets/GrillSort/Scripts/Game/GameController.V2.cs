@@ -31,11 +31,11 @@ namespace GrillSort
 
         // ------------------------------------------------------------------ bottom bar without boosters
         const int BarSound = 0, BarMusic = 1, BarVibration = 2, BarRestart = 3;
-        /// <summary>Distance between the four buttons, and their size (the art is 208 x 212 with a soft edge).</summary>
-        const float BarStep = 230f, BarW = 166f, BarH = BarW * 212f / 208f;
+        /// <summary>Distance between the four buttons, and their size (= the booster discs they replace).</summary>
+        const float BarStep = 230f, BarSize = 156f;
 
         /// <summary>The booster row as the scene has it, kept the first time it is changed.</summary>
-        Vector2[] _rowPos, _rowSize, _rowIconPos, _rowIconSize; Sprite[] _rowIcon; float _reasonY;
+        Vector2[] _rowPos, _rowSize; float _reasonY;
 
         /// <summary>
         /// Boosters or settings bar, from Remote Config (<see cref="Sdk.BoostersKey"/>, else <see cref="boostersOn"/>). Called
@@ -52,24 +52,21 @@ namespace GrillSort
             var reason = ui.stuckReason.rectTransform; var undo = (RectTransform)ui.stuckUndo.transform;
             if (_rowPos == null)
             {
-                _rowPos = new Vector2[n]; _rowSize = new Vector2[n]; _rowIconPos = new Vector2[n]; _rowIconSize = new Vector2[n]; _rowIcon = new Sprite[n];
+                _rowPos = new Vector2[n]; _rowSize = new Vector2[n];
                 for (int i = 0; i < n; i++)
                 {
-                    var rt = (RectTransform)ui.boosters[i].transform; var ic = ui.boosterIcons[i];
+                    var rt = (RectTransform)ui.boosters[i].transform;
                     _rowPos[i] = rt.anchoredPosition; _rowSize[i] = rt.sizeDelta;
-                    _rowIcon[i] = ic.sprite; _rowIconPos[i] = ic.rectTransform.anchoredPosition; _rowIconSize[i] = ic.rectTransform.sizeDelta;
                 }
                 _reasonY = reason.anchoredPosition.y;
             }
             for (int i = 0; i < n; i++)
             {
-                var rt = (RectTransform)ui.boosters[i].transform; var ic = ui.boosterIcons[i];
+                var rt = (RectTransform)ui.boosters[i].transform;
                 rt.anchoredPosition = on ? _rowPos[i] : new Vector2((i - 1.5f) * BarStep, _rowPos[i].y);
-                rt.sizeDelta = on ? _rowSize[i] : new Vector2(BarW, BarH);
-                ic.sprite = on ? _rowIcon[i] : art.barSlash;                    // off: the "off" slash, sized as in Settings
-                ic.rectTransform.sizeDelta = on ? _rowIconSize[i] : Vector2.one * BarW * .9f;
-                ic.rectTransform.anchoredPosition = on ? _rowIconPos[i] : new Vector2(0f, 3f);
+                rt.sizeDelta = on ? _rowSize[i] : Vector2.one * BarSize;
                 if (on) continue;                                                // (RefreshBoosterLooks sets them when on)
+                ui.boosterIcons[i].gameObject.SetActive(false);                  // the bar's symbols are part of the button art
                 ui.boosterBadges[i].gameObject.SetActive(false);
                 ui.boosterLocks[i].gameObject.SetActive(false);
             }
@@ -87,7 +84,6 @@ namespace GrillSort
             {
                 bool on = i switch { BarSound => SaveData.SfxVol > 0f, BarMusic => SaveData.MusicVol > 0f, BarVibration => SaveData.Haptic, _ => true };
                 ui.boosterDiscs[i].sprite = on ? art.barIcons[i] : art.barIconsOff[i];
-                ui.boosterIcons[i].gameObject.SetActive(!on);
             }
         }
 

@@ -512,9 +512,8 @@ namespace GrillSort.EditorTools
             a.iconLock = S("UI/Icons/icon_lock.png");
             a.starOn = S("UI/Icons/icon_star.png");
             a.iconAddTray = S("UI/Icons/icon_add_skewer.png"); a.iconShuffle = S("UI/Icons/icon_shuffle.png");
-            a.barIcons = new[] { V("bar_sound.png"), V("bar_music.png"), V("bar_vibrate.png"), V("bar_restart.png") };
-            a.barIconsOff = new[] { V("bar_sound_off.png"), V("bar_music_off.png"), V("bar_vibrate_off.png") };
-            a.barSlash = V("toggle_slash.png");
+            a.barIcons = new[] { V("bar_round_sound.png"), V("bar_round_music.png"), V("bar_round_vibrate.png"), V("bar_round_restart.png") };
+            a.barIconsOff = new[] { V("bar_round_sound_off.png"), V("bar_round_music_off.png"), V("bar_round_vibrate_off.png") };
             a.boosterIcons = new[] { S("UI/Icons/icon_undo.png"), S("UI/Icons/icon_hint.png"), S("UI/Icons/icon_shuffle.png"), S("UI/Icons/icon_add_skewer.png") };
             a.starOff = a.starOn;
             // CC0 sound set + music (Tools/ArtPipeline/make_audio.py; licences: ArtSource/Audio/LICENSES.md). The old
