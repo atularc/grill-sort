@@ -440,15 +440,6 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 0106c9c334823ba4ca679228106de71b, type: 3}
   - {fileID: 21300000, guid: c69fc85bf6f8cc9448f949ec6a688488, type: 3}
   - {fileID: 21300000, guid: 4e0fd304c0d39c34f982a1551d4499ce, type: 3}
-  barIcons:
-  - {fileID: 21300000, guid: 971ae9ee09b82a04eaaec96495d805bb, type: 3}
-  - {fileID: 21300000, guid: a1babd3db0b4cbb49b8d67507fce76b4, type: 3}
-  - {fileID: 21300000, guid: b0ba7510ba5673f4da0676fca1e3835b, type: 3}
-  - {fileID: 21300000, guid: fcd912aa2657cb8448ca4a3a8b142d6c, type: 3}
-  barIconsOff:
-  - {fileID: 21300000, guid: a2f2cf186e127b04ea5b7b0909d3cabc, type: 3}
-  - {fileID: 21300000, guid: d5fa8cf139cdaff4d8739e29e23bd52e, type: 3}
-  - {fileID: 21300000, guid: cd428fa8f7d2ae048876e5b213ab3dcb, type: 3}
   starOn: {fileID: 21300000, guid: 974bce2432cb66e4994fdefe748562bb, type: 3}
   starOff: {fileID: 21300000, guid: 974bce2432cb66e4994fdefe748562bb, type: 3}
   pick: {fileID: 8300000, guid: 4e172d4fb5ca63e44b20943e086ae9ef, type: 3}

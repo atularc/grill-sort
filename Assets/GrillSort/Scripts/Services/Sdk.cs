@@ -70,9 +70,13 @@ namespace GrillSort
             return int.TryParse(s?.Trim(), out var v) ? v : fallback;
         }
 
-        /// <summary>Remote Config key (2026-12-25): 1 / true = the four boosters, Pause and Settings; 0 / false / not set = the
-        /// Sound, Music, Vibration, Restart bar (GameController.ApplyBoosterMode).</summary>
+        /// <summary>Remote Config key (2026-12-25): 1 / true = the four booster buttons; 0 / false / not set = no booster
+        /// row (GameController.ApplyBoosterMode). The Settings button is there either way.</summary>
         public const string BoostersKey = "boosters_enabled";
+
+        /// <summary>Remote Config key (2026-12-28): 1 / true = the win screen's x2-x5 bar and ad button; 0 / false / not set = only
+        /// the normal coins and "Continue" (GameController.Win).</summary>
+        public const string WinAdRewardKey = "win_ad_reward_enabled";
 
         /// <summary>A yes / no Remote Config value (1 / 0 or true / false); <paramref name="fallback"/> like <see cref="RemoteInt"/>.</summary>
         public static bool RemoteBool(string key, bool fallback)

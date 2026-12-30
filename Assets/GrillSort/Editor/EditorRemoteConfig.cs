@@ -59,7 +59,7 @@ namespace GrillSort.EditorTools
             if (late) { Debug.LogWarning("[RemoteConfig] no answer from Firebase (internet?): the last known values are used"); return; }
             var values = IRemoteConfig.Instance.CachedRemoteConfigValues;
             string Show(string key) => values.TryGetValue(key, out var v) ? $"{key} = {v}" : $"{key} is not in Firebase";
-            Debug.Log($"[RemoteConfig] from Firebase: {Show(Sdk.BoostersKey)}, {Show(Sdk.MinVersionKey)}");
+            Debug.Log($"[RemoteConfig] from Firebase: {Show(Sdk.BoostersKey)}, {Show(Sdk.WinAdRewardKey)}, {Show(Sdk.MinVersionKey)}");
         }
     }
 }

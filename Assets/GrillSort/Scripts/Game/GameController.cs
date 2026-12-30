@@ -179,14 +179,13 @@ namespace GrillSort
                 });
             });
             ui.stuckUndo.onClick.AddListener(() => { Click(); ClosePopup(ui.stuckPopup); DoUndo(); _stuckShown = false; });
-            // the same popup asks "Restart?" for the bar's Restart button (AskRestart): X / Resume just close it then
-            ui.stuckClose.onClick.AddListener(() => { Click(); if (_askRestart) ClosePopup(ui.stuckPopup); else ShowStuckPage(false); });
-            ui.stuckKeep.onClick.AddListener(() => { Click(); if (_askRestart) ClosePopup(ui.stuckPopup); else ShowStuckPage(true); });
+            ui.stuckClose.onClick.AddListener(() => { Click(); ShowStuckPage(false); });
+            ui.stuckKeep.onClick.AddListener(() => { Click(); ShowStuckPage(true); });
             ui.stuckRetry.onClick.AddListener(() =>
             {
                 Click(); ClosePopup(ui.stuckPopup);
-                Sdk.UiClick("button_retry", _askRestart ? "restart_popup" : "stuck_popup");
-                if (_askRestart) LeaveLevel(true, null); else LeaveLevel(false, "stuck");
+                Sdk.UiClick("button_retry", "stuck_popup");
+                LeaveLevel(false, "stuck");
             });
             ui.winNext.onClick.AddListener(() => { if (_won && !_claiming) Sdk.UiClick("button_claim", "win_popup"); CollectWin(1, ui.winNext.transform); });
             // "Claim xN": the pointer stops on press, the multiplier under it is what the ad pays
@@ -726,7 +725,6 @@ namespace GrillSort
             // used to leave the flag on for good, and that booster did nothing for the rest of the session (2026-12-01)
             _hintSearching = false; _shuffling = false;
             foreach (var b in ui.boosters) b.transform.localScale = Vector3.one;   // a bounce cut short
-            _askRestart = false;
             _levelNumber = Mathf.Max(1, number);
             if (DemoOn) _level = demoBank.levels[(_levelNumber - 1) % demoBank.levels.Count];
             else
@@ -924,6 +922,7 @@ namespace GrillSort
                 c.body.anchoredPosition = new Vector2(0f, CustomerView.BodyY);
                 c.bubble.gameObject.SetActive(true);   // the order lives in the chat bubble again (Aaron 2026-12-07)
                 c.bubble.localScale = c.BubbleSize;
+                GrillView.SetAlpha(c.orderGlow, 0f); c.orderCard.color = Color.white;   // a wrong-tray glow cut short by a restart
                 c.plateK = 1f;
                 c.group.alpha = 1f;
             }
@@ -1521,7 +1520,7 @@ namespace GrillSort
             if (revSrc) StartCoroutine(RevealPop(src, m.Index - 1));
             if (revDst) StartCoroutine(RevealPop(dst, hidDst.Length - 1));
             SetVis(m.From, preSrc, hidSrc); SetVis(m.To, preDst, hidDst);
-            if (completed.Count == 0) Progress(m.To);
+            if (completed.Count == 0) { Progress(m.To); if (WrongOrder(m.To)) RejectOrder(m.To); }
 
             // whatever the move completed is served in the background, one after the other (both ends can fill up in
             // one move): the player keeps dragging meanwhile (Aaron 2026-11-27)
@@ -2144,6 +2143,10 @@ namespace GrillSort
         // ------------------------------------------------------------------ win (FishUp!-style "Well Done!")
         /// <summary>Multipliers on the bar under the reward, left to right (the mascot pointer slides across them).</summary>
         public static readonly int[] WinMults = { 2, 3, 5, 3, 2 };
+        [Tooltip("The x2-x5 bar and its ad button on the win screen when Remote Config has no \"win_ad_reward_enabled\" value. OFF: Aaron 2026-12-28.")]
+        public bool winAdReward = false;
+        /// <summary>The lone "Continue" button moves up into the space the hidden x2-x5 bar leaves.</summary>
+        const float WinSoloLift = 110f;
         int _winMult = 2;
         bool _pointerRun, _claiming;
 
@@ -2171,15 +2174,16 @@ namespace GrillSort
             ui.winCoinPillText.text = _shownCoins.ToString("N0");
             UpdateWinMult(0);
 
-            // "Claim xN" (an ad) only from the level iKame's segment config allows (SDK doc: x2 coin button)
-            bool x2 = Sdk.X2CoinAdAllowed;
+            // the x2-x5 bar and "Claim xN" (an ad): Remote Config decides (Aaron 2026-12-28: off for this version), then
+            // only from the level iKame's segment config allows (SDK doc: x2 coin button)
+            bool x2 = Sdk.RemoteBool(Sdk.WinAdRewardKey, winAdReward) && Sdk.X2CoinAdAllowed;
             ui.winDouble.gameObject.SetActive(x2);
             ui.winMultBar.gameObject.SetActive(x2);
             // one button left: it goes to the middle of the two slots (the scene's positions, manual tweaks included)
             var nextRt = (RectTransform)ui.winNext.transform; var dblRt = (RectTransform)ui.winDouble.transform;
             if (_winNextHome == null) _winNextHome = nextRt.anchoredPosition;
             nextRt.anchoredPosition = x2 ? _winNextHome.Value
-                : new Vector2((_winNextHome.Value.x + dblRt.anchoredPosition.x) * .5f, _winNextHome.Value.y);
+                : new Vector2((_winNextHome.Value.x + dblRt.anchoredPosition.x) * .5f, _winNextHome.Value.y + WinSoloLift);
             var pops = new Transform[] { ui.winWord, ui.winBubble, ui.winMultBar, ui.winNext.transform, ui.winDouble.transform };
             foreach (var t in pops) t.localScale = Vector3.zero;
             foreach (var sp in ui.winSparkles) GrillView.SetAlpha(sp, 0f);
@@ -2213,8 +2217,8 @@ namespace GrillSort
             StartCoroutine(Tween.Scale(ui.winNext.transform, Vector3.one, .35f, t => Ease.OutBack(t)));
             yield return new WaitForSeconds(.08f);
             StartCoroutine(Tween.Scale(ui.winDouble.transform, Vector3.one, .35f, t => Ease.OutBack(t)));
-            _pointerRun = true;
-            StartCoroutine(WinPointer());
+            _pointerRun = x2;   // no bar = no sliding pointer (and none of its ticks)
+            if (x2) StartCoroutine(WinPointer());
             yield return new WaitForSeconds(.3f);
             P.interactable = true;
             if (_autoPlay) { yield return new WaitForSeconds(.3f); CollectWin(1, ui.winNext.transform); }
@@ -2387,7 +2391,7 @@ namespace GrillSort
 
         void UseBooster(int i)
         {
-            if (!_boosters) { BarTap(i); return; }
+            if (!_boosters) return;
             if (Settling || _won || _dragging) return;   // boosters wait for running serves (Undo / Shuffle need a settled row)
             if (verboseLog) Debug.Log($"[Grill Sort] booster {BoosterName(i)} from {System.Environment.StackTrace}");
             Click();
@@ -2662,7 +2666,7 @@ namespace GrillSort
         IEnumerator ShuffleWhenReady(System.Threading.Tasks.Task<Board> task, int level, bool rescue, int paid)
         {
             _shuffling = true; _busy = true;   // no moves while the search runs (it is usually done in well under a second)
-            var bounce = _boosters ? StartCoroutine(BoosterWiggle(2)) : null;   // boosters off: button 2 is Vibration
+            var bounce = _boosters ? StartCoroutine(BoosterWiggle(2)) : null;
             while (!task.IsCompleted) yield return null;
             _shuffling = false;
             if (bounce != null) StopCoroutine(bounce);
@@ -2751,13 +2755,13 @@ namespace GrillSort
         }
 
         /// <summary>Food can still move, but the orders can't all be filled any more: say so and point at Undo (boosters
-        /// off: at Restart; the rescue popup comes after StuckGraceMoves either way).</summary>
+        /// off: at Settings, where Restart is; the rescue popup comes after StuckGraceMoves either way).</summary>
         void WarnDead(bool first)
         {
             if (_boosters) Toast(first ? "Tricky spot! Undo a move to find a better way." : "Still tricky. Tap Undo to step back!", 3.5f);
-            else Toast(first ? "Tricky spot! These orders can't all be served now." : "Still tricky. Tap Restart for a fresh start!", 3.5f);
+            else Toast(first ? "Tricky spot! These orders can't all be served now." : "Still tricky. Restart from Settings for a fresh start!", 3.5f);
             audioManager.Play(art.invalid, .5f, .9f);
-            StartCoroutine(Pulse(ui.boosters[_boosters ? 0 : BarRestart].transform));   // booster 0 = Undo
+            StartCoroutine(Pulse(_boosters ? ui.boosters[0].transform : ui.pauseButton.transform));   // booster 0 = Undo
         }
 
         IEnumerator Pulse(Transform t)
@@ -2771,7 +2775,7 @@ namespace GrillSort
 
         void ShowStuck()
         {
-            _stuckShown = true; _askRestart = false;
+            _stuckShown = true;
             StopHint();
             bool tray = !_extraUsed && _board.SkewerCount < ui.grills.Length;
             ui.stuckIcon.sprite = tray ? art.iconAddTray : art.iconShuffle;
@@ -3019,7 +3023,7 @@ namespace GrillSort
         {
             "Drag food to fill each tray!",
             "Drop food onto the same food!",
-            "Fill a tray to serve the customer!",
+            "Fill each tray to match its order!",
             "Serve orders to bring in new ones!",
         };
 
@@ -3107,6 +3111,8 @@ namespace GrillSort
         // the pill hugs its text with the same 24 px above / below and 44 px at the sides (rounded ends need more), one or
         // two lines, never wider than the strip; its bottom edge stays put so a 2-line pill grows UP, away from the boosters
         const float MsgPadX = 44f, MsgPadY = 24f, MsgMaxW = 860f, MsgMinW = 320f;
+        /// <summary>No booster row (Remote Config): messages sit lower, in its empty place, clear of the trays.</summary>
+        const float MsgDrop = 130f;
         readonly Dictionary<RectTransform, Vector2> _msgHome = new Dictionary<RectTransform, Vector2>();
 
         void FitMsg(CanvasGroup pill, TMP_Text text)
@@ -3119,7 +3125,7 @@ namespace GrillSort
             float tw = Mathf.Min(pref.x, MsgMaxW - MsgPadX * 2f), th = pref.y;
             var size = new Vector2(Mathf.Max(MsgMinW, tw + MsgPadX * 2f), th + MsgPadY * 2f);
             root.sizeDelta = size;
-            root.anchoredPosition = new Vector2(root.anchoredPosition.x, home.x + (size.y - home.y) / 2f);
+            root.anchoredPosition = new Vector2(root.anchoredPosition.x, home.x - (_boosters ? 0f : MsgDrop) + (size.y - home.y) / 2f);
             foreach (RectTransform c in root)
                 if (c != text.rectTransform) c.sizeDelta = size;           // Bg + Shadow
             text.rectTransform.sizeDelta = new Vector2(size.x - MsgPadX * 2f, th);
@@ -3205,7 +3211,7 @@ namespace GrillSort
 
         bool _contBuilt; Vector2 _contSize, _contPos;
 
-        // sound / music / vibration: the Settings tiles, and the bottom bar when the boosters are off
+        // sound / music / vibration: the Settings tiles
         void ToggleSound(string screen)
         {
             float v = SaveData.SfxVol > 0f ? 0f : .4f; audioManager.SetSfxSlider(v); SaveData.SfxVol = v; Click(); RefreshPauseTexts();
@@ -3224,7 +3230,6 @@ namespace GrillSort
 
         void RefreshPauseTexts()
         {
-            if (!_boosters) RefreshBar();
             // S08 tiles: each tile keeps its own sprite and an "Off" child (greyed tile + slash) covers it when off
             void Tile(Image img, GameObject slash, bool on) { if (ui.toggleOnSprite != null) img.sprite = on ? ui.toggleOnSprite : ui.toggleOffSprite; slash.SetActive(!on); }
             Tile(ui.pauseSoundImage, ui.pauseSoundOff, SaveData.SfxVol > 0f);

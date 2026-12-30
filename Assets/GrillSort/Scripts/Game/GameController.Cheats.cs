@@ -131,7 +131,7 @@ namespace GrillSort
 
             // phones: 8 taps on the Settings title open the password gate (the menu itself stays off until then)
             if (ui.pauseTitleTap != null) ui.pauseTitleTap.onClick.AddListener(GateTap);
-            // boosters off = no Settings popup: 8 taps on the coin pill instead (user 2026-12-25)
+            // boosters off: 8 taps on the coin pill too (user 2026-12-25)
             if (ui.coinTap != null) ui.coinTap.onClick.AddListener(() => { if (!_boosters) GateTap(); });
             if (ui.cheatGate != null)
             {

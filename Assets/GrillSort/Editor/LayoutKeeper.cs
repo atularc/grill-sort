@@ -131,7 +131,7 @@ namespace GrillSort.EditorTools
         /// by code (StageLayout, GrillView, AspectRatioFitter), so differences there are not hand edits. (2026-11-22: a tray
         /// stretch experiment resized grill parts in the saved scene and the keeper wrongly kept 192 of them.)
         /// </summary>
-        static readonly string[] Ignored = { "Canvas/World", "Canvas/Loading/Background" };
+        static readonly string[] Ignored = { "Canvas/World", "Canvas/Loading/Background", "Canvas/SafeArea/OrdersBar/Fill" };   // Fill: GameController.UpdateOrders sizes it
 
         static bool IsIgnored(string path)
         {

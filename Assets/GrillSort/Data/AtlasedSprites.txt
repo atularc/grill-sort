@@ -228,6 +228,7 @@ Assets/GrillSort/Art/V2/UI/toggle_slash.png
 Assets/GrillSort/Art/V2/UI/track_empty.png
 Assets/GrillSort/Art/V2/UI/track_fill.png
 Assets/GrillSort/Art/V2/UI/video_tag.png
+Assets/GrillSort/Art/V2/UI/win_pouch.png
 Assets/GrillSort/Art/V2/UI_S08/bar_fill_green.png
 Assets/GrillSort/Art/V2/UI_S08/btn_green.png
 Assets/GrillSort/Art/V2/UI_S08/btn_orange.png

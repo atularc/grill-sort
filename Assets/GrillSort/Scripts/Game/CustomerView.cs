@@ -23,6 +23,10 @@ namespace GrillSort
         /// <summary>The order: a small skewer with the pieces this customer wants (Aaron 2026-11-21: "the orders could be skewers").</summary>
         public SkewerStack order;
         public Image check;
+        /// <summary>Warm glow behind the order bubble, off until their tray is filled with the wrong food.</summary>
+        public Image orderGlow;
+        /// <summary>The bubble's card; turns warm yellow with the glow.</summary>
+        public Image orderCard;
         public CanvasGroup group;
         /// <summary>A small icon that pops above the head (heart, sweat drop, anger mark, yummy face).</summary>
         public Image emote;

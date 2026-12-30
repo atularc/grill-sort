@@ -24,91 +24,32 @@ namespace GrillSort
         static readonly string[] BoosterDesc = { "Take back your last move", "Shows the next best move", "Mix up all the food", "Adds an empty tray" };
 
         [Header("Boosters")]
-        [Tooltip("The four booster buttons (Undo, Hint, Shuffle, Extra tray) when Remote Config has no \"boosters_enabled\" value (key not set, no internet yet, Editor). OFF: Aaron 2026-12-25, \"please remove the boosters for this version\" (1.0.0.6). Off = the same four buttons become Sound, Music, Vibration and Restart, Pause is hidden and no \"Booster Unlocked\" card shows. Remote Config 1 / 0 wins over this. The \"So Close!\" rescue works either way.")]
+        [Tooltip("The four booster buttons (Undo, Hint, Shuffle, Extra tray) when Remote Config has no \"boosters_enabled\" value (key not set, no internet yet, Editor). OFF: Aaron 2026-12-25.")]
         public bool boostersOn = false;
         /// <summary>What the screen shows now (the scene is built with the boosters on); see <see cref="ApplyBoosterMode"/>.</summary>
         bool _boosters = true;
 
-        // ------------------------------------------------------------------ bottom bar without boosters
-        const int BarSound = 0, BarMusic = 1, BarVibration = 2, BarRestart = 3;
-        /// <summary>Distance between the four buttons, and their size (= the booster discs they replace).</summary>
-        const float BarStep = 230f, BarSize = 156f;
-
-        /// <summary>The booster row as the scene has it, kept the first time it is changed.</summary>
-        Vector2[] _rowPos, _rowSize; float _reasonY;
+        float _reasonY = float.NaN;
 
         /// <summary>
-        /// Boosters or settings bar, from Remote Config (<see cref="Sdk.BoostersKey"/>, else <see cref="boostersOn"/>). Called
+        /// Booster row on or off, from Remote Config (<see cref="Sdk.BoostersKey"/>, else <see cref="boostersOn"/>). Called
         /// when a level is set up and once more as the first loading screen lifts (Remote Config usually answers behind
-        /// it), so the buttons never change while a level is being played. Only re-skins and moves objects that are
-        /// already in the scene.
+        /// it), so the row never changes while a level is being played. Settings (top right) is the same in both modes
+        /// (Aaron 2026-12-28: one Settings button instead of the Sound / Music / Vibration / Restart bar).
         /// </summary>
         void ApplyBoosterMode()
         {
             bool on = ForceBoosters ?? Sdk.RemoteBool(Sdk.BoostersKey, boostersOn);
             if (on == _boosters) return;
             _boosters = on;
-            int n = ui.boosters.Length;
-            var reason = ui.stuckReason.rectTransform; var undo = (RectTransform)ui.stuckUndo.transform;
-            if (_rowPos == null)
-            {
-                _rowPos = new Vector2[n]; _rowSize = new Vector2[n];
-                for (int i = 0; i < n; i++)
-                {
-                    var rt = (RectTransform)ui.boosters[i].transform;
-                    _rowPos[i] = rt.anchoredPosition; _rowSize[i] = rt.sizeDelta;
-                }
-                _reasonY = reason.anchoredPosition.y;
-            }
-            for (int i = 0; i < n; i++)
-            {
-                var rt = (RectTransform)ui.boosters[i].transform;
-                rt.anchoredPosition = on ? _rowPos[i] : new Vector2((i - 1.5f) * BarStep, _rowPos[i].y);
-                rt.sizeDelta = on ? _rowSize[i] : Vector2.one * BarSize;
-                if (on) continue;                                                // (RefreshBoosterLooks sets them when on)
-                ui.boosterIcons[i].gameObject.SetActive(false);                  // the bar's symbols are part of the button art
-                ui.boosterBadges[i].gameObject.SetActive(false);
-                ui.boosterLocks[i].gameObject.SetActive(false);
-            }
-            ui.pauseButton.gameObject.SetActive(on);
+            foreach (var b in ui.boosters) b.gameObject.SetActive(on);
             // "So Close!" popup: its small "Undo last move" link goes too; the reason line takes the middle of the band
+            var reason = ui.stuckReason.rectTransform; var undo = (RectTransform)ui.stuckUndo.transform;
+            if (float.IsNaN(_reasonY)) _reasonY = reason.anchoredPosition.y;
             undo.gameObject.SetActive(on);
             reason.anchoredPosition = new Vector2(reason.anchoredPosition.x, on ? _reasonY : (_reasonY + undo.anchoredPosition.y) * .5f);
+            FitMsg(ui.tip, ui.tipText); FitMsg(ui.toast, ui.toastText);   // a tip already up moves with the row (MsgDrop)
             RefreshBoosters();
-        }
-
-        /// <summary>On / off look of the bar, from the same saved values the Settings popup uses.</summary>
-        void RefreshBar()
-        {
-            for (int i = 0; i < ui.boosters.Length; i++)
-            {
-                bool on = i switch { BarSound => SaveData.SfxVol > 0f, BarMusic => SaveData.MusicVol > 0f, BarVibration => SaveData.Haptic, _ => true };
-                ui.boosterDiscs[i].sprite = on ? art.barIcons[i] : art.barIconsOff[i];
-            }
-        }
-
-        void BarTap(int i)
-        {
-            if (i == BarRestart) { AskRestart(); return; }
-            if (i == BarSound) ToggleSound("game_scene");
-            else if (i == BarMusic) ToggleMusic("game_scene");
-            else ToggleVibration("game_scene");
-            StartCoroutine(Tween.Bounce(ui.boosters[i].transform, .1f, .25f));
-        }
-
-        /// <summary>The Restart button sits right under the trays, so a wrong tap must not lose the level: it asks first, on
-        /// the stuck popup's "You'll restart this level" page (Retry / Resume).</summary>
-        bool _askRestart;
-        void AskRestart()
-        {
-            if (_won || _dragging || AnyPopupOpen()) return;
-            Click();
-            Sdk.UiClick("button_restart", "game_scene");
-            _askRestart = true;
-            ShowStuckPage(false);
-            ui.stuckTitle.text = "Restart?";
-            FitPlaque(ui.stuckTitle);
-            OpenPopup(ui.stuckPopup, ui.stuckPanel);
         }
 
         bool BoosterLocked(int i) => !IgnoreBoosterLocks && !_autoPlay && !DemoOn && _levelNumber < BoosterUnlock[i];
@@ -128,7 +69,7 @@ namespace GrillSort
         void RefreshBoosterLooks()
         {
             if (ui.boosterDiscs == null || ui.boosterDiscs.Length == 0) return;
-            if (!_boosters) { RefreshBar(); return; }
+            if (!_boosters) return;
             for (int i = 0; i < ui.boosters.Length; i++)
             {
                 bool locked = BoosterLocked(i);
@@ -171,7 +112,7 @@ namespace GrillSort
         void UpdateWinTrack()
         {
             if (ui.winTrack == null) return;
-            if (!winBoosterTrack) { ui.winTrack.gameObject.SetActive(false); return; }
+            if (!winBoosterTrack || !_boosters) { ui.winTrack.gameObject.SetActive(false); return; }
             int nextLevel = _levelNumber + 1, next = -1, prev = -1;
             foreach (int b in UnlockOrder)
             {

@@ -219,6 +219,53 @@ namespace GrillSort
             if (n == _board.Pieces - 1) ShowEmote(c, art.emoteYummy, .8f);
         }
 
+        /// <summary>A customer's tray is full of ONE food, but not the one they ordered (wrapped food doesn't count: the
+        /// player can't see it yet). Trays without a customer are for parking, so they never count.</summary>
+        bool WrongOrder(int tray)
+        {
+            int want = _board.Target(tray), n = _board.Count(tray);
+            if (want < 0 || n < _board.Pieces || _board.HasHidden(tray, 0, n)) return false;
+            int food = _board.Get(tray, 0);
+            if (food == want) return false;
+            for (int i = 1; i < n; i++) if (_board.Get(tray, i) != food) return false;
+            return true;
+        }
+
+        /// <summary>Aaron 2026-12-28: "when a tray is full of the same food but doesn't match the customer above it, nothing
+        /// happens": the tray shakes, the customer shakes their head and their order lights up. Their mood stays: the
+        /// move is legal and often a useful step.</summary>
+        void RejectOrder(int tray)
+        {
+            if (_serveCo == null) StartCoroutine(Tween.Shake(ui.grills[tray].rect, 14f, .4f));   // (a serve may be about to slide the row)
+            audioManager.Play(art.invalid, .5f);
+            Haptics.Medium();
+            Toast("They ordered something else!", 1.8f);
+            var c = CustomerForTray(tray);
+            if (c == null || c.busy || c.anim) return;
+            KickHead(c, 4.5f, 7f);
+            StartCoroutine(OrderGlow(c));
+        }
+
+        static readonly Color OrderLit = new Color(1f, .8f, .22f, 1f);
+
+        IEnumerator OrderGlow(CustomerView c)
+        {
+            int who = c.who;
+            float k0 = c.bubbleScale;
+            for (float t = 0f; t < 1.5f; t += Time.deltaTime)
+            {
+                if (c.who != who || c.busy) break;   // served, or someone else stands here now: their bubble is animated elsewhere
+                float pulse = Mathf.Abs(Mathf.Sin(t / 1.5f * Mathf.PI * 3f));   // three beats
+                GrillView.SetAlpha(c.orderGlow, pulse);
+                c.orderCard.color = Color.Lerp(Color.white, OrderLit, pulse);
+                c.bubble.localScale = new Vector3(k0 * (1f + pulse * .14f), k0 * (1f + pulse * .14f), 1f);
+                yield return null;
+            }
+            GrillView.SetAlpha(c.orderGlow, 0f);
+            c.orderCard.color = Color.white;
+            if (c.who == who && !c.busy) c.bubble.localScale = c.BubbleSize;
+        }
+
         /// <summary>Out of moves: every customer turns impatient (and stays so until served).</summary>
         void AllWorried()
         {

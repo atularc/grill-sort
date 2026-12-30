@@ -512,8 +512,6 @@ namespace GrillSort.EditorTools
             a.iconLock = S("UI/Icons/icon_lock.png");
             a.starOn = S("UI/Icons/icon_star.png");
             a.iconAddTray = S("UI/Icons/icon_add_skewer.png"); a.iconShuffle = S("UI/Icons/icon_shuffle.png");
-            a.barIcons = new[] { V("bar_round_sound.png"), V("bar_round_music.png"), V("bar_round_vibrate.png"), V("bar_round_restart.png") };
-            a.barIconsOff = new[] { V("bar_round_sound_off.png"), V("bar_round_music_off.png"), V("bar_round_vibrate_off.png") };
             a.boosterIcons = new[] { S("UI/Icons/icon_undo.png"), S("UI/Icons/icon_hint.png"), S("UI/Icons/icon_shuffle.png"), S("UI/Icons/icon_add_skewer.png") };
             a.starOff = a.starOn;
             // CC0 sound set + music (Tools/ArtPipeline/make_audio.py; licences: ArtSource/Audio/LICENSES.md). The old
@@ -820,9 +818,10 @@ namespace GrillSort.EditorTools
             // gradient, composed by Tools/ArtPipeline/compose_icon_logo07.py -> app_icon_v4*.png. The 12-05 sausage icon = app_icon.png.
             // NOW (user, 2026-12-13: picked IC2): the same wordmark on a sky-blue sunburst with sparkles,
             // 2026-12-15 user pick J5 (two crossed glowing skewers over a fiery grill, Skewer Jam style): Tools/ArtPipeline/compose_icon_f7.py j5 -> app_icon_v8*.png. v7 = G3, v6 = F7, v5 = IC2 logo icon, kept.
-            var icon = Tex("app_icon_v8.png");
+            // NOW (user, 2026-12-28): three skewers on a flaming grill, Tools/ArtPipeline/compose_icon_v9.py -> app_icon_v9*.png. v8 kept.
+            var icon = Tex("app_icon_v9.png");
             if (icon == null) { Debug.LogWarning("[Grill Sort] No app icon at " + IconDir); return; }
-            var round = Tex("app_icon_v8_round.png") ?? icon;
+            var round = Tex("app_icon_v9_round.png") ?? icon;
             // default icon: iOS and every size Unity derives from it
             PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
             // Android: legacy = full icon, round = smaller logo (circle crop); adaptive (Android 8+) = gradient + logo layers
@@ -833,7 +832,7 @@ namespace GrillSort.EditorTools
                 foreach (var ic in icons) ic.SetTexture(kind == UnityEditor.Android.AndroidPlatformIconKind.Round ? round : icon);
                 PlayerSettings.SetPlatformIcons(android, kind, icons);
             }
-            var bg = Tex("app_icon_v8_adaptive_bg.png"); var fg = Tex("app_icon_v8_adaptive_fg.png");
+            var bg = Tex("app_icon_v9_adaptive_bg.png"); var fg = Tex("app_icon_v9_adaptive_fg.png");
             if (bg != null && fg != null)
             {
                 var kind = UnityEditor.Android.AndroidPlatformIconKind.Adaptive;
@@ -979,7 +978,9 @@ namespace GrillSort.EditorTools
                 cv.bubble = Rect("Bubble", slot, new Vector2(CustomerView.BubbleW, cardH), new Vector2(0, CustomerView.BubbleY));
                 var bsh = Img("Shadow", cv.bubble, S("Generated/glow.png"), new Vector2(CustomerView.BubbleW * .95f, 34), new Vector2(0, -cardH * .46f));
                 bsh.color = new Color(.08f, .03f, 0f, .3f);
-                ImgW("Bubble", cv.bubble, card, CustomerView.BubbleW, Vector2.zero);
+                cv.orderGlow = Img("OrderGlow", cv.bubble, S("Generated/glow_hd.png"), new Vector2(CustomerView.BubbleW * 1.75f, cardH * 2.1f), Vector2.zero);
+                cv.orderGlow.color = new Color(1f, .5f, .06f, 0f);   // lights up on a wrong tray (GameController.RejectOrder)
+                cv.orderCard = ImgW("Bubble", cv.bubble, card, CustomerView.BubbleW, Vector2.zero);
                 // the order is a small skewer with the wanted pieces (Aaron 2026-11-21); GameController sizes it per level
                 cv.order = BuildSkewer("Order", cv.bubble, new Vector2(0, CustomerView.OrderBoxY), (i * 3) % _art.foods.Length);
                 cv.order.SetTilt(CustomerView.OrderTilt);
@@ -1214,14 +1215,17 @@ namespace GrillSort.EditorTools
             // ---- v2 HUD (Skewer Jam): orders pill (left) | "Level 12" + orders progress bar (centre) | coin pill (right).
             // Dark see-through pills with the icon over the left end and white numbers; pause moved to the booster row.
             var hud = V("pill_hud.png");
-            var ordersPill = Sliced("OrdersPill", safe, hud, new Vector2(240, 72), new Vector2(170, -92), new Vector2(0, 1));
+            var ordersPill = Sliced("OrdersPill", safe, hud, new Vector2(240, 72), new Vector2(184, -92), new Vector2(0, 1));   // its food disc starts 30 px from the edge, like the coin pill's end
             // icon = one tteok on a small disc over the pill's left end (a tilted SkewerStack here sat off the pill)
             var oDisc = Img("IconDisc", ordersPill.transform, V("disc_small.png"), new Vector2(92, 92), new Vector2(-108, 2));
             Img("Icon", oDisc.transform, Load<Sprite>(Art + V2 + "Food/tteok.png"), new Vector2(70, 70), Vector2.zero);
             ui.ordersText = Text("Text", ordersPill.transform, "0/4", 44, Color.white, new Vector2(170, 72), new Vector2(20, 3), _matHudOutline);
             ui.ordersText.textWrappingMode = TextWrappingModes.NoWrap;
             // people waiting (the order queue), under the orders pill
-            var waiting = Sliced("WaitingPill", safe, hud, new Vector2(150, 60), new Vector2(118, -170), new Vector2(0, 1));
+            // second HUD row (user 2026-12-28: "check the alignment properly"): the waiting pill and Settings start on one line,
+            // both 30 px from their screen edge, so the gap up to the pill above is the same 18 px on both sides
+            const float row2Y = -180f, row2H = 68f, hudEdge = 30f;
+            var waiting = Sliced("WaitingPill", safe, hud, new Vector2(150, row2H), new Vector2(hudEdge + 75f, row2Y), new Vector2(0, 1));
             // Aaron 2026-12-16: "the people icon and the text are slightly shifted up compared to the panel": measured on
             // screen the icon sat 6 px and the number 2 px above the pill's middle; both now on it
             Img("Icon", waiting.transform, V("glyph_people.png"), new Vector2(64, 64), new Vector2(-34, -4));
@@ -1230,7 +1234,8 @@ namespace GrillSort.EditorTools
             ui.waitingPill = waiting.gameObject;
             waiting.gameObject.SetActive(false);
 
-            ui.levelText = Text("Level", safe, "Level 1", 56, Color.white, new Vector2(400, 74), new Vector2(0, -74), _matHudOutline, top);
+            // the title + bar together are as tall as the pills beside them (y 56-128), so the bar no longer hangs below that row
+            ui.levelText = Text("Level", safe, "Level 1", 52, Color.white, new Vector2(400, 74), new Vector2(0, -75), _matHudOutline, top);
             ui.levelText.textWrappingMode = TextWrappingModes.NoWrap;
             // difficulty tag (EASY ... SUPER HARD / HARD): a small tilted badge right of the level number
             ui.tierTag = Sliced("TierTag", ui.levelText.transform, S("Generated/rounded.png"), new Vector2(150, 40), new Vector2(170, 16));
@@ -1242,8 +1247,8 @@ namespace GrillSort.EditorTools
             ui.tierTagText.textWrappingMode = TextWrappingModes.NoWrap;
             ui.tierTag.gameObject.SetActive(false);
             // orders progress: a slim dark bar under the level with a green fill (Skewer Jam's combo bar)
-            var bar = Sliced("OrdersBar", safe, V("bar_combo_track.png"), new Vector2(260, 30), new Vector2(0, -126), top);
-            var fill = Sliced("Fill", bar.transform, V("bar_combo_fill.png"), new Vector2(40, 22), Vector2.zero);
+            var bar = Sliced("OrdersBar", safe, V("bar_combo_track.png"), new Vector2(260, 24), new Vector2(0, -116), top);
+            var fill = Sliced("Fill", bar.transform, V("bar_combo_fill.png"), new Vector2(40, 16), Vector2.zero);
             var frt = fill.rectTransform;
             frt.anchorMin = frt.anchorMax = new Vector2(0, .5f); frt.pivot = new Vector2(0, .5f);
             frt.anchoredPosition = new Vector2(4, 0);
@@ -1254,7 +1259,7 @@ namespace GrillSort.EditorTools
             ui.coinText = Text("Text", coinPill.transform, "250", 44, Color.white, new Vector2(170, 72), new Vector2(20, 3), _matHudOutline);
             ui.coinText.textWrappingMode = TextWrappingModes.NoWrap;
             ui.coinIcon = ImgW("Coin", coinPill.transform, V("icon_coin.png"), 88, new Vector2(-112, 2)).rectTransform;
-            // 8 taps here open iKame's test menu while the boosters are off (no Settings popup then); no look, no press effect
+            // 8 taps here open iKame's test menu while the boosters are off; no look, no press effect
             coinPill.raycastTarget = true;
             coinPill.raycastPadding = new Vector4(-40, -14, -20, -14);   // left (the coin sticks out), bottom, right, top
             ui.coinTap = coinPill.gameObject.AddComponent<UnityEngine.UI.Button>();
@@ -1262,8 +1267,8 @@ namespace GrillSort.EditorTools
             var cnav = ui.coinTap.navigation; cnav.mode = Navigation.Mode.None; ui.coinTap.navigation = cnav;
 
             // ---- v2 boosters: round cream discs with a chunky icon, red count badge or green "+"; locked ones are
-            // blue-grey with a padlock and "Lv.N" (unlocked one by one: GameController.BoosterUnlock). Pause = the
-            // rounded square on the right of the row (Skewer Jam). The row sits above the banner ad.
+            // blue-grey with a padlock and "Lv.N" (unlocked one by one: GameController.BoosterUnlock). The row sits above
+            // the banner ad, centred; Remote Config "boosters_enabled" shows / hides it.
             string[] icons = { "icon_undo", "icon_hint", "icon_shuffle", "icon_add_skewer" };
             int[] counts = { 3, 2, 1, 1 };
             ui.boosters = new UnityEngine.UI.Button[4]; ui.boosterCounts = new TMP_Text[4];
@@ -1274,7 +1279,7 @@ namespace GrillSort.EditorTools
             float rowY = BannerH + BoosterRowY;
             for (int i = 0; i < 4; i++)
             {
-                float x = -412 + i * 190;
+                float x = (i - 1.5f) * 230f;
                 var t = Img($"Booster{i}", safe, ui.boosterDiscOn, new Vector2(156, 156), new Vector2(x, rowY), bottom);
                 ui.boosterDiscs[i] = t;
                 ui.boosterIcons[i] = Img("Icon", t.transform, S($"UI/Icons/{icons[i]}.png"), new Vector2(96, 96), new Vector2(0, 4));
@@ -1293,7 +1298,12 @@ namespace GrillSort.EditorTools
                 lk.gameObject.SetActive(false);
                 ui.boosters[i] = Button(t);
             }
-            var pause = ImgW("Pause", safe, V("btn_pause_disc.png"), 136, new Vector2(400, rowY), bottom);   // user 2026-12-05: booster-style disc, the square was "too formal"
+            // Settings (Aaron 2026-12-28): "on the same row as the waiting customer count, right-aligned with the coin bar's right
+            // edge". The game's own disc (user: "the original icon", not a new gear).
+            // User 2026-12-28: 68 was too small, the original 136 "too big": "a little bigger only". Its top lines up with the waiting pill's top (18 px under the coin pill).
+            const float setW = 84f;
+            var pause = ImgW("Settings", safe, V("btn_pause_disc.png"), setW, new Vector2(-hudEdge - setW / 2f, row2Y + row2H / 2f - setW / 2f), new Vector2(1, 1));
+            pause.raycastPadding = new Vector4(-30, -42, -30, -18);   // left, bottom, right, top: finger area 144 px = 48 dp on a 1080 screen
             ui.pauseButton = Button(pause);
 
             // one message strip just above the boosters, shared by tips (levels 1-3) and short messages, so nothing
@@ -1890,7 +1900,7 @@ namespace GrillSort.EditorTools
         // v2 win screen (2026-12-04, user: "win screen should be like Skewer Jam"): the finished level dimmed underneath,
         // a big yellow-orange "Level Completed!", an "Up next" booster track (the next booster to unlock and the wins
         // still needed), a coin pile with the reward, the X2 X3 X5 X3 X2 bar with a pink pointer, then a green
-        // "Completed" (plain reward) and an orange "Claim" with a video tag (reward x pointer, rewarded ad). The banner
+        // "Continue" (plain reward) and an orange "Claim" with a video tag (reward x pointer, rewarded ad). The banner
         // ad stays visible under it. Positions = the approved mockup (Docs/Mockups/V2-WinScreen.png), centre-relative.
         public static readonly float[] WinSegs = { .18f, .2f, .24f, .2f, .18f };   // mult_bar.png segment widths
 
@@ -1975,7 +1985,7 @@ namespace GrillSort.EditorTools
 
             var bsz = new Vector2(420, 160);
             ui.winNext = ClaimButton(content, "Claim", "btn_green", bsz, new Vector2(-240, -480), false, out var nextTitle, out var claimAmt);
-            nextTitle.text = "Completed";
+            nextTitle.text = "Continue";
             ui.winDouble = ClaimButton(content, "ClaimX", "btn_orange", bsz, new Vector2(240, -480), true, out var dblTitle, out var dblAmt);
             ui.winCoins = claimAmt; ui.winDoubleLabel = dblTitle; ui.winDoubleAmount = dblAmt;
 

@@ -103,9 +103,6 @@ namespace GrillSort
         public Sprite iconAddTray, iconShuffle;
         /// <summary>Booster icons by index (undo, hint, shuffle, extra tray): the "Booster Unlocked" card shows them.</summary>
         public Sprite[] boosterIcons;
-        /// <summary>Bottom bar while the boosters are off: sound, music, vibration, restart (Tools/ArtPipeline/make_bar_round.py
-        /// = cream on dark brown, like the HUD pills), and the "off" look of the first three.</summary>
-        public Sprite[] barIcons, barIconsOff;
         public Sprite starOn;
         public Sprite starOff;
 
